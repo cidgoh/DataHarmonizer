@@ -1,5 +1,5 @@
 const path = require('path');
-const { IgnorePlugin } = require('webpack');
+const { NormalModuleReplacementPlugin } = require('webpack');
 
 const HtmlWebpackPlugin = require('html-webpack-plugin');
 const CopyPlugin = require('copy-webpack-plugin');
@@ -35,15 +35,30 @@ module.exports = (env, argv) => {
       // xlsx ships a 472 K codepage table (cpexcel.js) for reading legacy
       // non-UTF-8 .xls files (Windows-1252, Shift-JIS, …).  DH only writes
       // xlsx and reads UTF-8 exports, so the table is dead weight.
-      new IgnorePlugin({ resourceRegExp: /cpexcel/, contextRegExp: /xlsx/ }),
+      // NormalModuleReplacementPlugin is used instead of IgnorePlugin because
+      // xlsx.js requires cpexcel unconditionally at module-init time; IgnorePlugin
+      // makes webpack emit a "module not found" error that throws immediately.
+      // The stub returns an empty object so the require succeeds silently.
+      new NormalModuleReplacementPlugin(
+        /[\\/]dist[\\/]cpexcel\.js$/,
+        path.resolve(__dirname, 'cpexcel-stub.js')
+      ),
       //
       // Handsontable optionally uses moment (date column type) and numbro
       // (numeric column type).  DH uses flatpickr for dates and plain string
       // inputs for numbers, so neither HOT column type is ever activated.
-      // TODO: if DH ever uses HOT "date" or "numeric" column types these two
-      //       lines should be removed so HOT can format those cells properly.
-      new IgnorePlugin({ resourceRegExp: /^moment$/ }),
-      new IgnorePlugin({ resourceRegExp: /^numbro$/ }),
+      // Stubs are used instead of IgnorePlugin because HOT imports both via
+      // static ESM `import`, which throws at module-init time when ignored.
+      // TODO: if DH ever uses HOT "date" or "numeric" column types, replace
+      //       these stubs with the real packages.
+      new NormalModuleReplacementPlugin(
+        /^moment$/,
+        path.resolve(__dirname, 'moment-stub.js')
+      ),
+      new NormalModuleReplacementPlugin(
+        /^numbro$/,
+        path.resolve(__dirname, 'numbro-stub.js')
+      ),
       //
       // ───────────────────────────────────────────────────────────────────────
       new HtmlWebpackPlugin({
