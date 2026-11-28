@@ -7977,11 +7977,11 @@ extensions:
   locales:
     tag: locales
     value:
-      fr:
+      fr-CA:
         id: https://example.com/CanCOGeN_Covid-19
         name: CanCOGeN_Covid-19
         version: 3.0.0
-        in_language: fr
+        in_language: fr-CA
         classes:
           CanCOGeNCovid19:
             title: CanCOGeN Covid-19

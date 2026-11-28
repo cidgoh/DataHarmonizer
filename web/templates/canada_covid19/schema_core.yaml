@@ -75,4 +75,4 @@ settings:
   lower_case: "[a-z\\W\\d_]*"
 extensions:
   locales:
-    - fr
+    - fr-CA
