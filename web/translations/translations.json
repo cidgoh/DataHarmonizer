@@ -665,5 +665,10 @@
   "help-sidebar__placeholder": {
     "en": "Select a cell to get help for that column.",
     "fr": "Sélectionnez une cellule pour obtenir de l’aide avec cette colonne."
+  },
+
+  "load-data-schema-mismatch": {
+    "en": "The data schema template file \"{{schema}}\" needs to be loaded first before this data file can be loaded.\n\nSelect the template via the \"File > Load template ...\" options.",
+    "fr": "Le fichier de modèle de schéma de données « {{schema}} » doit être chargé avant ce fichier de données.\n\nSélectionnez le modèle via les options « Fichier > Charger le modèle... »."
   }
 }
