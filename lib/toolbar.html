@@ -33,7 +33,7 @@
           >
           <input
             type="file"
-            accept=".xlsx,.xls,.tsv,.csv,.json"
+            accept=".xlsx,.xls,.tsv,.csv,.json,.sqlite"
             class="form-control-file"
             id="open-file-input"
             data-i18n="open-file-input"
@@ -595,6 +595,7 @@
                       <option value="tsv">.tsv</option>
                       <option value="csv">.csv</option>
                       <option value="json">.json</option>
+                      <option value="sqlite">.sqlite</option>
                     </select>
                   </div>
                 </div>
@@ -609,7 +610,7 @@
                 <div id="save-options-collapse" class="collapse mt-2">
 
                   <div id="save-header-options" class="mb-2">
-                    <small><strong>Save column headers:</strong></small><br>
+                    <strong>Save column headers:</strong><br>
                     <label class="mr-3 mb-0">
                       <input type="radio" name="save-header-format" value="title" id="save-header-title" checked>
                       Field title
@@ -621,7 +622,7 @@
                   </div>
 
                   <div id="save-picklist-options">
-                    <small><strong>Save picklist choices by:</strong></small><br>
+                    <strong>Save picklist choices by:</strong><br>
                     <label class="d-block mb-0">
                       <input type="radio" name="save-picklist-format" value="code" id="save-picklist-code">
                       Code
