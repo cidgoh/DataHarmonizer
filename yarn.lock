@@ -7021,6 +7021,11 @@ sprintf-js@~1.0.2:
   resolved "https://registry.npmjs.org/sprintf-js/-/sprintf-js-1.0.3.tgz"
   integrity sha512-D9cPgkvLlV3t3IzL0D0YLvGA9Ahk4PcvVwUbN0dSGr1aP0Nrt4AEnTUbuGvquEC0mA64Gqt1fzirlRs5ibXx8g==
 
+sql.js@^1.17.0:
+  version "1.17.0"
+  resolved "https://registry.yarnpkg.com/sql.js/-/sql.js-1.17.0.tgz#35abd41694e3e5688f729bf9ae5671dacc0f95c7"
+  integrity sha512-HNdo5+2eSTEm7iLcfXUd2mjZX3Oe+5mJ0uDgIpirS7gSLHhZIw9kWDWxNcDVeFGEIBxJlkgo525g0CZJoH8GgA==
+
 ssf@~0.10.1:
   version "0.10.3"
   resolved "https://registry.npmjs.org/ssf/-/ssf-0.10.3.tgz"

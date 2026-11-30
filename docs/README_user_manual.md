@@ -291,7 +291,7 @@ If the grid contains invalid cells, DataHarmonizer warns you before exporting. Y
 
 ## Saving Data Files
 
-Open the **File** menu → **Save As...** to save the current grid data to a file. Enter a base filename, choose a format from the drop-down (`.xlsx`, `.xls`, `.tsv`, `.csv`, `.json`), then click **Save**.
+Open the **File** menu → **Save As...** to save the current grid data to a file. Enter a base filename, choose a format from the drop-down (`.xlsx`, `.xls`, `.tsv`, `.csv`, `.json`, `.sqlite`), then click **Save**.
 
 ### Formatting Options
 
@@ -321,11 +321,35 @@ The **Label** option shows the active locale name in parentheses (e.g. `Label (E
 
 For JSON output, picklist choices are always saved as codes and these options are disabled.
 
+### SQLite format
+
+Saving as `.sqlite` produces a single SQLite database file. Each template becomes a separate table named after its container class. Column headers are always written using the schema's internal slot coding names (the **Field coding name** option is implied; the header-format selector is ignored for SQLite).
+
+The table schema is enriched from the loaded LinkML schema: each column definition includes type affinity, constraints, and defaults derived from the slot's properties:
+
+| LinkML slot property | SQLite column DDL |
+|---|---|
+| `datatype` (`xsd:integer`, `xsd:long`, etc.) | Type affinity `INTEGER` |
+| `datatype` (`xsd:float`, `xsd:double`) | Type affinity `REAL` |
+| `datatype` (`xsd:decimal`) | Type affinity `NUMERIC` |
+| `datatype` (all others, including date, string, URI) | Type affinity `TEXT` |
+| `ifabsent` | `DEFAULT …` literal |
+| `minimum_value` / `maximum_value` | `CHECK (col >= … AND col <= …)` |
+| `datatype` (`xsd:date` / `xsd:datetime` / `xsd:time`) | `CHECK (date/datetime/time(col) IS NOT NULL)` |
+| `multivalued: true` | `CHECK (json_valid(col) AND json_type(col) = 'array')` |
+| `identifier: true` (single column) | `PRIMARY KEY` |
+| `identifier: true` (multiple columns) | `UNIQUE` + table-level `PRIMARY KEY (…)` |
+| `required: true` | *(nothing — so save can occur in DH for invalid data)* |
+
+**CHECK constraints are enforced by the SQLite engine at save time**, not at open time. A file can be opened even if it contains rows that would violate a constraint; the constraint only fires when writing new rows. Empty cells are stored as SQL `NULL` and always pass all CHECK constraints.
+
+**Multivalued fields** are stored as JSON arrays (e.g. `["value1","value2"]`) rather than delimiter-separated strings. On load, JSON arrays are automatically converted back to the semicolon-delimited format DataHarmonizer uses internally.
+
 ---
 
 ## Loading Data Files
 
-Open the **File** menu → **Open** (or drag a file onto the grid) to load an existing data file. Supported formats: `.tsv`, `.csv`, `.xlsx`, `.xls`, `.json`.
+Open the **File** menu → **Open** (or drag a file onto the grid) to load an existing data file. Supported formats: `.tsv`, `.csv`, `.xlsx`, `.xls`, `.json`, `.sqlite`.
 
 DataHarmonizer matches the incoming file's column headers to the schema's field names (by `slot.name` first, then by `slot.title`). If all headers match, the data loads directly. If any columns cannot be matched automatically, the **Field Mapper** popup opens.
 
