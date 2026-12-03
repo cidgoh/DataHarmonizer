@@ -1,0 +1,299 @@
+id: https://example.org/DemoSchema
+name: DemoSchema
+description: >-
+  Demonstration schema for DataHarmonizer rules validation tests.
+  Contains four ClassRule examples (including elseconditions) and date constraint
+  tests (todos / maximum_value).
+version: 1.0.0
+
+imports:
+  - linkml:types
+
+prefixes:
+  linkml: https://w3id.org/linkml/
+
+# ── Types ─────────────────────────────────────────────────────────────────────
+# DataHarmonizer does not resolve `imports: linkml:types` at runtime, so any
+# standard LinkML type that the validator needs (for range checks, date parsing,
+# or type-aware comparisons) must be declared explicitly here.  Only the `uri`
+# field is required by the validator; the other fields follow LinkML conventions.
+types:
+  WhitespaceMinimizedString:
+    name: WhitespaceMinimizedString
+    typeof: string
+    description: >-
+      A string with leading/trailing whitespace trimmed and internal
+      whitespace collapsed to single spaces.
+    base: str
+    uri: xsd:token
+
+  integer:
+    name: integer
+    uri: xsd:integer
+    base: int
+
+  decimal:
+    name: decimal
+    uri: xsd:decimal
+    base: Decimal
+
+  date:
+    name: date
+    uri: xsd:date
+    base: str
+
+# ── Enumerations ──────────────────────────────────────────────────────────────
+enums:
+  SampleTypeMenu:
+    permissible_values:
+      Serum:
+        description: Liquid portion of blood after clotting
+      Tissue:
+        description: Solid biological tissue biopsy
+      Air:
+        description: Air sample (environmental)
+
+  HazardLevelMenu:
+    permissible_values:
+      Low: {}
+      Medium: {}
+      High: {}
+      Critical: {}
+
+  LocationMenu:
+    permissible_values:
+      Hospital: {}
+      Field: {}
+      Lab: {}
+
+  # Restricted enum used in postcondition for rule 3.
+  # Constrains hazard_level to only High or Critical when location is Hospital.
+  HighHazardMenu:
+    permissible_values:
+      High: {}
+      Critical: {}
+
+  # Simple yes/no enum used in rule 4 precondition.
+  YesNoMenu:
+    permissible_values:
+      "yes": {}
+      "no": {}
+
+# ── Classes ───────────────────────────────────────────────────────────────────
+classes:
+  dh_interface:
+    name: dh_interface
+    description: DataHarmonizer interface base class
+
+  DemoClass:
+    name: DemoClass
+    is_a: dh_interface
+    title: DemoClass
+    description: >-
+      Demonstration class covering four rule use-cases (including elseconditions)
+      and date constraints.
+
+    slots:
+      - sample_type
+      - volume_ml
+      - temperature_c
+      - hazard_level
+      - location_code
+      - collection_date
+      - analysis_date
+      - is_pregnant
+      - due_date
+
+    slot_usage:
+      sample_type:
+        rank: 1
+        slot_group: Sample Information
+      volume_ml:
+        rank: 2
+        slot_group: Sample Information
+      temperature_c:
+        rank: 3
+        slot_group: Sample Information
+      hazard_level:
+        rank: 4
+        slot_group: Safety
+      location_code:
+        rank: 5
+        slot_group: Safety
+      collection_date:
+        rank: 6
+        slot_group: Dates
+      analysis_date:
+        rank: 7
+        slot_group: Dates
+      is_pregnant:
+        rank: 8
+        slot_group: Pregnancy
+      due_date:
+        rank: 9
+        slot_group: Pregnancy
+
+    rules:
+      # ── Rule 1: Menu → required / forbidden ─────────────────────────────────
+      # When sample_type == "Serum":
+      #   • volume_ml is required
+      #   • temperature_c must be absent (Serum is stored at ambient temperature)
+      - title: serum_sample_volume_and_temperature
+        description: >-
+          Serum samples require a volume measurement and must not have a
+          storage temperature recorded (ambient storage assumed).
+        preconditions:
+          slot_conditions:
+            sample_type:
+              name: sample_type
+              value_presence: PRESENT
+              equals_string: Serum
+        postconditions:
+          slot_conditions:
+            volume_ml:
+              name: volume_ml
+              required: true
+            temperature_c:
+              name: temperature_c
+              value_presence: ABSENT
+
+      # ── Rule 2: Menu → specific numeric constraint ───────────────────────────
+      # When hazard_level == "Critical":
+      #   • temperature_c must be ≤ -20°C (deep-freeze required)
+      - title: critical_hazard_freezing_requirement
+        description: >-
+          Critical-hazard samples must be stored at or below −20 °C.
+        preconditions:
+          slot_conditions:
+            hazard_level:
+              name: hazard_level
+              value_presence: PRESENT
+              equals_string: Critical
+        postconditions:
+          slot_conditions:
+            temperature_c:
+              name: temperature_c
+              maximum_value: -20
+
+      # ── Rule 3: Menu → enum restriction on another field ────────────────────
+      # When location_code == "Hospital":
+      #   • hazard_level must be High or Critical (HighHazardMenu)
+      - title: hospital_requires_high_hazard
+        description: >-
+          Samples collected in a hospital setting must carry a High or
+          Critical hazard designation.
+        preconditions:
+          slot_conditions:
+            location_code:
+              name: location_code
+              value_presence: PRESENT
+              equals_string: Hospital
+        postconditions:
+          slot_conditions:
+            hazard_level:
+              name: hazard_level
+              range: HighHazardMenu
+
+      # ── Rule 4: Precondition with both postconditions and elseconditions ──────
+      # When is_pregnant == "yes":
+      #   • due_date is required (postcondition)
+      # Otherwise (is_pregnant is "no", blank, or any other value):
+      #   • due_date must be absent (elsecondition)
+      #
+      # Note: the LinkML spec uses `inapplicable: true` for the "must be absent"
+      # case, but DataHarmonizer does not yet handle that attribute.
+      # `value_presence: ABSENT` is used here as the supported equivalent.
+      - title: pregnancy_due_date
+        description: >-
+          When the patient is pregnant, a due date is required.
+          Otherwise, due_date must be absent (inapplicable).
+        preconditions:
+          slot_conditions:
+            is_pregnant:
+              name: is_pregnant
+              value_presence: PRESENT
+              equals_string: "yes"
+        postconditions:
+          slot_conditions:
+            due_date:
+              name: due_date
+              required: true
+        elseconditions:
+          slot_conditions:
+            due_date:
+              name: due_date
+              value_presence: ABSENT
+
+# ── Slots ─────────────────────────────────────────────────────────────────────
+slots:
+  sample_type:
+    name: sample_type
+    title: Sample Type
+    description: Type of sample collected
+    range: WhitespaceMinimizedString
+    any_of:
+      - range: SampleTypeMenu
+
+  volume_ml:
+    name: volume_ml
+    title: "Volume (mL)"
+    description: Sample volume in millilitres
+    range: decimal
+    minimum_value: 0
+
+  temperature_c:
+    name: temperature_c
+    title: "Temperature (°C)"
+    description: Storage temperature in degrees Celsius
+    range: integer
+
+  hazard_level:
+    name: hazard_level
+    title: Hazard Level
+    description: Biosafety hazard classification
+    range: WhitespaceMinimizedString
+    any_of:
+      - range: HazardLevelMenu
+
+  location_code:
+    name: location_code
+    title: Collection Location
+    description: Where the sample was collected
+    range: WhitespaceMinimizedString
+    any_of:
+      - range: LocationMenu
+
+  collection_date:
+    name: collection_date
+    title: Collection Date
+    description: Date of sample collection (must not be in the future)
+    range: date
+    # {today} is handled directly by Validator.js #parseMinMaxConstraint()
+    maximum_value: "{today}"
+
+  analysis_date:
+    name: analysis_date
+    title: Analysis Date
+    description: >-
+      Date the sample was analysed. Must be on or after collection_date
+      and must not be in the future.
+    range: date
+    todos:
+      - ">={collection_date}"
+      - "<={today}"
+
+  is_pregnant:
+    name: is_pregnant
+    title: Pregnant
+    description: Whether the patient is pregnant ("yes" or "no")
+    range: WhitespaceMinimizedString
+    any_of:
+      - range: YesNoMenu
+
+  due_date:
+    name: due_date
+    title: Due Date
+    description: >-
+      Expected due date. Required when is_pregnant is "yes";
+      must be absent (inapplicable) otherwise.
+    range: date
