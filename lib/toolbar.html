@@ -33,7 +33,7 @@
           >
           <input
             type="file"
-            accept=".xlsx,.xls,.tsv,.csv,.json,.sqlite"
+            accept=".xlsx,.xls,.tsv,.csv,.json,.sqlite,.owl,.ofn"
             class="form-control-file"
             id="open-file-input"
             data-i18n="open-file-input"
@@ -596,6 +596,8 @@
                       <option value="csv">.csv</option>
                       <option value="json">.json</option>
                       <option value="sqlite">.sqlite</option>
+                      <option value="owl" id="save-as-owl-option" style="display:none">.owl (OFN)</option>
+                      <option value="ofn" id="save-as-ofn-option" style="display:none">.ofn (OFN)</option>
                     </select>
                   </div>
                 </div>
@@ -630,6 +632,13 @@
                     <label class="d-block mb-0">
                       <input type="radio" name="save-picklist-format" value="locale_label" id="save-picklist-locale" checked>
                       Locale label
+                    </label>
+                  </div>
+
+                  <div id="save-owl-linked-labels-option" style="display:none" class="mt-2">
+                    <label class="mb-0">
+                      <input type="checkbox" id="save-owl-linked-labels" checked>
+                      Include linked labels
                     </label>
                   </div>
 
