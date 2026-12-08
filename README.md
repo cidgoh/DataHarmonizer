@@ -1,6 +1,6 @@
 # DataHarmonizer
 
-A standardized browser-based spreadsheet editor and validator that can be run offline and locally, which works off of [LinkML](https://linkml.io/) data specifications. This open source project, created by the Centre for Infectious Disease Genomics and One Health (CIDGOH) at Simon Fraser University, is now a collaboration with contributions from the National Microbiome Data Collaborative (NMDC), the LinkML development team, and others. Read the open-source DataHarmonizer [manuscript](#manuscript) for more about the application's theory and design.
+A standardized browser-based spreadsheet editor and validator that can be run offline and locally, which works off of [LinkML](https://linkml.io/) data specifications. This largely open source project, created by the Centre for Infectious Disease Genomics and One Health (CIDGOH) at Simon Fraser University, is now a collaboration with contributions from the National Microbiome Data Collaborative (NMDC), the LinkML development team, and others. Read the DataHarmonizer [manuscript](#manuscript) for more about the application's theory and design.  The software uses the Handsontable spreadsheet "datagrid" component which is free for research and non-profit use and which requires a commercial license agreement for commercial or governmental use see [Acknowledgments](## Acknowledgment).
 
 Watch Rhiannon Cameron and Damion Dooley describe this application on [YouTube](https://www.youtube.com/watch?v=rdN2_Vhwb8E&t=38s&ab_channel=CANARIEInc.) at the Canadian Research Software Conference (CRSC2021).
 
@@ -239,9 +239,9 @@ If you have any ideas for improving the application, or have encountered any pro
 
 For more information about the DataHarmonizer, it's templates, and how to use them, check out the [DataHarmonizer Wiki](https://github.com/Public-Health-Bioinformatics/DataHarmonizer/wiki).
 
-## Acknowledgement
+## Acknowledgment
 
-- [Handsontable](https://handsontable.com/) was used to build the grid.  DataHarmonizer is configured to reference the "non-commercial-and-evaluation" handsontable license "for purposes not intended toward monetary compensation such as, but not limited to, teaching, academic research, evaluation, testing and experimentation"; if this application is used for commercial purposes, this should be revised as per https://handsontable.com/docs/license-key/
+- [Handsontable](https://handsontable.com/) was used to build the grid.  DataHarmonizer is configured to reference the "[non-commercial-and-evaluation](https://handsontable.com/static/licenses/non-commercial/v5/handsontable-non-commercial-license.pdf)" handsontable license "for purposes not intended toward monetary compensation such as, but not limited to, teaching, academic research, evaluation, testing and experimentation"; if this application is used within government or commercial operations, contact [Handsontable](https://handsontable.com/contact/) about a pertinent licensing agreement.
 - [SheetJS](https://sheetjs.com/) was used to open and save local files. The community edition was used under the [Apache 2.0](https://github.com/SheetJS/sheetjs/blob/master/LICENSE) license.
 
 ## License
