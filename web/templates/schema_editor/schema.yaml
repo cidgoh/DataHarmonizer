@@ -563,6 +563,42 @@ classes:
           - "Plain language sentence(s), using ordinary textual punctuation, providing organization specific comments (E.g., curation information or schema editor comments).\n\nFor more information see\nhttps://linkml.io/linkml-model/latest/docs/notes/"
         examples:
           - value: Discuss with schema workgroup whether the we should add the abbreviation "(NP)" to the "User Interface Label" for the "nasopharynx" "Class".
+  ClassSlotList:
+    name: ClassSlotList
+    title: Slot List
+    description: The ordered list of global {{slots}} used by a {{class}}. These are {{slots}} defined at the schema level and reused across classes, as opposed to class-specific {{attributes}}.
+    unique_keys:
+      class_slot_list_key:
+        description: A class slot list entry is uniquely identified by its schema, class, and slot name.
+        unique_key_slots:
+          - schema_id
+          - class_id
+          - name
+    slots:
+      - schema_id
+      - class_id
+      - name
+    slot_usage:
+      schema_id:
+        name: schema_id
+        rank: 1
+        slot_group: key
+        range: Schema
+        description: The script-compatible name of the {{schema}} that this entry belongs to.
+      class_id:
+        name: class_id
+        rank: 2
+        slot_group: key
+        required: true
+        description: The script-compatible name of the {{class}} whose slot list this entry belongs to.
+      name:
+        name: name
+        rank: 3
+        slot_group: key
+        title: Slot name
+        description: The script-compatible name of the {{slot}} referenced by this {{class}}.
+        range: SchemaSlotMenu
+        required: true
   UniqueKey:
     name: UniqueKey
     title: Unique Key
