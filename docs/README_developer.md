@@ -464,3 +464,28 @@ Trickier: `slot_id` is already used as the PK-equivalent slot on the `Slot` clas
 | Slot-level | set | set |
 
 The cascade delete / rename machinery (`AppContext.js`) does not treat these columns as cascade FKs (they are not registered in `crudGetRelations`) precisely because `Annotation` rows are not exclusively owned by a single parent class.
+
+---
+
+## Cell Validation Architecture
+
+### Handsontable validation is not used
+
+DataHarmonizer does **not** use Handsontable's built-in validation pipeline (`validator` column option, `hot.validateCells()`, `afterValidate` hook). The one exception is the `key-value-list` cell type, which registers a `keyValueListValidator` through Handsontable's normal channel to give immediate feedback when a user picks from a dropdown — but that validator's own comment notes it is separate from the authoritative "Validate" pass.
+
+Handsontable's invalid-cell CSS class is explicitly disabled via `invalidCellClassName: ''`.
+
+### Custom validation pipeline
+
+All authoritative validation runs through DH's own code:
+
+| Entry point | Scope | Trigger |
+|---|---|---|
+| `DataHarmonizer.validate()` (`DataHarmonizer.js:182`) | Full grid | "Validate" toolbar button |
+| `Validator.validateRow()` (`Validator.js:551`) | Single row | `afterChange` hook on cell edit |
+
+Results are stored in `invalid_cells` (`physRow → { colIndex: errorMessage }`). Cells are marked red via the `afterRenderer` hook, which adds `.invalid-cell` or `.empty-invalid-cell` CSS classes — not via Handsontable metadata.
+
+### What is validated
+
+`Validator.js` checks: required fields, xsd type parsing (date, number, boolean), min/max values, regex patterns, enum membership, cardinality, unique key constraints, identifier uniqueness, and LinkML `rules` with preconditions/postconditions. Uniqueness checks run only on full validation, not on the incremental per-row edit path.
