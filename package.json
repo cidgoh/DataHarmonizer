@@ -33,6 +33,7 @@
     "build:web": "yarn clean:web && webpack --mode=production --config web/webpack.config.js && yarn build:schemas",
     "build:schemas": "yarn clean:schemas && webpack --config web/webpack.schemas.js",
     "build:websolo": "node script/build-websolo.js",
+    "build:standalone": "node script/build-standalone.js",
     "dev": "webpack serve --mode=development --config web/webpack.config.js",
     "flightcheck": "yarn format && yarn lint ; yarn test",
     "test": "jest tests/jest",
@@ -105,6 +106,13 @@
     "sifter": "^0.5.4",
     "sql.js": "^1.17.0",
     "xlsx": "^0.18.5"
+  },
+  "resolutions": {
+    "websocket-driver": ">=0.7.5",
+    "minimist": ">=1.2.6"
+  },
+  "overrides": {
+    "minimist": ">=1.2.6"
   },
   "jest": {
     "transform": {
