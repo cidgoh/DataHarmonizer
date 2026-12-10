@@ -214,6 +214,11 @@ background-image: url("data:image/svg+xml,%3Csvg%20width%3D%2224%22%20height%3D%
   color: #555 !important;
   font-style: italic;
 }
+/* Rows from external ontologies (ontology_id prefix ≠ idrange_start prefix) */
+.data-harmonizer-grid td.imported-ontology-cell {
+  background-color: #f5f5f5 !important;
+  color: #999 !important;
+}
 .data-harmonizer-grid td.invalid-cell {
   background-color: #ffcccb !important;
 }
@@ -376,6 +381,18 @@ td.tabFieldTd.slot_usage.inherited input{display:none}
   border-right: 2px solid black !important;
 }
 */
+
+/* Pointer cursor on selected Handsontable cells.
+   Targets both the td elements (cell interior) and the .wtBorder overlay divs
+   (the absolutely-positioned selection-border frame that sits on top of cells).
+   Using HOT's own selection classes avoids per-element DOM traversal which is
+   unreliable in HOT's layered clone/overlay architecture. */
+.handsontable td.current,
+.handsontable td.area,
+.handsontable .wtBorder.current,
+.handsontable .wtBorder.area {
+  cursor: pointer;
+}
 
 /* Handsontable class. Marks right side of frozen columns.
    Applied to .htCore (the <table> element) rather than the clone container
