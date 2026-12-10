@@ -64,14 +64,38 @@ const main = async function () {
     const stored = sessionStorage.getItem(`dh_demo_${demoParam}`);
     if (stored) {
       const schema = JSON.parse(stored);
-      // Container and dh_interface are coordination-only classes — never use as template.
-      const EXCLUDED = new Set(['Container', 'dh_interface']);
-      // Prefer a non-excluded class with tree_root, then first non-excluded class.
-      const firstClass =
-        Object.entries(schema.classes || {})
-          .find(([name, c]) => c.tree_root && !EXCLUDED.has(name))?.[0] ||
-        Object.keys(schema.classes || {})
-          .find((name) => !EXCLUDED.has(name));
+      // Mirror _buildMenuEntryFromSchema logic so multi-tab robot/Container schemas
+      // load all tabs, not just the first non-Container class.
+      //
+      // 1. Any explicit tree_root class (excluding structural classes).
+      let firstClass = Object.entries(schema.classes || {})
+        .find(([name, c]) =>
+          name !== 'Container' && name !== 'dh_interface' &&
+          (c.tree_root === true || c.is_a === 'dh_interface')
+        )?.[0];
+
+      // 2. Container-based: single attribute → use that class; multiple → use 'Container'
+      //    so AppContext loads every tab (same behaviour as file-load path).
+      if (!firstClass && schema.classes?.Container) {
+        const containerRanges = Object.values(
+          schema.classes.Container.attributes || {}
+        )
+          .map((a) => a.range)
+          .filter((r) => r && r in (schema.classes || {}));
+        if (containerRanges.length === 1) {
+          firstClass = containerRanges[0];
+        } else if (containerRanges.length > 1) {
+          firstClass = 'Container'; // loads all tabs via AppContext Container mode
+        }
+      }
+
+      // 3. Last resort: first non-structural class.
+      if (!firstClass) {
+        firstClass = Object.keys(schema.classes || {}).find(
+          (name) => name !== 'Container' && name !== 'dh_interface'
+        );
+      }
+
       const templatePath = `${schema.name}/${firstClass}`;
       context.reload(templatePath, null, schema).then(async (context) => {
         initI18n((/* lang */) => { $(document).localize(); });

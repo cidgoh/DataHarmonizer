@@ -73,8 +73,8 @@
   },
 
   "save-template-button": {
-    "en": "Save selected schema (yaml)",
-    "fr": "Enregistrer le schéma sélectionné (yaml)"
+    "en": "Save selected schema",
+    "fr": "Enregistrer le schéma sélectionné"
   },
   "preview-schema-button": {
     "en": "Preview selected schema",
