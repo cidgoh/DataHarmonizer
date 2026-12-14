@@ -214,10 +214,15 @@ background-image: url("data:image/svg+xml,%3Csvg%20width%3D%2224%22%20height%3D%
   color: #555 !important;
   font-style: italic;
 }
-/* Rows from external ontologies (ontology_id prefix ≠ idrange_start prefix) */
+/* Rows from external ontologies (ontology_id prefix ≠ idrange_start prefix).
+   Silver background signals read-only/disabled state.  Validation-error classes
+   (.invalid-cell, .empty-invalid-cell) are defined AFTER this rule so their
+   background-color !important wins the cascade when both classes are present —
+   this lets errors remain visible even in disabled rows.
+   TODO: add a facility for the user to unlock and edit individual disabled rows. */
 .data-harmonizer-grid td.imported-ontology-cell {
-  background-color: #f5f5f5 !important;
-  color: #999 !important;
+  background-color: #dcdcdc !important;
+  color: #777 !important;
 }
 .data-harmonizer-grid td.invalid-cell {
   background-color: #ffcccb !important;
