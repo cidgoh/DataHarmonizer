@@ -10,18 +10,20 @@ import { GridModel } from './GridModel.js';
  * show as empty and fill in when their page lands.
  *
  * A source is any object with:
- *   count({ sort })                 -> Promise<number>
- *   fetch(start, end, { sort })     -> Promise<row arrays for positions start..end-1>
+ *   count({ sort, filter })         -> Promise<number>
+ *   fetch(start, end, { sort, filter }) -> Promise<row arrays for positions start..end-1>
  *   save(changes)                   -> Promise, changes = [{ key, col, value, old }]
  *   key(row)                        -> the record's primary key (default: column 0)
- *   search({ query, sort, cols, limit }) (optional)
+ *   search({ query, sort, filter, cols, limit }) (optional)
  *                                   -> Promise<{ hits: [{ pos, col, key, data }], more }>
  *                                      matches in the current order, at most `limit`
  *
  * In this mode a "physical row" is the row's position in the source's current
- * order. Sorting is done by the source (a database's ORDER BY); hiding rows
- * becomes a source-side filter (not in this prototype), and edits are tied to
- * records by key, not by position.
+ * order. Sorting is done by the source (a database's ORDER BY). Hiding rows
+ * becomes a source-side filter (a WHERE clause): `filter` is null or a list of
+ * { col, value } conditions, all of which a record must meet, where a null
+ * value matches an empty cell. Edits are tied to records by key, not by
+ * position.
  */
 export class PagedModel extends GridModel {
   constructor({ columns = [], source, pageSize = 200, maxPages = 50 } = {}) {
@@ -35,6 +37,17 @@ export class PagedModel extends GridModel {
     this.total = 0;
     this.status = 'idle';
     this.saving = 0;
+    this.filter = null;
+  }
+
+  /**
+   * Show only records whose cells equal the given values, e.g. a child table's
+   * rows for one parent key (DataHarmonizer's crudFilterByForeignKey()).
+   * null or [] shows every record again.
+   */
+  setFilter(conditions) {
+    this.filter = conditions?.length ? conditions.map(({ col, value }) => ({ col, value: value ?? null })) : null;
+    return this.refresh();
   }
 
   /** Read the row count again and drop every cached page (after a sort or filter change). */
@@ -42,7 +55,7 @@ export class PagedModel extends GridModel {
     const gen = ++this.generation;
     this.status = 'counting';
     this.notify(false);
-    const total = await this.source.count({ sort: this.sort });
+    const total = await this.source.count({ sort: this.sort, filter: this.filter });
     if (gen !== this.generation) return;
     this.total = total;
     this.rows = new Array(total);
@@ -78,7 +91,7 @@ export class PagedModel extends GridModel {
     this.searching = true;
     this.notify(false);
     const cols = s.allColumns ? [...Array(this.colCount).keys()] : this.visibleColumns();
-    return this.source.search({ query: s.query, sort: this.sort, cols, limit: s.limit }).then(({ hits, more }) => {
+    return this.source.search({ query: s.query, sort: this.sort, filter: this.filter, cols, limit: s.limit }).then(({ hits, more }) => {
       if (gen !== this.generation || ticket !== this._searchTicket || s !== this._search) return this.searchResults();
       const n = this.colCount;
       const list = hits.map((h) => ({ row: h.pos, col: h.col, data: h.data, key: h.key }));
@@ -143,7 +156,7 @@ export class PagedModel extends GridModel {
     const end = Math.min(this.total, start + this.pageSize);
     // Fetch after the current render, so a fast scroll asks only for pages it stops on.
     Promise.resolve()
-      .then(() => this.source.fetch(start, end, { sort: this.sort }))
+      .then(() => this.source.fetch(start, end, { sort: this.sort, filter: this.filter }))
       .then((rows) => {
         if (gen !== this.generation) return;
         this.loading.delete(page);

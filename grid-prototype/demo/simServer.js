@@ -3,13 +3,16 @@
  * demand from each record's number, so a million rows cost no memory until
  * they are read. It answers the PagedModel source interface with a delay, the
  * way an HTTP API in front of a database would:
- *   count({ sort }), fetch(start, end, { sort }), save(changes), key(row)
+ *   count({ sort, filter }), fetch(start, end, { sort, filter }), save(changes),
+ *   key(row), search({ query, sort, filter, cols, limit })
  * Edits are kept in an overlay by record key. Sorting builds an ORDER BY-style
- * index once per sort and reuses it.
+ * index once per sort, and a filter (a WHERE col = value) builds the list of
+ * matching records once per sort and filter; both are reused.
  */
 export function makeSimServer({ columns, slots, total = 1_000_000, latency = 120, sample = [] }) {
   const edits = new Map(); // key -> Map(col -> value)
   const sortCache = new Map(); // "col:dir" -> Int32Array of record numbers
+  const filterCache = new Map(); // sort + filter -> Int32Array of matching record numbers, in order
   const wait = (ms) => new Promise((res) => setTimeout(res, ms));
   const pad = (n, w) => String(n).padStart(w, '0');
   const hash = (a, b) => {
@@ -79,18 +82,36 @@ export function makeSimServer({ columns, slots, total = 1_000_000, latency = 120
     return idx;
   }
 
+  const isEmpty = (v) => v === null || v === undefined || v === '';
+
+  /** Record numbers in position order for this sort and filter, or null for 0..total-1. */
+  function positions(sort, filter) {
+    const idx = order(sort);
+    if (!filter?.length) return idx;
+    const id = JSON.stringify([sort ?? null, filter]);
+    if (filterCache.has(id)) return filterCache.get(id);
+    const out = [];
+    for (let p = 0; p < total; p++) {
+      const i = idx ? idx[p] : p;
+      if (filter.every(({ col, value }) => (value === null ? isEmpty(cell(i, col)) : cell(i, col) === value))) out.push(i);
+    }
+    const arr = Int32Array.from(out);
+    filterCache.set(id, arr);
+    return arr;
+  }
+  const size = (sort, filter) => (filter?.length ? positions(sort, filter).length : total);
+
   return {
     total,
     stats: { fetches: 0, rowsSent: 0, saves: 0 },
     key: (row) => row[0],
-    async count({ sort } = {}) {
+    async count({ sort, filter } = {}) {
       await wait(latency);
-      order(sort); // build the index now, as a database would plan the query
-      return total;
+      return size(sort, filter); // builds the index now, as a database would plan the query
     },
-    async fetch(start, end, { sort } = {}) {
+    async fetch(start, end, { sort, filter } = {}) {
       await wait(latency);
-      const idx = order(sort);
+      const idx = positions(sort, filter);
       const rows = [];
       for (let p = start; p < end; p++) rows.push(makeRecord(idx ? idx[p] : p));
       this.stats.fetches++;
@@ -98,11 +119,12 @@ export function makeSimServer({ columns, slots, total = 1_000_000, latency = 120
       return rows;
     },
     /** Matches in the current order, stopping at `limit` (a database would use an index). */
-    async search({ query, sort, cols, limit = 1000 }) {
+    async search({ query, sort, filter, cols, limit = 1000 }) {
       await wait(latency);
       this.stats.searches = (this.stats.searches || 0) + 1;
       const needle = String(query).toLowerCase();
-      const idx = order(sort);
+      const idx = positions(sort, filter);
+      const n = size(sort, filter);
       const hits = [];
       const memo = cols.map(() => new Map()); // a database would use a text index instead
       const test = (k, c, v) => {
@@ -114,7 +136,7 @@ export function makeSimServer({ columns, slots, total = 1_000_000, latency = 120
         }
         return hit;
       };
-      for (let p = 0; p < total; p++) {
+      for (let p = 0; p < n; p++) {
         const i = idx ? idx[p] : p;
         for (let k = 0; k < cols.length; k++) {
           const c = cols[k];
@@ -136,6 +158,7 @@ export function makeSimServer({ columns, slots, total = 1_000_000, latency = 120
       }
       // An edit can change sort order; a real server would do the same.
       for (const id of [...sortCache.keys()]) if (changes.some((ch) => id.startsWith(ch.col + ':'))) sortCache.delete(id);
+      filterCache.clear(); // an edit can move a record in or out of a filter
       this.stats.saves++;
     },
   };

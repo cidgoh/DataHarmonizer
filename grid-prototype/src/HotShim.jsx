@@ -346,13 +346,24 @@ export default class HotShim {
           previous: (opts) => shim.searchStep(-1, opts),
         };
       case 'filters': {
-        // DataHarmonizer only uses filters in filterAll/filterAllEmpty (no callers).
-        // Mapped onto hidden rows so the calls still work.
+        // Handsontable's filters plugin, 'eq' conditions only. With local rows
+        // it hides the rows that fail (DataHarmonizer only uses filters in
+        // filterAll/filterAllEmpty, which have no callers). In paged mode it
+        // becomes the source's filter, so a database answers it as a WHERE
+        // clause; that is how "show rows matching a key" works on a server.
+        // Returns a Promise in paged mode.
         let conds = [];
+        const arg = (v) => (Array.isArray(v) ? v[0] : v);
         return {
           clearConditions: () => (conds = []),
-          addCondition: (colOrFn, op, value) => conds.push({ colOrFn, op, value }),
+          addCondition: (colOrFn, op, value) => conds.push({ colOrFn, op, value: arg(value) }),
+          getConditions: () => conds.map((c) => ({ ...c })),
           filter: () => {
+            if (m.source) {
+              const plain = conds.filter((c) => typeof c.colOrFn !== 'function' && c.op === 'eq');
+              if (plain.length !== conds.length) console.warn('HotShim filters: in paged mode only eq conditions on a column are sent to the source');
+              return m.setFilter(plain.map((c) => ({ col: c.colOrFn, value: c.value })));
+            }
             const keep = (r) =>
               conds.every(({ colOrFn, op, value }) =>
                 typeof colOrFn === 'function' ? colOrFn(r) : op === 'eq' ? m.get(r, colOrFn) === value : true

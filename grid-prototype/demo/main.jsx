@@ -251,8 +251,19 @@ $('sample').onclick = () => {
 };
 
 // Row visibility, as DataHarmonizer.changeRowVisibility() does it, but in one step.
-$('rows').onchange = (e) => {
+$('rows').onchange = async (e) => {
   const mode = e.target.value;
+  if (hot.model.source) {
+    // Paged mode: only "all rows" applies here (validation is not run on the server).
+    if (mode === 'all' && hot.model.filter) {
+      const filters = hot.getPlugin('filters');
+      filters.clearConditions();
+      await filters.filter();
+      logLine(`server: showing all ${hot.model.total.toLocaleString()} records`);
+      if ($('search').value.trim()) runSearch();
+    }
+    return;
+  }
   const all = [...Array(hot.countSourceRows()).keys()];
   const empty = all.filter((r) => hot.isEmptyRow(r));
   const invalid = new Set(Object.keys(invalid_cells).map(Number));
@@ -263,15 +274,30 @@ $('rows').onchange = (e) => {
 };
 
 // Like AppContext.crudFilterByForeignKey(): show only rows whose key matches the focused row.
-$('bykey').onclick = () => {
+// Local rows: hide the others, as DataHarmonizer does. Simulated server: the same
+// condition goes to the server through the filters plugin, as a WHERE clause.
+$('bykey').onclick = async () => {
   const sel = hot.getSelectedLast();
   if (!sel) return logLine('select a cell first');
   const [row, col] = sel;
   const value = hot.getDataAtCell(row, col);
+  const label = hot.model.columns[col]?.labelOf?.(value) ?? value;
+  if (hot.model.source) {
+    const filters = hot.getPlugin('filters');
+    filters.clearConditions();
+    filters.addCondition(col, 'eq', [value]);
+    const t0 = performance.now();
+    await filters.filter();
+    $('rows').value = 'key';
+    hot.selectCell(0, col);
+    logLine(`server: showing records where ${slots[col].name} = ${JSON.stringify(label)} (${hot.model.total.toLocaleString()} of 1,000,000, ${Math.round(performance.now() - t0)} ms)`);
+    if ($('search').value.trim()) runSearch();
+    return;
+  }
   const hidden = [...Array(hot.countSourceRows()).keys()].filter((r) => hot.getDataAtCell(r, col) !== value);
   hot.getPlugin('hiddenRows').setHiddenRows(hidden);
   $('rows').value = 'key';
-  logLine(`showing rows where ${slots[col].name} = ${JSON.stringify(value)} (${hot.countVisibleRows()} rows)`);
+  logLine(`showing rows where ${slots[col].name} = ${JSON.stringify(label)} (${hot.countVisibleRows()} rows)`);
 };
 
 // Column visibility, as DataHarmonizer._updateVisibility() does it.
@@ -367,7 +393,8 @@ $('jumpto').onchange = (e) => {
 };
 
 // Paged mode: the grid reads a simulated million-record server page by page.
-const localOnly = ['validate', 'rows', 'bykey', 'sample', 'big'];
+const localOnly = ['validate', 'sample', 'big'];
+const localRowModes = ['valid', 'invalid'];
 $('server').onclick = async () => {
   if (hot.model.source) {
     await hot.setDataSource(null);
@@ -375,6 +402,8 @@ $('server').onclick = async () => {
     hot.loadData(influenza.data);
     $('server').textContent = 'Connect simulated server (1,000,000 records)';
     localOnly.forEach((id) => ($(id).disabled = false));
+    localRowModes.forEach((v) => ($('rows').querySelector(`option[value="${v}"]`).disabled = false));
+    $('rows').value = 'all';
     logLine('back to local rows');
     if ($('search').value.trim()) runSearch();
     return;
@@ -382,6 +411,8 @@ $('server').onclick = async () => {
   invalid_cells = {};
   const server = makeSimServer({ columns: hot.model.columns, slots, total: 1_000_000, latency: 150, sample: influenza.data });
   localOnly.forEach((id) => ($(id).disabled = true));
+  localRowModes.forEach((v) => ($('rows').querySelector(`option[value="${v}"]`).disabled = true));
+  $('rows').value = 'all';
   $('server').textContent = 'Back to local rows';
   const t0 = performance.now();
   await hot.setDataSource(server, { pageSize: 200, maxPages: 50 });

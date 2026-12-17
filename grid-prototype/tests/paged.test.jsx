@@ -68,6 +68,47 @@ describe('Paged data source (a million records)', () => {
     expect(again[0][2]).toBe('2024-05-06');
   });
 
+  it('shows only records matching a value by sending the filter to the server', async () => {
+    const { hot, server } = await make(5000);
+    const all = await server.fetch(0, 5000);
+    const expected = all.filter((r) => r[1] === 'GENEPIO:2');
+    const filters = hot.getPlugin('filters');
+    filters.addCondition(1, 'eq', ['GENEPIO:2']);
+    await act(async () => {
+      await filters.filter();
+    });
+    expect(hot.countRows()).toBe(expected.length);
+    hot.getDataAtCell(0, 0);
+    await act(async () => {
+      await tick();
+    });
+    expect(hot.getDataAtCell(0, 0)).toBe(expected[0][0]);
+    expect(hot.getDataAtCell(0, 1)).toBe('GENEPIO:2');
+    // sorting keeps the filter, as ORDER BY with WHERE
+    await act(async () => {
+      await hot.getPlugin('columnSorting').sort({ column: 0, sortOrder: 'desc' });
+    });
+    hot.getDataAtCell(0, 0);
+    await act(async () => {
+      await tick();
+    });
+    expect(hot.countRows()).toBe(expected.length);
+    expect(hot.getDataAtCell(0, 0)).toBe(expected.at(-1)[0]);
+    // search looks only inside the filtered records
+    let hits;
+    await act(async () => {
+      hits = await hot.getPlugin('search').query('SIM-000');
+    });
+    expect(hits.length).toBe(Math.min(1000, expected.length));
+    expect(hits.every((h) => h.row < expected.length)).toBe(true);
+    // clearing the conditions shows every record again
+    filters.clearConditions();
+    await act(async () => {
+      await filters.filter();
+    });
+    expect(hot.countRows()).toBe(5000);
+  });
+
   it('scales the scrollbar past the browser height limit', async () => {
     const { root } = await make(1_000_000);
     const spacers = [...root.querySelectorAll('tbody tr[aria-hidden]')];
