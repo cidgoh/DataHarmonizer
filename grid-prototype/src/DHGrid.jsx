@@ -310,6 +310,20 @@ export default function DHGrid({ hot }) {
     window.addEventListener('mouseup', up);
   };
 
+  // A click on a column title selects the column (afterSelection, as in
+  // Handsontable) and fires afterOnCellMouseDown with row -1, so the page can
+  // show the slot's help. Sorting has its own button in the header.
+  const onColHeaderClick = (e, col) => {
+    if (e.target.closest('.dhg-resize, .dhg-sort')) return;
+    const vis = model.view();
+    if (vis.length) {
+      const anchor = e.shiftKey && sel ? sel.anchor : { row: vis[0], col };
+      select(anchor, { row: vis[vis.length - 1], col }, { scrollTo: false });
+    }
+    scrollRef.current?.focus({ preventScroll: true });
+    hot.model.runHooks('afterOnCellMouseDown', e.nativeEvent, { row: -1, col }, e.currentTarget);
+  };
+
   const toggleSort = (col) => {
     if (settings.columnSorting === false) return;
     const s = model.sort;
@@ -362,7 +376,9 @@ export default function DHGrid({ hot }) {
   const label = (h) => (typeof h === 'object' && h !== null ? h.label : h) ?? '';
   const stickyLeft = (c) => (frozenLeft.has(c) ? { position: 'sticky', left: frozenLeft.get(c), zIndex: 2 } : null);
 
-  const sortMark = (c) => (model.sort?.col === c ? (model.sort.dir === 1 ? ' ▲' : ' ▼') : '');
+  const sortMark = (c) => (model.sort?.col === c ? (model.sort.dir === 1 ? '▲' : '▼') : '↕');
+  const sortTitle = (c) =>
+    model.sort?.col !== c ? 'Sort ascending' : model.sort.dir === 1 ? 'Sort descending' : 'Clear sort';
 
   /* ---------- render ---------- */
   return (
@@ -424,10 +440,25 @@ export default function DHGrid({ hot }) {
                     className={base}
                     style={{ top: groupRow ? HEAD_H[0] : 0, ...(stickyLeft(c) && { position: 'sticky', left: frozenLeft.get(c), zIndex: 4 }) }}
                     title={columns[c]?.description || ''}
-                    onClick={() => toggleSort(c)}
+                    onClick={(e) => onColHeaderClick(e, c)}
                   >
-                    <span dangerouslySetInnerHTML={{ __html: label(slotRow[c]) }} />
-                    <span className="dhg-sort">{sortMark(c)}</span>
+                    <span className="dhg-colhead-label" dangerouslySetInnerHTML={{ __html: label(slotRow[c]) }} />
+                    {settings.columnSorting !== false && (
+                      <button
+                        type="button"
+                        className={'dhg-sort' + (model.sort?.col === c ? ' dhg-sorted' : '')}
+                        title={sortTitle(c)}
+                        aria-label={sortTitle(c)}
+                        onMouseDown={(e) => e.stopPropagation()}
+                        onDoubleClick={(e) => e.stopPropagation()}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleSort(c);
+                        }}
+                      >
+                        {sortMark(c)}
+                      </button>
+                    )}
                     <span className="dhg-resize" onMouseDown={(e) => startResize(e, c)} onClick={(e) => e.stopPropagation()} />
                   </th>
                 );

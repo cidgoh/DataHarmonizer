@@ -9,13 +9,16 @@
 .dhg-group { border-bottom: 1px solid #ccd !important; }
 .dhg-group h5 { margin: 0; font-size: 13px; font-weight: 700; padding: 0; }
 .dhg-group-label { display: inline-block; white-space: nowrap; }
+/* clip, not hidden: overflow hidden would make each section cell its own scroll box,
+   so the sticky label would sit offset inside it instead of at the cell's left edge */
+.dhg-table thead th.dhg-group { overflow: visible; overflow: clip; text-align: left; }
 .dhg-colhead { cursor: pointer; position: relative; }
-.dhg-colhead .required, .dhg-colhead.required { background: #ffe8a3; }
-.dhg-colhead .recommended, .dhg-colhead.recommended { background: #e9dcff; }
 .dhg-colhead .secondary-header-text { display: inline; }
-.dhg-colhead .secondary-header-text.required { background: #ffe8a3; padding: 1px 3px; border-radius: 3px; }
-.dhg-colhead .secondary-header-text.recommended { background: #e9dcff; padding: 1px 3px; border-radius: 3px; }
-.dhg-sort { color: #2a62d0; font-size: 10px; }
+.dhg-colhead-label { cursor: help; }
+.dhg-colhead { padding-right: 22px !important; }
+.dhg-sort { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); border: 0; background: none; padding: 0 2px; font: 11px/1 system-ui, sans-serif; color: #9aa3ad; cursor: pointer; border-radius: 3px; }
+.dhg-sort:hover { color: #2a62d0; background: #e3e9f3; }
+.dhg-sort.dhg-sorted { color: #2a62d0; }
 .dhg-resize { position: absolute; right: 0; top: 0; bottom: 0; width: 6px; cursor: col-resize; }
 .dhg-resize:hover { background: #7aa7ff; }
 .dhg-rowhead { position: sticky; left: 0; z-index: 2; background: #f3f5f8; text-align: right; font-weight: 400; color: #57606a; cursor: default; user-select: none; }

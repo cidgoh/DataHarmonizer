@@ -95,4 +95,30 @@ describe('HotShim, the Handsontable calls DataHarmonizer makes', () => {
     act(() => hot.render());
     expect(root.querySelectorAll('td.empty-invalid-cell')).toHaveLength(1);
   });
+
+  it('column title click selects the column and fires afterOnCellMouseDown; sorting has its own button', () => {
+    const clicks = [];
+    const headers = [];
+    const { hot, root } = make({
+      afterOnCellMouseDown: (e, coords) => clicks.push(coords),
+      afterGetColHeader: (col, TH, level) => {
+        if (level === 1 && col === 1) TH.classList.add('required');
+        headers.push(col);
+      },
+    });
+    const th = root.querySelector('th[data-c="1"]');
+    expect(th.classList.contains('required')).toBe(true);
+    act(() => th.querySelector('.dhg-colhead-label').dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    expect(clicks).toEqual([{ row: -1, col: 1 }]);
+    expect(hot.model.sort).toBeFalsy();
+    const [r1, c1, r2, c2] = hot.getSelectedLast();
+    expect([c1, c2]).toEqual([1, 1]);
+    expect(r2).toBeGreaterThan(r1);
+    const btn = root.querySelector('th[data-c="1"] .dhg-sort');
+    act(() => btn.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    expect(hot.model.sort).toEqual(expect.objectContaining({ col: 1, dir: 1 }));
+    expect(clicks).toHaveLength(1);
+    expect(root.querySelector('th[data-c="1"] .dhg-sort').textContent).toBe('▲');
+    expect(root.querySelector('th[data-c="2"] .dhg-sort').textContent).toBe('↕');
+  });
 });

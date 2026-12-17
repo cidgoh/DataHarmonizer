@@ -38,9 +38,13 @@
 </header>
 <main id="grid"></main>
 <footer>
-  <div id="status">Click a cell. Type, double-click or press Enter to edit. Click a column title to sort (view only). Right-click for row actions. Copy and paste blocks to and from Excel.</div>
+  <div id="status">Click a cell. Type, double-click or press Enter to edit. Click a column title for the slot's help; use the arrow beside it to sort (view only). Right-click for row actions. Copy and paste blocks to and from Excel.</div>
   <details><summary>Hook log</summary><ul id="log"></ul></details>
 </footer>
+<dialog id="help" aria-labelledby="help-title">
+  <div class="help-head"><h3 id="help-title"></h3><button type="button" id="help-close" aria-label="Close">×</button></div>
+  <div class="help-body" id="help-body"></div>
+</dialog>
 <script type="module" src="./main.jsx"></script>
 </body>
 </html>

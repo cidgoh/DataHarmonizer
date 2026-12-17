@@ -92,6 +92,37 @@ function validate(hot) {
   return Object.keys(invalid_cells).length;
 }
 
+/* --- slot help, like DataHarmonizer.getComment() and #field-description-modal --- */
+const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+function getComment(field) {
+  const parts = [];
+  parts.push(`<p><b>Slot:</b> <code>${esc(field.name)}</code>` +
+    (field.required ? '<span class="help-tag required">required</span>' : '') +
+    (field.recommended ? '<span class="help-tag recommended">recommended</span>' : '') +
+    (field.multivalued ? '<span class="help-tag">multiple values</span>' : '') + '</p>');
+  if (field.description) parts.push(`<p><b>Description:</b> ${esc(field.description)}</p>`);
+  if (field.comments?.length) parts.push(`<p><b>Guidance:</b> ${field.comments.map(esc).join('<br>')}</p>`);
+  if (field.examples?.length) parts.push(`<p><b>Examples:</b> ${field.examples.map((e) => esc(e.value ?? e)).join(', ')}</p>`);
+  if (field.datatype) parts.push(`<p><b>Value type:</b> <code>${esc(field.datatype)}</code></p>`);
+  if (field.sources?.length) {
+    const opts = field.options || [];
+    const shown = opts.slice(0, 40).map((o) => `<li>${esc(o.label)}</li>`).join('');
+    parts.push(`<p><b>Menu${field.sources.length > 1 ? 's' : ''}:</b> ${field.sources.map(esc).join(', ')} (${opts.length} choices)</p>` +
+      (shown ? `<ul>${shown}</ul>` : '') + (opts.length > 40 ? `<p>…and ${opts.length - 40} more</p>` : ''));
+  }
+  return parts.join('');
+}
+function showHelp(field) {
+  const dlg = document.getElementById('help');
+  document.getElementById('help-title').textContent = field.title || field.name;
+  document.getElementById('help-body').innerHTML = getComment(field);
+  if (!dlg.open) dlg.showModal();
+}
+document.getElementById('help-close').onclick = () => document.getElementById('help').close();
+document.getElementById('help').addEventListener('click', (e) => {
+  if (e.target.id === 'help') e.target.close(); // click on the backdrop
+});
+
 /* --- build the grid --- */
 const log = document.getElementById('log');
 const logLine = (t) => {
@@ -144,6 +175,19 @@ const hot = new HotShim(document.getElementById('grid'), {
       `<b>${slot.title}</b> <code>${slot.name}</code> · record ${row + 1} · stored value: <code>${v ?? ''}</code>` +
       (column.labelOf && label !== v ? ` · shown as: <code>${label}</code>` : '') +
       (invalid_cells[row]?.[col] ? ` · <span class="err">${invalid_cells[row][col]}</span>` : '');
+  },
+  afterGetColHeader(col, TH, level) {
+    // Copied from DataHarmonizer.createHot(): tag the slot header cell.
+    if (level !== 1 || col < 0) return;
+    TH.classList.add('secondary-header-cell');
+    const field = slots[col];
+    if (field.title) TH.setAttribute('data-ref', field.title);
+    if (field.recommended) TH.classList.add('recommended');
+    else if (field.required) TH.classList.add('required');
+  },
+  afterOnCellMouseDown(event, coords) {
+    // A click on a column title (row -1) opens the slot's help.
+    if (coords.row === -1 && coords.col > -1) showHelp(slots[coords.col]);
   },
   afterRenderer(TD, row, col) {
     // Copied from DataHarmonizer.createHot()

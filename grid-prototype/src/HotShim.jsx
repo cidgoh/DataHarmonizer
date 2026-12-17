@@ -25,6 +25,7 @@ const HOOK_NAMES = [
   'beforeKeyDown',
   'afterBeginEditing',
   'afterGetColHeader',
+  'afterOnCellMouseDown',
   'afterRenderer',
   'afterCreateRow',
   'beforeRemoveRow',

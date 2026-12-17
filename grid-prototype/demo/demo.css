@@ -12,3 +12,23 @@ footer { padding: 4px 10px 8px; border-top: 1px solid #dde; background: #fafbfc;
 #status code { background: #eef1f4; padding: 0 3px; border-radius: 3px; }
 #status .err { color: #b42318; }
 #log { max-height: 120px; overflow: auto; margin: 4px 0 0; padding-left: 18px; color: #444; font-size: 12px; }
+
+/* Same as DataHarmonizer's web/index.css: the afterGetColHeader hook marks each
+   slot's header cell required (yellow) or recommended (plum, light purple). */
+#grid th.required { background-color: yellow !important; }
+#grid th.recommended { background-color: plum !important; }
+#grid th.dhg-hl.required, #grid th.dhg-hl.recommended { box-shadow: inset 0 -3px 0 #2a62d0; }
+
+/* Slot help dialog, opened by a click on a column title */
+#help { max-width: 560px; width: calc(100% - 40px); border: 1px solid #ccd; border-radius: 8px; padding: 0; box-shadow: 0 10px 30px rgba(0,0,0,.2); }
+#help::backdrop { background: rgba(20,30,40,.25); }
+#help .help-head { display: flex; align-items: baseline; gap: 8px; padding: 12px 16px 8px; border-bottom: 1px solid #e1e4e8; }
+#help .help-head h3 { margin: 0; font-size: 16px; flex: 1; }
+#help .help-head button { font: inherit; border: 0; background: none; font-size: 18px; cursor: pointer; color: #57606a; }
+#help .help-body { padding: 10px 16px 14px; max-height: 60vh; overflow: auto; line-height: 1.45; }
+#help .help-body p { margin: 0 0 8px; }
+#help .help-body code { background: #eef1f4; padding: 0 3px; border-radius: 3px; }
+#help .help-tag { display: inline-block; padding: 0 6px; border-radius: 3px; font-size: 12px; margin-left: 4px; }
+#help .help-tag.required { background: yellow; }
+#help .help-tag.recommended { background: plum; }
+#help ul { margin: 4px 0 0; padding-left: 18px; columns: 2; }
