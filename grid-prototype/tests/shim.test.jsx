@@ -1,0 +1,98 @@
+import { describe, it, expect, beforeAll } from 'vitest';
+import { act } from 'react';
+import HotShim from '../src/HotShim.jsx';
+
+beforeAll(() => {
+  globalThis.ResizeObserver = class { observe() {} disconnect() {} };
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+});
+
+function make(settings = {}) {
+  const root = document.createElement('div');
+  document.body.appendChild(root);
+  let hot;
+  act(() => {
+    hot = new HotShim(root, {
+      data: [
+        ['s1', 'GENEPIO:1', '2020-01-02'],
+        ['s2', 'GENEPIO:2', null],
+        ['s3', null, 'Missing'],
+      ],
+      nestedHeaders: [[{ label: 'Ids', colspan: 1 }, { label: 'Sample', colspan: 2 }], ['ID', 'Specimen', 'Date']],
+      columns: [
+        { name: 'id' },
+        { name: 'specimen', type: 'key-value-list', source: [{ _id: 'GENEPIO:1', label: 'Nasal swab' }, { _id: 'GENEPIO:2', label: 'Throat swab', depth: 1 }] },
+        { name: 'date', type: 'dh.date', source: [{ _id: 'Missing', label: 'Missing' }], flatpickrConfig: { dateFormat: 'yyyy-MM-dd' } },
+      ],
+      fixedColumnsLeft: 1,
+      minSpareRows: 2,
+      ...settings,
+    });
+  });
+  return { hot, root };
+}
+
+describe('HotShim, the Handsontable calls DataHarmonizer makes', () => {
+  it('renders headers and labels, not stored values', () => {
+    const { root } = make();
+    const text = root.textContent;
+    expect(text).toContain('Sample');
+    expect(text).toContain('Nasal swab');
+    expect(text).not.toContain('GENEPIO:1');
+  });
+
+  it('getData / getSourceData / counts behave like Handsontable', () => {
+    const { hot } = make();
+    expect(hot.countRows()).toBe(5);
+    expect(hot.countEmptyRows(true)).toBe(2);
+    const rowEnd = hot.countRows() - hot.countEmptyRows(true) - 1; // DataHarmonizer.validate()
+    expect(hot.getData(0, 0, rowEnd, hot.countCols() - 1)).toHaveLength(3);
+    expect(hot.getSourceData()[1]).toEqual(['s2', 'GENEPIO:2', null]);
+    expect(hot.getColHeader()).toEqual(['ID', 'Specimen', 'Date']);
+  });
+
+  it('keeps physical rows under sorting and hiding', () => {
+    const { hot } = make();
+    act(() => hot.getPlugin('columnSorting').sort({ column: 0, sortOrder: 'desc' }));
+    act(() => hot.getPlugin('hiddenRows').hideRows([1]));
+    expect(hot.toPhysicalRow(0)).toBe(2); // s3 shows first
+    act(() => hot.selectCell(2, 0));
+    expect(hot.getSelected()).toEqual([[2, 0, 2, 0]]);
+    expect(hot.getDataAtCell(2, 0)).toBe('s3');
+    expect(hot.getPlugin('hiddenRows').getHiddenRows()).toEqual([1]);
+  });
+
+  it("alter('remove_row') takes DataHarmonizer's [[index, amount]] pairs", () => {
+    const { hot } = make();
+    act(() => hot.alter('remove_row', [[0, 1], [2, 1]]));
+    expect(hot.getDataAtCell(0, 0)).toBe('s2');
+    act(() => hot.alter('insert_row_above', 0, 1));
+    expect(hot.isEmptyRow(0)).toBe(true);
+  });
+
+  it('settings hooks are replaced by updateSettings, addHook hooks stay', () => {
+    const calls = [];
+    const { hot } = make({ afterChange: () => calls.push('settings1') });
+    hot.addHook('afterChange', () => calls.push('added'));
+    act(() => hot.updateSettings({ afterChange: () => calls.push('settings2') }));
+    act(() => hot.setDataAtCell(0, 0, 'x'));
+    expect(calls.sort()).toEqual(['added', 'settings2']);
+  });
+
+  it('awaiting addHookOnce(afterChange) after a batch of repairs resolves', async () => {
+    const { hot } = make();
+    const done = new Promise((resolve) => hot.addHookOnce('afterChange', resolve));
+    act(() => hot.setDataAtCell([[0, 2, '2020-01-02', 'thisChange']], 'validation'));
+    await expect(done).resolves.toBeDefined();
+  });
+
+  it('runs afterRenderer on each rendered cell (DataHarmonizer marks invalid cells there)', () => {
+    const { hot, root } = make({
+      afterRenderer: (TD, row, col) => {
+        if (row === 1 && col === 2) TD.classList.add('empty-invalid-cell');
+      },
+    });
+    act(() => hot.render());
+    expect(root.querySelectorAll('td.empty-invalid-cell')).toHaveLength(1);
+  });
+});

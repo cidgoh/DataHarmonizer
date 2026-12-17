@@ -1,0 +1,14 @@
+html, body { margin: 0; height: 100%; font: 13px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1f2328; }
+body { display: flex; flex-direction: column; }
+header { padding: 8px 10px 6px; border-bottom: 1px solid #dde; background: #fafbfc; }
+.title strong { font-size: 15px; margin-right: 10px; }
+.title span { color: #57606a; }
+.bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
+.bar button, .bar select { font: inherit; padding: 3px 8px; }
+#counts { color: #57606a; margin-left: auto; }
+main { flex: 1; position: relative; min-height: 300px; margin: 6px 10px; }
+footer { padding: 4px 10px 8px; border-top: 1px solid #dde; background: #fafbfc; }
+#status { min-height: 18px; }
+#status code { background: #eef1f4; padding: 0 3px; border-radius: 3px; }
+#status .err { color: #b42318; }
+#log { max-height: 120px; overflow: auto; margin: 4px 0 0; padding-left: 18px; color: #444; font-size: 12px; }

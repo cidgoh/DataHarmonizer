@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DataHarmonizer grid prototype</title>
+<meta name="claude:search" content="A working prototype of a spreadsheet-style data entry grid for DataHarmonizer, built in React without Handsontable. It shows one schema class (Influenza) with a frozen ID column, grouped section headers, picklists that show labels but store values, date and time pickers, sorting, row and column hiding, undo, and Excel-compatible copy and paste.">
+</head>
+<body>
+<header>
+  <div class="title">
+    <strong>DataHarmonizer grid prototype</strong>
+    <span>Influenza class · React grid behind a Handsontable-compatible API · no Handsontable</span>
+  </div>
+  <div class="bar">
+    <button id="validate">Validate</button>
+    <select id="rows" title="Row visibility">
+      <option value="all">All rows</option>
+      <option value="valid">Valid rows only</option>
+      <option value="invalid">Invalid rows only</option>
+      <option value="key" disabled>Rows matching a key</option>
+    </select>
+    <button id="bykey" title="Hide rows whose value differs from the selected cell's value (like a 1-to-many child table)">Show rows matching selected value</button>
+    <select id="cols" title="Column visibility">
+      <option value="all">All columns</option>
+      <option value="required">Required columns</option>
+      <option value="recommended">Required and recommended</option>
+    </select>
+    <input id="jumpto" list="slotlist" placeholder="Jump to slot…" size="16"><datalist id="slotlist"></datalist>
+    <button id="unsort">Clear sort</button>
+    <button id="undo">Undo</button>
+    <button id="redo">Redo</button>
+    <button id="sample">Sample data</button>
+    <button id="big">Load 5,000 records</button>
+    <span id="counts"></span>
+  </div>
+</header>
+<main id="grid"></main>
+<footer>
+  <div id="status">Click a cell. Type, double-click or press Enter to edit. Click a column title to sort (view only). Right-click for row actions. Copy and paste blocks to and from Excel.</div>
+  <details><summary>Hook log</summary><ul id="log"></ul></details>
+</footer>
+<script type="module" src="./main.jsx"></script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+/* DataHarmonizer grid prototype */
+.dhg-root { position: relative; font: 13px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1f2328; }
+.dhg-scroll { position: absolute; inset: 0; overflow: auto; outline: none; background: #fff; border: 1px solid #ccd; }
+.dhg-scroll:focus-visible { box-shadow: inset 0 0 0 2px #7aa7ff; }
+.dhg-table { border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+.dhg-table th, .dhg-table td { border-right: 1px solid #e1e4e8; border-bottom: 1px solid #e1e4e8; padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; }
+.dhg-table thead th { position: sticky; background: #f3f5f8; z-index: 3; font-weight: 600; text-align: left; user-select: none; }
+.dhg-corner { position: sticky; z-index: 6 !important; background: #e9edf2 !important; }
+.dhg-group { border-bottom: 1px solid #ccd !important; }
+.dhg-group h5 { margin: 0; font-size: 13px; font-weight: 700; padding: 0; }
+.dhg-group-label { display: inline-block; white-space: nowrap; }
+.dhg-colhead { cursor: pointer; position: relative; }
+.dhg-colhead .required, .dhg-colhead.required { background: #ffe8a3; }
+.dhg-colhead .recommended, .dhg-colhead.recommended { background: #e9dcff; }
+.dhg-colhead .secondary-header-text { display: inline; }
+.dhg-colhead .secondary-header-text.required { background: #ffe8a3; padding: 1px 3px; border-radius: 3px; }
+.dhg-colhead .secondary-header-text.recommended { background: #e9dcff; padding: 1px 3px; border-radius: 3px; }
+.dhg-sort { color: #2a62d0; font-size: 10px; }
+.dhg-resize { position: absolute; right: 0; top: 0; bottom: 0; width: 6px; cursor: col-resize; }
+.dhg-resize:hover { background: #7aa7ff; }
+.dhg-rowhead { position: sticky; left: 0; z-index: 2; background: #f3f5f8; text-align: right; font-weight: 400; color: #57606a; cursor: default; user-select: none; }
+.dhg-hl { background: #dde7f7 !important; }
+.dhg-cell { background: #fff; cursor: cell; user-select: none; position: relative; }
+.dhg-frozen { box-shadow: inset -1px 0 0 #b9c0c8; }
+td.dhg-frozen { background: #fbfbfc; }
+.dhg-in-range { background: #e8f0fe !important; }
+.dhg-focus { outline: 2px solid #2a62d0; outline-offset: -2px; }
+.dhg-has-menu .dhg-text::after { content: "▾"; position: absolute; right: 4px; color: #9aa3ad; font-size: 10px; }
+.dhg-text { overflow: hidden; text-overflow: ellipsis; padding-right: 10px; }
+.dhg-editor { position: absolute; inset: 0; z-index: 5; }
+.dhg-input { width: 100%; height: 100%; border: 2px solid #2a62d0; padding: 0 4px; box-sizing: border-box; font: inherit; outline: none; }
+.dhg-dropdown { position: fixed; z-index: 99999; overflow: auto; background: #fff; border: 1px solid #aab; box-shadow: 0 6px 18px rgba(0,0,0,.18); font: 13px/1.3 system-ui, sans-serif; }
+.dhg-option { height: 24px; line-height: 24px; padding-right: 8px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dhg-option.dhg-active { background: #e8f0fe; }
+.dhg-option.dhg-selected { font-weight: 600; }
+.dhg-option.dhg-empty, .dhg-hint { color: #6e7781; padding: 4px 8px; font-size: 12px; cursor: default; }
+.dhg-option.dhg-clear { color: #6e7781; padding-left: 8px; font-style: italic; }
+.dhg-check { display: inline-block; width: 18px; }
+.dhg-picker { display: flex; gap: 6px; padding: 6px 8px; }
+.dhg-picker input { flex: 1; font: inherit; }
+.dhg-menu { position: fixed; z-index: 99999; background: #fff; border: 1px solid #aab; box-shadow: 0 6px 18px rgba(0,0,0,.18); padding: 4px 0; min-width: 180px; }
+.dhg-menu-item { padding: 5px 14px; cursor: pointer; }
+.dhg-menu-item:hover { background: #e8f0fe; }
+/* DataHarmonizer's own validation classes (added through afterRenderer) */
+.dhg-cell.invalid-cell { background: #ffd6d6 !important; }
+.dhg-cell.empty-invalid-cell { background: #ffeeb0 !important; }

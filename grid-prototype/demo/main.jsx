@@ -1,0 +1,243 @@
+import HotShim from '../src/HotShim.jsx';
+import { splitMulti, parseDate } from '../src/columns.js';
+import '../src/grid.css';
+import './demo.css';
+import influenza from './influenza.json';
+
+/*
+ * Demo: one DataHarmonizer class (Influenza) in one tab.
+ * The settings below are built the same way DataHarmonizer.createHot() builds
+ * them (getColumns(), getNestedHeaders(), afterRenderer, beforeChange...), and
+ * the grid is created with `new HotShim(root, settings)` in place of
+ * `new Handsontable(root, settings)`.
+ */
+
+const slots = [...influenza.slots];
+const sections = influenza.sections.map((s) => ({ ...s, children: [...s.children] }));
+
+// The Influenza class has no datetime or time slot, so two demo slots show those pickers.
+slots.push(
+  { name: 'demo_received_datetime', title: 'received date-time (demo)', section_title: 'Prototype extras', datatype: 'xsd:dateTime', sources: [], options: [], description: 'Demo only: shows the date-time picker.' },
+  { name: 'demo_received_time', title: 'received time (demo)', section_title: 'Prototype extras', datatype: 'xsd:time', sources: [], options: [], description: 'Demo only: shows the time picker.' }
+);
+sections.push({ title: 'Prototype extras', children: ['demo_received_datetime', 'demo_received_time'] });
+
+const settingsFormats = { dateFormat: 'yyyy-MM-dd', datetimeFormat: 'yyyy-MM-dd hh:mm aa', timeFormat: 'hh:mm aa' };
+
+/* --- same shape as DataHarmonizer.getColumns() --- */
+function getColumns() {
+  return slots.map((field) => {
+    const col = { name: field.name, required: field.required, recommended: field.recommended, description: field.description };
+    col.source = null;
+    if (field.sources?.length) {
+      col.source = field.options; // [{_id, label, depth}] as updateSources() makes
+      col.type = field.multivalued ? 'autocomplete' : 'key-value-list';
+      col.multivalued = field.multivalued;
+    }
+    if (field.datatype === 'xsd:date') {
+      col.type = 'dh.date';
+      col.flatpickrConfig = { dateFormat: settingsFormats.dateFormat, enableTime: false };
+    } else if (field.datatype === 'xsd:dateTime') {
+      col.type = 'dh.datetime';
+      col.flatpickrConfig = { dateFormat: settingsFormats.datetimeFormat };
+    } else if (field.datatype === 'xsd:time') {
+      col.type = 'dh.time';
+      col.flatpickrConfig = { dateFormat: settingsFormats.timeFormat };
+    }
+    return col;
+  });
+}
+
+/* --- same shape as DataHarmonizer.getNestedHeaders() --- */
+function getNestedHeaders() {
+  const rows = [[], []];
+  const byName = new Map(slots.map((s) => [s.name, s]));
+  for (const parent of sections) {
+    rows[0].push({ label: `<h5>${parent.title}</h5>`, colspan: parent.children.length });
+    for (const name of parent.children) {
+      const child = byName.get(name);
+      const required = child.required ? ' required' : '';
+      const recommended = child.recommended ? ' recommended' : '';
+      rows[1].push(`<div class="secondary-header-text${required}${recommended}">${child.title}</div>`);
+    }
+  }
+  return rows;
+}
+
+/* --- a small stand-in for DataHarmonizer's Validator: fills invalid_cells[row][col] --- */
+let invalid_cells = {};
+function validate(hot) {
+  invalid_cells = {};
+  const cols = hot.model.columns;
+  for (let r = 0; r < hot.countRows(); r++) {
+    if (hot.isEmptyRow(r)) continue;
+    slots.forEach((slot, c) => {
+      const v = hot.getDataAtCell(r, c);
+      let msg = null;
+      const col = cols[c];
+      if (v === null || v === '') {
+        if (slot.required) msg = 'This field is required';
+      } else if (col.optionById && col.editor !== 'date' && col.editor !== 'datetime' && col.editor !== 'time') {
+        const bad = (col.editor === 'multi' ? splitMulti(v) : [v]).filter((x) => !col.optionById.has(x));
+        if (bad.length) msg = `Not in menu: ${bad.join(', ')}`;
+      } else if (col.format && !parseDate(v, col.format) && !col.optionById?.has(v)) {
+        msg = `Expected ${col.format}`;
+      } else if (slot.datatype === 'xsd:integer' && !/^-?\d+$/.test(v)) msg = 'Expected an integer';
+      else if (slot.datatype === 'xsd:decimal' && isNaN(Number(v)) && !col.optionById?.has(v)) msg = 'Expected a number';
+      if (msg) (invalid_cells[r] ||= {})[c] = msg;
+    });
+  }
+  hot.render();
+  return Object.keys(invalid_cells).length;
+}
+
+/* --- build the grid --- */
+const log = document.getElementById('log');
+const logLine = (t) => {
+  const li = document.createElement('li');
+  li.textContent = t;
+  log.prepend(li);
+  while (log.children.length > 40) log.lastChild.remove();
+};
+
+const hot = new HotShim(document.getElementById('grid'), {
+  ...settingsFormats,
+  data: influenza.data,
+  nestedHeaders: getNestedHeaders(),
+  columns: getColumns(),
+  rowHeaders: true,
+  fixedColumnsLeft: 1,
+  colWidths: 180,
+  minRows: 30,
+  minSpareRows: 20,
+  height: '100%',
+  hiddenColumns: { columns: [] },
+  hiddenRows: { rows: [] },
+  contextMenu: ['row_above', 'row_below', 'remove_row'],
+  beforeChange(changes, source) {
+    // DataHarmonizer does key checks here and may cancel; this demo refuses
+    // duplicate specimen IDs the same way (return false).
+    for (const ch of changes) {
+      if (ch && ch[1] === 0 && ch[3]) {
+        for (let r = 0; r < this.countRows(); r++) {
+          if (r !== ch[0] && this.getDataAtCell(r, 0) === ch[3]) {
+            logLine(`beforeChange cancelled: duplicate specimen ID "${ch[3]}" on record ${r + 1}`);
+            return false;
+          }
+        }
+      }
+    }
+  },
+  afterChange(changes, source) {
+    if (!changes) return;
+    logLine(`afterChange (${source}): ${changes.length} cell(s), first = record ${changes[0][0] + 1}, ${slots[changes[0][1]].name}: ${JSON.stringify(changes[0][2])} → ${JSON.stringify(changes[0][3])}`);
+    if (Object.keys(invalid_cells).length) validate(this);
+  },
+  afterSelection(row, col) {
+    const slot = slots[col];
+    const v = this.getDataAtCell(row, col);
+    const column = this.model.columns[col];
+    const label = column.labelOf ? column.labelOf(v) : v;
+    document.getElementById('status').innerHTML =
+      `<b>${slot.title}</b> <code>${slot.name}</code> · record ${row + 1} · stored value: <code>${v ?? ''}</code>` +
+      (column.labelOf && label !== v ? ` · shown as: <code>${label}</code>` : '') +
+      (invalid_cells[row]?.[col] ? ` · <span class="err">${invalid_cells[row][col]}</span>` : '');
+  },
+  afterRenderer(TD, row, col) {
+    // Copied from DataHarmonizer.createHot()
+    if (invalid_cells[row] && invalid_cells[row][col] !== undefined) {
+      TD.classList.add(invalid_cells[row][col] === 'This field is required' ? 'empty-invalid-cell' : 'invalid-cell');
+      TD.title = invalid_cells[row][col];
+    } else TD.removeAttribute('title');
+  },
+});
+window.hot = hot; // for poking at it from the console
+
+/* --- toolbar --- */
+const $ = (id) => document.getElementById(id);
+const counts = () => {
+  const n = hot.countRows() - hot.countEmptyRows();
+  $('counts').textContent = `${n} records · ${hot.countVisibleRows()} rows shown · ${hot.countCols() - hot.getPlugin('hiddenColumns').getHiddenColumns().length} of ${hot.countCols()} columns`;
+};
+hot.subscribe(counts);
+counts();
+
+$('validate').onclick = () => {
+  const n = validate(hot);
+  logLine(`validate: ${n} record(s) with problems`);
+};
+
+$('big').onclick = () => {
+  const base = influenza.data;
+  const rows = [];
+  for (let i = 0; i < 5000; i++) {
+    const r = [...base[i % base.length]];
+    r[0] = `prov_flu_${String(i + 1).padStart(5, '0')}`;
+    rows.push(r);
+  }
+  const t0 = performance.now();
+  invalid_cells = {};
+  hot.loadData(rows);
+  requestAnimationFrame(() => logLine(`loaded 5,000 records × ${slots.length} columns in ${Math.round(performance.now() - t0)} ms`));
+};
+$('sample').onclick = () => {
+  invalid_cells = {};
+  hot.loadData(influenza.data);
+};
+
+// Row visibility, as DataHarmonizer.changeRowVisibility() does it, but in one step.
+$('rows').onchange = (e) => {
+  const mode = e.target.value;
+  const all = [...Array(hot.countSourceRows()).keys()];
+  const empty = all.filter((r) => hot.isEmptyRow(r));
+  const invalid = new Set(Object.keys(invalid_cells).map(Number));
+  let hidden = [];
+  if (mode === 'valid') hidden = [...invalid, ...empty];
+  if (mode === 'invalid') hidden = all.filter((r) => !invalid.has(r));
+  hot.getPlugin('hiddenRows').setHiddenRows(hidden);
+};
+
+// Like AppContext.crudFilterByForeignKey(): show only rows whose key matches the focused row.
+$('bykey').onclick = () => {
+  const sel = hot.getSelectedLast();
+  if (!sel) return logLine('select a cell first');
+  const [row, col] = sel;
+  const value = hot.getDataAtCell(row, col);
+  const hidden = [...Array(hot.countSourceRows()).keys()].filter((r) => hot.getDataAtCell(r, col) !== value);
+  hot.getPlugin('hiddenRows').setHiddenRows(hidden);
+  $('rows').value = 'key';
+  logLine(`showing rows where ${slots[col].name} = ${JSON.stringify(value)} (${hot.countVisibleRows()} rows)`);
+};
+
+// Column visibility, as DataHarmonizer._updateVisibility() does it.
+const sectionSelect = $('cols');
+for (const s of sections) sectionSelect.add(new Option(`Section: ${s.title}`, 'section:' + s.title));
+sectionSelect.onchange = (e) => {
+  const v = e.target.value;
+  const plugin = hot.getPlugin('hiddenColumns');
+  plugin.showColumns(plugin.getHiddenColumns());
+  let hide = () => false;
+  if (v === 'required') hide = (f) => !f.required;
+  if (v === 'recommended') hide = (f) => !(f.required || f.recommended);
+  if (v.startsWith('section:')) hide = (f, i) => i !== 0 && f.section_title !== v.slice(8);
+  plugin.hideColumns(slots.map((f, i) => (hide(f, i) ? i : -1)).filter((i) => i >= 0));
+};
+
+$('undo').onclick = () => hot.undo();
+$('redo').onclick = () => hot.redo();
+$('unsort').onclick = () => hot.getPlugin('columnSorting').clearSort();
+
+const slotList = $('slotlist');
+for (const s of slots) slotList.append(new Option(s.title, s.title));
+$('jumpto').onchange = (e) => {
+  const name = e.target.value.trim().toLowerCase();
+  if (!name) return;
+  const i = slots.findIndex((s) => s.name === name || s.title.toLowerCase() === name) >= 0
+    ? slots.findIndex((s) => s.name === name || s.title.toLowerCase() === name)
+    : slots.findIndex((s) => s.title.toLowerCase().includes(name));
+  if (i < 0) return logLine(`no slot matches "${name}"`);
+  const plugin = hot.getPlugin('hiddenColumns');
+  if (plugin.isHidden(i)) plugin.showColumns(plugin.getHiddenColumns()); // as DataHarmonizer.scrollTo() does
+  hot.selectCell(hot.getSelectedLast()?.[0] ?? 0, i);
+  e.target.value = '';
+};
