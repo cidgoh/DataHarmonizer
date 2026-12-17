@@ -39,7 +39,13 @@ td.dhg-frozen { background: #fbfbfc; }
 .dhg-option { height: 24px; line-height: 24px; padding-right: 8px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dhg-option.dhg-optgroup { color: #57606a; font-weight: 600; font-size: 12px; padding-left: 8px; cursor: default; background: #f6f8fa; }
 .dhg-option.dhg-active { background: #e8f0fe; }
-.dhg-option.dhg-selected { font-weight: 600; }
+.dhg-option.dhg-selected { font-weight: 600; background: #e3f4e6; }
+.dhg-option.dhg-selected.dhg-active { background: #cdebd3; }
+.dhg-choicebar { display: flex; gap: 14px; height: 24px; line-height: 24px; padding: 0 8px; border-bottom: 1px solid #eaeef2; }
+.dhg-cmd { color: #6e7781; font-style: italic; cursor: pointer; }
+.dhg-cmd:hover { color: #2a62d0; }
+.dhg-cmd.dhg-cmd-off { opacity: .5; cursor: default; }
+.dhg-cmd.dhg-cmd-off:hover { color: #6e7781; }
 .dhg-option.dhg-empty, .dhg-hint { color: #6e7781; padding: 4px 8px; font-size: 12px; cursor: default; }
 .dhg-option.dhg-clear { color: #6e7781; padding-left: 8px; font-style: italic; }
 .dhg-check { display: inline-block; width: 18px; }

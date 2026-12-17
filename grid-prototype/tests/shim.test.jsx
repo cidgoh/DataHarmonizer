@@ -199,4 +199,34 @@ describe('HotShim, the Handsontable calls DataHarmonizer makes', () => {
     hot.setDataAtCell(0, 1, 'lab menu');
     expect(hot.getDataAtCell(0, 1)).toBe('lab menu');
   });
+
+  it('chosen items have their own style; "show selected only" lists just them', () => {
+    const opts = ['A', 'B', 'C', 'D', 'E'].map((x) => ({ _id: x, label: 'Item ' + x }));
+    const { hot, root } = make({
+      columns: [{ name: 'id' }, { name: 'many', type: 'key-value-list', multivalued: true, source: opts }],
+      data: [['s1', 'B; D']],
+    });
+    const cell = root.querySelector('tr[data-r="0"] td[data-c="1"]');
+    const click = (el) => {
+      el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }));
+      el.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0, detail: 1 }));
+    };
+    act(() => click(cell));
+    act(() => click(cell));
+    const labels = (sel) => [...document.querySelectorAll(sel)].map((e) => e.textContent.replace(/^[☐☑]/, ''));
+    expect(labels('.dhg-option.dhg-selected')).toEqual(['Item B', 'Item D']);
+    const cmd = (t) => [...document.querySelectorAll('.dhg-cmd')].find((e) => e.textContent.startsWith(t));
+    expect(cmd('(show selected only').textContent).toBe('(show selected only: 2)');
+    act(() => cmd('(show selected only').dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    expect(labels('.dhg-option:not(.dhg-optgroup)')).toEqual(['Item B', 'Item D']);
+    // untick D; it stays listed so it can be ticked again
+    act(() => [...document.querySelectorAll('.dhg-option')].find((e) => e.textContent.endsWith('Item D')).dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    expect(labels('.dhg-option:not(.dhg-optgroup)')).toEqual(['Item B', 'Item D']);
+    expect(labels('.dhg-option.dhg-selected')).toEqual(['Item B']);
+    act(() => cmd('(show all)').dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    expect(document.querySelectorAll('.dhg-option').length).toBe(5);
+    const input = document.querySelector('.dhg-editor input');
+    act(() => input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+    expect(hot.getDataAtCell(0, 1)).toBe('B');
+  });
 });

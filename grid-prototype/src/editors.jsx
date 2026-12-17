@@ -226,6 +226,53 @@ function firstChoice(list, i = 0) {
   return list[j] && !list[j].isGroupHeader ? j : stepChoice(list, i, -1);
 }
 
+/** Only the options whose ids are in `ids`, with their menu name headings. */
+function onlyThese(options, ids) {
+  if (!ids) return options;
+  const keep = new Set(ids);
+  const out = [];
+  let header = null;
+  for (const o of options) {
+    if (o.isGroupHeader) {
+      header = o;
+      continue;
+    }
+    if (keep.has(o._id)) {
+      if (header && o.optgroup === header.optgroup) {
+        out.push(header);
+        header = null;
+      }
+      out.push(o);
+    }
+  }
+  return out;
+}
+
+/**
+ * Commands above a picklist: (clear), and (show selected only) to list just
+ * the chosen items so one can be unticked without scrolling to it. The list
+ * keeps the items shown when it was turned on, so an item unticked by mistake
+ * can be ticked again.
+ */
+function ChoiceBar({ count, onClear, shown, setShown, chosen }) {
+  return (
+    <div className="dhg-choicebar">
+      <span className="dhg-cmd" onClick={onClear}>
+        (clear)
+      </span>
+      {shown ? (
+        <span className="dhg-cmd" onClick={() => setShown(null)}>
+          (show all)
+        </span>
+      ) : (
+        <span className={'dhg-cmd' + (count ? '' : ' dhg-cmd-off')} onClick={() => count && setShown([...chosen])}>
+          (show selected only{count ? `: ${count}` : ''})
+        </span>
+      )}
+    </div>
+  );
+}
+
 function OptionList({ options, active, setActive, isSelected, onPick, multi }) {
   const listRef = useRef(null);
   useEffect(() => {
@@ -262,7 +309,8 @@ function OptionList({ options, active, setActive, isSelected, onPick, multi }) {
 
 /** Single key-value picklist: shows labels, commits the option's _id. */
 export function SelectEditor({ column, value, initial, anchor, commit, cancel }) {
-  const options = column.source;
+  const [shown, setShown] = useState(null);
+  const options = useMemo(() => onlyThese(column.source, shown), [column.source, shown]);
   const [text, setText] = useState(initial ?? '');
   const filtered = useFiltered(options, text);
   const startIndex = Math.max(0, filtered.findIndex((o) => o._id === value));
@@ -305,9 +353,13 @@ export function SelectEditor({ column, value, initial, anchor, commit, cancel })
         onBlur={cancel}
       />
       <Dropdown anchor={anchor} rows={filtered.length + 1}>
-        <div className="dhg-option dhg-clear" onClick={() => pick(null)}>
-          (clear)
-        </div>
+        <ChoiceBar
+          count={value !== null && value !== undefined && value !== '' ? 1 : 0}
+          chosen={[value]}
+          onClear={() => pick(null)}
+          shown={shown}
+          setShown={setShown}
+        />
         <OptionList
           options={filtered}
           active={active}
@@ -322,8 +374,10 @@ export function SelectEditor({ column, value, initial, anchor, commit, cancel })
 
 /** Multivalued key-value picklist, stored as "a; b". Space or click toggles; Enter/Tab saves. */
 export function MultiEditor({ column, value, initial, anchor, commit, cancel }) {
-  const options = column.source;
+  const allOptions = column.source;
   const [chosen, setChosen] = useState(() => splitMulti(value));
+  const [shown, setShown] = useState(null);
+  const options = useMemo(() => onlyThese(allOptions, shown), [allOptions, shown]);
   const [text, setText] = useState(initial ?? '');
   const filtered = useFiltered(options, text);
   const [active, setActive] = useState(() => firstChoice(filtered));
@@ -334,7 +388,7 @@ export function MultiEditor({ column, value, initial, anchor, commit, cancel }) 
     setChosen((c) => (c.includes(o._id) ? c.filter((x) => x !== o._id) : [...c, o._id]));
   // Keep the schema's option order in the stored value
   const ordered = () => {
-    const order = new Map(options.map((o, i) => [o._id, i]));
+    const order = new Map(allOptions.map((o, i) => [o._id, i]));
     return [...chosen].sort((a, b) => (order.get(a) ?? 1e9) - (order.get(b) ?? 1e9));
   };
   return (
@@ -368,8 +422,9 @@ export function MultiEditor({ column, value, initial, anchor, commit, cancel }) 
         }}
         onBlur={() => commit(joinMulti(ordered()), null)}
       />
-      <Dropdown anchor={anchor} rows={filtered.length + 1}>
+      <Dropdown anchor={anchor} rows={filtered.length + 2}>
         <div className="dhg-hint">Space or click to tick · Enter to save · Esc to cancel</div>
+        <ChoiceBar count={chosen.length} chosen={chosen} onClear={() => setChosen([])} shown={shown} setShown={setShown} />
         <OptionList
           multi
           options={filtered}
