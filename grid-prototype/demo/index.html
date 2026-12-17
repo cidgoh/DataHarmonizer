@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DataHarmonizer grid prototype</title>
-<meta name="claude:search" content="A working prototype of a spreadsheet-style data entry grid for DataHarmonizer, built in React without Handsontable. It shows one schema class (Influenza) with a frozen ID column, grouped section headers, picklists that show labels but store values, date and time pickers, sorting, row and column hiding, undo, and Excel-compatible copy and paste.">
+<meta name="claude:search" content="A working prototype of a spreadsheet-style data entry grid for DataHarmonizer, built in React without Handsontable. It shows one schema class (Influenza) with a frozen ID column, grouped section headers, picklists that show labels but store values, date and time pickers, sorting, row and column hiding, undo, Excel-compatible copy and paste, and paged reading of a simulated million-record server.">
 </head>
 <body>
 <header>
@@ -32,6 +32,7 @@
     <button id="redo">Redo</button>
     <button id="sample">Sample data</button>
     <button id="big">Load 5,000 records</button>
+    <button id="server" title="Read a simulated database of a million records page by page, as an API connection would">Connect simulated server (1,000,000 records)</button>
     <span id="counts"></span>
   </div>
 </header>

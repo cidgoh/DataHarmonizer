@@ -7,6 +7,9 @@ const ROW_H = 24;
 const HEAD_H = [30, 26]; // section row, slot row
 const ROW_HEADER_W = 52;
 const OVERSCAN = 8;
+// Browsers cap an element's height (Firefox near 17.9 million px). Past this the
+// scrollbar is scaled: one scroll pixel moves more than one pixel of rows.
+const MAX_SCROLL_PX = 15_000_000;
 
 /**
  * The view. Everything it shows comes from `hot` (the HotShim): hot.model for
@@ -25,7 +28,12 @@ export default function DHGrid({ hot }) {
   const columns = model.columns;
   const view = model.view();
   const visCols = model.visibleColumns();
-  const viewPos = useMemo(() => new Map(view.map((r, i) => [r, i])), [view]);
+  // Physical row -> view position, as a typed array (cheap for a million rows).
+  const viewPos = useMemo(() => {
+    const pos = new Int32Array(hot.model.rows.length).fill(-1);
+    for (let i = 0; i < view.length; i++) pos[view[i]] = i;
+    return { get: (r) => (r >= 0 && r < pos.length && pos[r] >= 0 ? pos[r] : undefined) };
+  }, [view]);
   const colPos = useMemo(() => new Map(visCols.map((c, i) => [c, i])), [visCols]);
 
   const scrollRef = useRef(null);
@@ -53,9 +61,17 @@ export default function DHGrid({ hot }) {
   const headTotal = (settings.nestedHeaders?.length > 1 ? HEAD_H[0] : 0) + HEAD_H[1];
 
   /* ---------- virtual window ---------- */
-  const first = Math.max(0, Math.floor(scroll.top / ROW_H) - OVERSCAN);
-  const last = Math.min(view.length, Math.ceil((scroll.top + scroll.height) / ROW_H) + OVERSCAN);
-  const windowRows = view.slice(first, last);
+  const bodyH = Math.max(ROW_H, scroll.height - headTotal);
+  const fullH = view.length * ROW_H;
+  const spaceH = Math.min(fullH, MAX_SCROLL_PX);
+  // Row pixels per scroll pixel (1 unless the table is taller than the cap).
+  const ratio = fullH > MAX_SCROLL_PX ? (fullH - bodyH) / (MAX_SCROLL_PX - bodyH) : 1;
+  const contentTop = scroll.top * ratio;
+  const first = Math.max(0, Math.floor(contentTop / ROW_H) - OVERSCAN);
+  const last = Math.min(view.length, Math.ceil((contentTop + scroll.height) / ROW_H) + OVERSCAN);
+  const windowRows = Array.from(view.slice(first, last));
+  const topSpace = Math.max(0, Math.round(scroll.top - (contentTop - first * ROW_H)));
+  const bottomSpace = Math.max(0, spaceH - topSpace - (last - first) * ROW_H);
 
   useLayoutEffect(() => {
     const el = scrollRef.current;
@@ -89,8 +105,9 @@ export default function DHGrid({ hot }) {
     if (vr !== undefined) {
       const top = vr * ROW_H;
       const viewH = el.clientHeight - headTotal;
-      if (top < el.scrollTop) el.scrollTop = top;
-      else if (top + ROW_H > el.scrollTop + viewH) el.scrollTop = top + ROW_H - viewH;
+      const shownTop = el.scrollTop * ratio;
+      if (top < shownTop) el.scrollTop = top / ratio;
+      else if (top + ROW_H > shownTop + viewH) el.scrollTop = Math.ceil((top + ROW_H - viewH) / ratio);
     }
     if (col !== undefined && col >= frozenCount && colPos.has(col)) {
       let left = settings.rowHeaders === false ? 0 : ROW_HEADER_W;
@@ -418,7 +435,7 @@ export default function DHGrid({ hot }) {
             </tr>
           </thead>
           <tbody ref={bodyRef}>
-            {first > 0 && <tr style={{ height: first * ROW_H }} aria-hidden="true" />}
+            {topSpace > 0 && <tr style={{ height: topSpace }} aria-hidden="true" />}
             {windowRows.map((row, i) => {
               const vr = first + i;
               return (
@@ -468,7 +485,7 @@ export default function DHGrid({ hot }) {
                 </tr>
               );
             })}
-            {last < view.length && <tr style={{ height: (view.length - last) * ROW_H }} aria-hidden="true" />}
+            {bottomSpace > 0 && <tr style={{ height: bottomSpace }} aria-hidden="true" />}
           </tbody>
         </table>
       </div>

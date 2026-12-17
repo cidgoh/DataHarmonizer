@@ -1,6 +1,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { GridModel } from './GridModel.js';
+import { PagedModel } from './PagedModel.js';
 import { makeColumn } from './columns.js';
 import DHGrid from './DHGrid.jsx';
 
@@ -61,7 +62,7 @@ export default class HotShim {
     this.listeners = new Set();
     this.settingsHooks = {};
     this.scrollRequest = null;
-    this.model.subscribe(() => this.bump());
+    this.unsubscribeModel = this.model.subscribe(() => this.bump());
     this.reactRoot = createRoot(rootElement);
     this.updateSettings(settings);
     this.reactRoot.render(<DHGrid hot={this} />);
@@ -114,6 +115,27 @@ export default class HotShim {
       m.ensureSpareRows();
       m.notify();
     }
+  }
+
+  /**
+   * Switch the grid to a paged row source (see PagedModel), or back to local
+   * rows with setDataSource(null). Hooks, columns and hidden columns carry over.
+   */
+  setDataSource(source, { pageSize = 200, maxPages = 50 } = {}) {
+    const old = this.model;
+    const m = source
+      ? new PagedModel({ columns: old.columns, source, pageSize, maxPages })
+      : new GridModel({ columns: old.columns, minSpareRows: old.minSpareRows, minRows: old.minRows });
+    m.hooks = old.hooks;
+    m.hiddenCols = old.hiddenCols;
+    this.unsubscribeModel();
+    this.model = m;
+    this.unsubscribeModel = m.subscribe(() => this.bump());
+    this.selection = null;
+    if (source) return m.refresh();
+    m.ensureSpareRows();
+    m.notify();
+    return Promise.resolve();
   }
 
   getSettings() {
@@ -296,7 +318,7 @@ export default class HotShim {
         return {
           sort: (cfg) => {
             const c = Array.isArray(cfg) ? cfg[0] : cfg;
-            m.setSort(c?.column ?? null, c?.sortOrder === 'desc' ? -1 : 1);
+            return m.setSort(c?.column ?? null, c?.sortOrder === 'desc' ? -1 : 1);
           },
           clearSort: () => m.setSort(null),
           getSortConfig: () => (m.sort ? [{ column: m.sort.col, sortOrder: m.sort.dir === 1 ? 'asc' : 'desc' }] : []),

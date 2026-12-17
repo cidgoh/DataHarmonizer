@@ -3,6 +3,7 @@ import { splitMulti, parseDate } from '../src/columns.js';
 import '../src/grid.css';
 import './demo.css';
 import influenza from './influenza.json';
+import { makeSimServer } from './simServer.js';
 
 /*
  * Demo: one DataHarmonizer class (Influenza) in one tab.
@@ -117,6 +118,7 @@ const hot = new HotShim(document.getElementById('grid'), {
   beforeChange(changes, source) {
     // DataHarmonizer does key checks here and may cancel; this demo refuses
     // duplicate specimen IDs the same way (return false).
+    if (this.model.source) return; // paged mode: the server enforces unique keys
     for (const ch of changes) {
       if (ch && ch[1] === 0 && ch[3]) {
         for (let r = 0; r < this.countRows(); r++) {
@@ -156,6 +158,15 @@ window.hot = hot; // for poking at it from the console
 /* --- toolbar --- */
 const $ = (id) => document.getElementById(id);
 const counts = () => {
+  const m = hot.model;
+  if (m.source) {
+    const st = m.source.stats;
+    $('counts').textContent =
+      m.status === 'counting'
+        ? 'server is sorting…'
+        : `${m.total.toLocaleString()} records on the server · ${m.pages.size} pages in memory (${m.pageSize} rows each) · ${st.fetches} page requests · ${m.saving ? 'saving…' : st.saves + ' saves'}`;
+    return;
+  }
   const n = hot.countRows() - hot.countEmptyRows();
   $('counts').textContent = `${n} records · ${hot.countVisibleRows()} rows shown · ${hot.countCols() - hot.getPlugin('hiddenColumns').getHiddenColumns().length} of ${hot.countCols()} columns`;
 };
@@ -240,4 +251,25 @@ $('jumpto').onchange = (e) => {
   if (plugin.isHidden(i)) plugin.showColumns(plugin.getHiddenColumns()); // as DataHarmonizer.scrollTo() does
   hot.selectCell(hot.getSelectedLast()?.[0] ?? 0, i);
   e.target.value = '';
+};
+
+// Paged mode: the grid reads a simulated million-record server page by page.
+const localOnly = ['validate', 'rows', 'bykey', 'sample', 'big'];
+$('server').onclick = async () => {
+  if (hot.model.source) {
+    await hot.setDataSource(null);
+    invalid_cells = {};
+    hot.loadData(influenza.data);
+    $('server').textContent = 'Connect simulated server (1,000,000 records)';
+    localOnly.forEach((id) => ($(id).disabled = false));
+    logLine('back to local rows');
+    return;
+  }
+  invalid_cells = {};
+  const server = makeSimServer({ columns: hot.model.columns, slots, total: 1_000_000, latency: 150, sample: influenza.data });
+  localOnly.forEach((id) => ($(id).disabled = true));
+  $('server').textContent = 'Back to local rows';
+  const t0 = performance.now();
+  await hot.setDataSource(server, { pageSize: 200, maxPages: 50 });
+  logLine(`connected: ${server.total.toLocaleString()} records, first screen in ${Math.round(performance.now() - t0)} ms (150 ms simulated network delay per request)`);
 };

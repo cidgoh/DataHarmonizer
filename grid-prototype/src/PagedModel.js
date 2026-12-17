@@ -1,0 +1,188 @@
+import { GridModel } from './GridModel.js';
+
+/**
+ * PagedModel: the grid's data model over a remote or very large row source.
+ *
+ * The grid only ever reads the rows on screen, so the model does not need
+ * every row in memory. It knows the row count, fetches pages of rows as the
+ * user scrolls near them, keeps a limited number of pages, and sends edits
+ * back to the source. Scrolling stays smooth: rows that have not arrived yet
+ * show as empty and fill in when their page lands.
+ *
+ * A source is any object with:
+ *   count({ sort })                 -> Promise<number>
+ *   fetch(start, end, { sort })     -> Promise<row arrays for positions start..end-1>
+ *   save(changes)                   -> Promise, changes = [{ key, col, value, old }]
+ *   key(row)                        -> the record's primary key (default: column 0)
+ *
+ * In this mode a "physical row" is the row's position in the source's current
+ * order. Sorting is done by the source (a database's ORDER BY); hiding rows
+ * becomes a source-side filter (not in this prototype), and edits are tied to
+ * records by key, not by position.
+ */
+export class PagedModel extends GridModel {
+  constructor({ columns = [], source, pageSize = 200, maxPages = 50 } = {}) {
+    super({ columns });
+    this.source = source;
+    this.pageSize = pageSize;
+    this.maxPages = maxPages;
+    this.pages = new Map(); // page number -> last use time
+    this.loading = new Set();
+    this.generation = 0; // bumps on each refresh, so late pages from an old query are dropped
+    this.total = 0;
+    this.status = 'idle';
+    this.saving = 0;
+  }
+
+  /** Read the row count again and drop every cached page (after a sort or filter change). */
+  async refresh() {
+    const gen = ++this.generation;
+    this.status = 'counting';
+    this.notify(false);
+    const total = await this.source.count({ sort: this.sort });
+    if (gen !== this.generation) return;
+    this.total = total;
+    this.rows = new Array(total);
+    this.pages.clear();
+    this.loading.clear();
+    this.status = 'ready';
+    this.notify();
+  }
+
+  ensureSpareRows() {} // no blank rows are added to a remote table
+  countEmptyRows() {
+    return 0;
+  }
+  isEmptyRow(row) {
+    const r = this.rows[row];
+    return !!r && r.every((v) => v === null || v === undefined || v === '');
+  }
+
+  get(row, col) {
+    const r = this.rows[row];
+    if (!r) {
+      this.request(row);
+      return null;
+    }
+    this.pages.set(Math.floor(row / this.pageSize), Date.now());
+    return r[col] ?? null;
+  }
+
+  getRow(row) {
+    const r = this.rows[row];
+    if (!r) this.request(row);
+    return r ? [...r] : new Array(this.colCount).fill(null);
+  }
+
+  isLoaded(row) {
+    return !!this.rows[row];
+  }
+
+  request(row) {
+    if (row < 0 || row >= this.total) return;
+    const page = Math.floor(row / this.pageSize);
+    if (this.pages.has(page) || this.loading.has(page)) return;
+    this.loading.add(page);
+    const gen = this.generation;
+    const start = page * this.pageSize;
+    const end = Math.min(this.total, start + this.pageSize);
+    // Fetch after the current render, so a fast scroll asks only for pages it stops on.
+    Promise.resolve()
+      .then(() => this.source.fetch(start, end, { sort: this.sort }))
+      .then((rows) => {
+        if (gen !== this.generation) return;
+        this.loading.delete(page);
+        rows.forEach((r, i) => (this.rows[start + i] = r));
+        this.pages.set(page, Date.now());
+        this.evict();
+        this.notify(false);
+      })
+      .catch((err) => {
+        this.loading.delete(page);
+        console.error('page fetch failed', start, end, err);
+      });
+  }
+
+  /** Keep at most maxPages pages, dropping the least recently used ones. */
+  evict() {
+    if (this.pages.size <= this.maxPages) return;
+    const byAge = [...this.pages.entries()].sort((a, b) => a[1] - b[1]);
+    for (const [page] of byAge.slice(0, this.pages.size - this.maxPages)) {
+      const start = page * this.pageSize;
+      const end = Math.min(this.total, start + this.pageSize);
+      for (let i = start; i < end; i++) this.rows[i] = undefined;
+      this.pages.delete(page);
+    }
+  }
+
+  view() {
+    if (this._view && this._view.length === this.total) return this._view;
+    // Positions 0..total-1: the source already applied sort and filter.
+    const v = new Int32Array(this.total);
+    for (let i = 0; i < v.length; i++) v[i] = i;
+    this._view = v;
+    return v;
+  }
+
+  setSort(col, dir) {
+    this.sort = col === null || col === undefined ? null : { col, dir };
+    return this.refresh();
+  }
+
+  /** Edits apply locally at once, then go to the source by record key. */
+  setCells(input, source = 'edit', opts = {}) {
+    const loaded = input.filter(([r]) => this.rows[r]);
+    const before = loaded.map(([r, c]) => [r, c, this.rows[r][c], this.keyOf(r)]);
+    const changed = super.setCells(loaded, source, opts);
+    if (changed) {
+      this.push(
+        before
+          .filter(([r, c, old]) => this.rows[r][c] !== old)
+          .map(([r, c, old, key]) => ({ key, col: c, value: this.rows[r][c], old }))
+      );
+    }
+    return changed;
+  }
+
+  /** Undo and redo of cell edits are sent to the source too. */
+  undo() {
+    const op = this.undoStack.at(-1);
+    const keys = op?.type === 'cells' ? op.changes.map(([r]) => this.keyOf(r)) : null;
+    const done = super.undo();
+    if (done && keys) this.push(op.changes.map(([r, c, oldV, newV], i) => ({ key: keys[i], col: c, value: oldV, old: newV })));
+    return done;
+  }
+
+  redo() {
+    const op = this.redoStack.at(-1);
+    const keys = op?.type === 'cells' ? op.changes.map(([r]) => this.keyOf(r)) : null;
+    const done = super.redo();
+    if (done && keys) this.push(op.changes.map(([r, c, oldV, newV], i) => ({ key: keys[i], col: c, value: newV, old: oldV })));
+    return done;
+  }
+
+  keyOf(r) {
+    const row = this.rows[r];
+    if (!row) return undefined;
+    return this.source.key ? this.source.key(row) : row[0];
+  }
+
+  push(changes) {
+    if (!changes.length) return;
+    this.saving++;
+    this.source
+      .save(changes)
+      .catch((err) => console.error('save failed', err))
+      .finally(() => {
+        this.saving--;
+        this.notify(false);
+      });
+  }
+
+  insertRows() {
+    console.warn('PagedModel: inserting rows goes through the source in a later version');
+  }
+  removeRows() {
+    console.warn('PagedModel: removing rows goes through the source in a later version');
+  }
+}
