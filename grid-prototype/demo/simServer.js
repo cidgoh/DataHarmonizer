@@ -24,6 +24,16 @@ export function makeSimServer({ columns, slots, total = 1_000_000, latency = 120
   const day0 = Date.UTC(2015, 0, 1);
 
   const keyOf = (i) => `SIM-${pad(i + 1, 7)}`;
+  const renamed = new Map(); // current key -> original key, for records whose key was edited
+  const original = (key) => renamed.get(key) ?? key;
+  /** True if some record other than `orig` has this key now (a database's UNIQUE constraint). */
+  function keyTaken(value, orig) {
+    if (renamed.has(value)) return renamed.get(value) !== orig;
+    const m = /^SIM-(\d{7})$/.exec(value);
+    if (!m) return false;
+    const i = Number(m[1]) - 1;
+    return i >= 0 && i < total && value !== orig && !edits.get(value)?.has(0);
+  }
 
   /** One cell of record i, as stored (picklists hold the value, not the label). */
   function cell(i, c) {
@@ -152,9 +162,20 @@ export function makeSimServer({ columns, slots, total = 1_000_000, latency = 120
     },
     async save(changes) {
       await wait(latency);
+      // The key column is unique: refuse the whole save, as a database transaction would.
       for (const { key, col, value } of changes) {
-        if (!edits.has(key)) edits.set(key, new Map());
-        edits.get(key).set(col, value);
+        if (col === 0 && (value === null || value === '' || keyTaken(value, original(key)))) {
+          throw new Error(value ? `duplicate key ${value}` : 'the key cannot be empty');
+        }
+      }
+      for (const { key, col, value } of changes) {
+        const orig = original(key);
+        if (!edits.has(orig)) edits.set(orig, new Map());
+        edits.get(orig).set(col, value);
+        if (col === 0) {
+          renamed.delete(key);
+          if (value !== orig) renamed.set(value, orig);
+        }
       }
       // An edit can change sort order; a real server would do the same.
       for (const id of [...sortCache.keys()]) if (changes.some((ch) => id.startsWith(ch.col + ':'))) sortCache.delete(id);

@@ -12,7 +12,9 @@ import { GridModel } from './GridModel.js';
  * A source is any object with:
  *   count({ sort, filter })         -> Promise<number>
  *   fetch(start, end, { sort, filter }) -> Promise<row arrays for positions start..end-1>
- *   save(changes)                   -> Promise, changes = [{ key, col, value, old }]
+ *   save(changes)                   -> Promise, changes = [{ key, col, value, old, pos }]
+ *                                      key is the record's key before the edit;
+ *                                      reject to refuse (the cells are put back)
  *   key(row)                        -> the record's primary key (default: column 0)
  *   search({ query, sort, filter, cols, limit }) (optional)
  *                                   -> Promise<{ hits: [{ pos, col, key, data }], more }>
@@ -206,27 +208,21 @@ export class PagedModel extends GridModel {
       this.push(
         before
           .filter(([r, c, old]) => this.rows[r][c] !== old)
-          .map(([r, c, old, key]) => ({ key, col: c, value: this.rows[r][c], old }))
+          .map(([r, c, old, key]) => ({ key, col: c, value: this.rows[r][c], old, pos: r }))
       );
     }
     return changed;
   }
 
-  /** Undo and redo of cell edits are sent to the source too. */
-  undo() {
-    const op = this.undoStack.at(-1);
-    const keys = op?.type === 'cells' ? op.changes.map(([r]) => this.keyOf(r)) : null;
-    const done = super.undo();
-    if (done && keys) this.push(op.changes.map(([r, c, oldV, newV], i) => ({ key: keys[i], col: c, value: oldV, old: newV })));
-    return done;
-  }
-
-  redo() {
-    const op = this.redoStack.at(-1);
-    const keys = op?.type === 'cells' ? op.changes.map(([r]) => this.keyOf(r)) : null;
-    const done = super.redo();
-    if (done && keys) this.push(op.changes.map(([r, c, oldV, newV], i) => ({ key: keys[i], col: c, value: newV, old: oldV })));
-    return done;
+  /** Undo and redo of cell edits are sent to the source too (what was actually written). */
+  stepCells(changes, source) {
+    const keys = changes.map(([r]) => this.keyOf(r));
+    const kept = super.stepCells(changes, source);
+    if (kept) {
+      const keyOfRow = new Map(changes.map((ch, i) => [ch, keys[i]]));
+      this.push(kept.filter(([r]) => this.rows[r]).map((ch) => ({ key: keyOfRow.get(ch) ?? this.keyOf(ch[0]), col: ch[1], value: ch[3], old: ch[2], pos: ch[0] })));
+    }
+    return kept;
   }
 
   keyOf(r) {
@@ -235,16 +231,52 @@ export class PagedModel extends GridModel {
     return this.source.key ? this.source.key(row) : row[0];
   }
 
+  /**
+   * Send edits to the source. If the source refuses them (a duplicate key, a
+   * failed constraint, no permission), each cell that still shows the refused
+   * value is put back, the edit leaves the undo history, afterChange runs with
+   * source 'saveRefused', and afterSaveRefused(changes, error) tells the app.
+   */
   push(changes) {
     if (!changes.length) return;
     this.saving++;
+    const gen = this.generation;
     this.source
       .save(changes)
-      .catch((err) => console.error('save failed', err))
+      .catch((err) => {
+        console.warn('save refused', err);
+        this.rollBack(changes, gen);
+        this.runHooks('afterSaveRefused', changes, err);
+      })
       .finally(() => {
         this.saving--;
         this.notify(false);
       });
+  }
+
+  rollBack(changes, gen) {
+    if (gen !== this.generation) return; // the rows were re-read from the source already
+    const back = [];
+    for (const { key, col, value, old, pos } of changes) {
+      // The edited row is still at pos unless the rows were re-read; otherwise look for the record by key.
+      let row = this.rows[pos]?.[col] === value ? pos : -1;
+      if (row === -1 && col !== 0) row = this.findLoaded((r) => this.rows[r][col] === value && this.keyOf(r) === key);
+      if (row === -1) continue;
+      this.rows[row][col] = old;
+      back.push([row, col, value, old]);
+    }
+    if (!back.length) return;
+    const gone = (op) => op.type === 'cells' && (op.changes = op.changes.filter(([r, c, , v]) => !back.some(([br, bc, bv]) => br === r && bc === c && bv === v))).length === 0;
+    this.undoStack = this.undoStack.filter((op) => !gone(op));
+    this.redoStack = this.redoStack.filter((op) => !gone(op));
+    this.patchSearch(back);
+    this.notify(false);
+    this.runHooks('afterChange', back, 'saveRefused');
+  }
+
+  findLoaded(test) {
+    for (let r = 0; r < this.rows.length; r++) if (this.rows[r] && test(r)) return r;
+    return -1;
   }
 
   insertRows() {

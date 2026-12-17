@@ -83,6 +83,33 @@ describe('GridModel raw rows and view', () => {
     m.redo();
     expect(m.get(0, 0)).toBe('b');
   });
+
+  it('runs beforeChange on undo and redo; a refusal leaves both stacks as they were', () => {
+    const m = new GridModel({ columns: cols(2), data: [['a', '1'], ['b', '2']] });
+    const seen = [];
+    let refuse = false;
+    m.addHook('beforeChange', (changes, source) => {
+      seen.push([source, changes.map((c) => c && c.slice())]);
+      if (refuse) return false;
+    });
+    m.setCells([[0, 0, 'x']]);
+    m.setCells([[1, 0, 'a']]); // allowed now that row 0 is x
+    expect(m.undo()).toBe(true);
+    expect(seen.at(-1)).toEqual(['UndoRedo.undo', [[1, 0, 'a', 'b']]]);
+    refuse = true; // e.g. undoing row 0 would now clash with something
+    expect(m.undo()).toBe(false);
+    expect(m.get(0, 0)).toBe('x');
+    expect(m.undoStack.length).toBe(1);
+    expect(m.redoStack.length).toBe(1);
+    refuse = false;
+    expect(m.redo()).toBe(true);
+    expect(seen.at(-1)).toEqual(['UndoRedo.redo', [[1, 0, 'b', 'a']]]);
+    expect(m.get(1, 0)).toBe('a');
+    // a hook can repair the value being written by an undo
+    m.addHook('beforeChange', (changes) => changes.forEach((c) => c && (c[3] = String(c[3]).toUpperCase())));
+    m.undo();
+    expect(m.get(1, 0)).toBe('B');
+  });
 });
 
 describe('columns', () => {

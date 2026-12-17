@@ -256,16 +256,27 @@ export class GridModel {
     this._searchHits = null;
   }
 
+  /**
+   * Undo and redo of cell edits go through beforeChange, like Handsontable
+   * (source 'UndoRedo.undo' or 'UndoRedo.redo'), so DataHarmonizer's key and
+   * repair checks see them. Returning false refuses the step and leaves both
+   * stacks as they were; an entry the hook nulls out is skipped, and a value it
+   * edits is what gets written.
+   */
   undo() {
-    const op = this.undoStack.pop();
+    const op = this.undoStack.at(-1);
     if (!op) return false;
-    this.redoStack.push(op);
     if (op.type === 'cells') {
-      for (const [r, c, old] of op.changes) if (this.rows[r]) this.rows[r][c] = old;
-      this.patchSearch(op.changes);
-      this.notify(false);
-      this.runHooks('afterChange', op.changes.map(([r, c, o, n]) => [r, c, n, o]), 'UndoRedo.undo');
-    } else if (op.type === 'insert') {
+      const changes = this.stepCells(op.changes.map(([r, c, o, n]) => [r, c, n, o]), 'UndoRedo.undo');
+      if (!changes) return false;
+      this.undoStack.pop();
+      this.redoStack.push(op);
+      this.runHooks('afterChange', changes, 'UndoRedo.undo');
+      return true;
+    }
+    this.undoStack.pop();
+    this.redoStack.push(op);
+    if (op.type === 'insert') {
       this.rows.splice(op.at, op.amount);
       this.hiddenRows = shiftSet(this.hiddenRows, op.at + op.amount, -op.amount);
       this._searchHits = null;
@@ -278,15 +289,18 @@ export class GridModel {
   }
 
   redo() {
-    const op = this.redoStack.pop();
+    const op = this.redoStack.at(-1);
     if (!op) return false;
     if (op.type === 'cells') {
-      for (const [r, c, , v] of op.changes) if (this.rows[r]) this.rows[r][c] = v;
-      this.patchSearch(op.changes);
+      const changes = this.stepCells(op.changes.map((ch) => [...ch]), 'UndoRedo.redo');
+      if (!changes) return false;
+      this.redoStack.pop();
       this.undoStack.push(op);
-      this.notify(false);
-      this.runHooks('afterChange', op.changes, 'UndoRedo.redo');
-    } else if (op.type === 'insert') {
+      this.runHooks('afterChange', changes, 'UndoRedo.redo');
+      return true;
+    }
+    this.redoStack.pop();
+    if (op.type === 'insert') {
       this.insertRows(op.at, op.amount, { record: false });
       this.undoStack.push(op);
     } else if (op.type === 'remove') {
@@ -294,6 +308,17 @@ export class GridModel {
       this.undoStack.push(op);
     }
     return true;
+  }
+
+  /** Write an undo or redo step after beforeChange; null if the hook refused it. */
+  stepCells(changes, source) {
+    for (const ch of changes) ch[2] = this.rows[ch[0]] ? this.rows[ch[0]][ch[1]] ?? null : null;
+    if (this.runHooks('beforeChange', changes, source) === false) return null;
+    const kept = changes.filter(Boolean);
+    for (const [r, c, , v] of kept) if (this.rows[r]) this.rows[r][c] = v;
+    this.patchSearch(kept);
+    this.notify(false);
+    return kept;
   }
 
   /* ---------------- view ---------------- */

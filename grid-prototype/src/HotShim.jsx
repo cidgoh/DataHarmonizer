@@ -31,6 +31,7 @@ const HOOK_NAMES = [
   'beforeRemoveRow',
   'afterRemoveRow',
   'afterLoadData',
+  'afterSaveRefused', // paged mode only: the source refused an edit, which was put back
 ];
 
 const DEFAULT_MENU = [

@@ -109,6 +109,42 @@ describe('Paged data source (a million records)', () => {
     expect(hot.countRows()).toBe(5000);
   });
 
+  it('puts a cell back when the server refuses the edit (duplicate key)', async () => {
+    const { hot, server } = await make(5000);
+    const refused = [];
+    hot.addHook('afterSaveRefused', (changes, err) => refused.push(err.message));
+    hot.getDataAtCell(1, 0);
+    await act(async () => {
+      await tick();
+    });
+    await act(async () => {
+      hot.setDataAtCell(1, 0, 'SIM-0000001'); // record 1 already has this key
+      await tick();
+    });
+    expect(refused).toEqual(['duplicate key SIM-0000001']);
+    expect(hot.getDataAtCell(1, 0)).toBe('SIM-0000002');
+    expect(hot.model.undoStack.length).toBe(0);
+    // a new, unused key is accepted, and later edits to that record follow it
+    await act(async () => {
+      hot.setDataAtCell(1, 0, 'NEW-1');
+      await tick();
+    });
+    await act(async () => {
+      hot.setDataAtCell(1, 2, '2024-01-01');
+      await tick();
+    });
+    const [row] = await server.fetch(1, 2);
+    expect(row[0]).toBe('NEW-1');
+    expect(row[2]).toBe('2024-01-01');
+    // undo goes through the server too
+    await act(async () => {
+      hot.undo();
+      hot.undo();
+      await tick();
+    });
+    expect((await server.fetch(1, 2))[0][0]).toBe('SIM-0000002');
+  });
+
   it('scales the scrollbar past the browser height limit', async () => {
     const { root } = await make(1_000_000);
     const spacers = [...root.querySelectorAll('tbody tr[aria-hidden]')];

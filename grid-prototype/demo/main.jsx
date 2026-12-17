@@ -164,12 +164,15 @@ const hot = new HotShim(document.getElementById('grid'), {
       if (ch && ch[1] === 0 && ch[3]) {
         for (let r = 0; r < this.countRows(); r++) {
           if (r !== ch[0] && this.getDataAtCell(r, 0) === ch[3]) {
-            logLine(`beforeChange cancelled: duplicate specimen ID "${ch[3]}" on record ${r + 1}`);
+            logLine(`beforeChange (${source}) cancelled: duplicate specimen ID "${ch[3]}" on record ${r + 1}`);
             return false;
           }
         }
       }
     }
+  },
+  afterSaveRefused(changes, err) {
+    logLine(`server refused the edit (${err.message}); ${changes.length} cell(s) put back`);
   },
   afterChange(changes, source) {
     if (!changes) return;
