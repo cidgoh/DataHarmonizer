@@ -105,10 +105,8 @@ function getComment(field) {
   if (field.examples?.length) parts.push(`<p><b>Examples:</b> ${field.examples.map((e) => esc(e.value ?? e)).join(', ')}</p>`);
   if (field.datatype) parts.push(`<p><b>Value type:</b> <code>${esc(field.datatype)}</code></p>`);
   if (field.sources?.length) {
-    const opts = field.options || [];
-    const shown = opts.slice(0, 40).map((o) => `<li>${esc(o.label)}</li>`).join('');
-    parts.push(`<p><b>Menu${field.sources.length > 1 ? 's' : ''}:</b> ${field.sources.map(esc).join(', ')} (${opts.length} choices)</p>` +
-      (shown ? `<ul>${shown}</ul>` : '') + (opts.length > 40 ? `<p>…and ${opts.length - 40} more</p>` : ''));
+    // Menu names only: large menus belong in DataHarmonizer's Help > Reference guide, shown on demand.
+    parts.push(`<p><b>Menu${field.sources.length > 1 ? 's' : ''}:</b> ${field.sources.map((m) => `<code>${esc(m)}</code>`).join(', ')}</p>`);
   }
   return parts.join('');
 }
@@ -282,6 +280,65 @@ $('undo').onclick = () => hot.undo();
 $('redo').onclick = () => hot.redo();
 $('unsort').onclick = () => hot.getPlugin('columnSorting').clearSort();
 
+/* --- search: matches on the raw rows, < and > step through what is shown --- */
+const searchPlugin = () => hot.getPlugin('search');
+let lastHit = null;
+function showHitCount() {
+  const m = hot.model;
+  const q = $('search').value.trim();
+  if (!q) {
+    $('hitcount').textContent = '';
+    $('prevhit').disabled = $('nexthit').disabled = true;
+    return;
+  }
+  if (m.searching) {
+    $('hitcount').textContent = 'searching…';
+    return;
+  }
+  const all = m.searchResults();
+  const shown = m.searchOrder({ byColumn: $('bycol').checked });
+  const hidden = all.length - shown.length;
+  const more = m.searchCapped ? '+' : '';
+  let text = shown.length ? `${lastHit && lastHit.total === shown.length ? lastHit.index + 1 + ' of ' : ''}${shown.length.toLocaleString()}${more} match${shown.length === 1 && !more ? '' : 'es'}` : 'no matches';
+  if (hidden > 0) text += ` · ${hidden.toLocaleString()} in hidden rows or columns`;
+  $('hitcount').textContent = text;
+  $('prevhit').disabled = $('nexthit').disabled = shown.length === 0;
+}
+let searchTimer = null;
+function runSearch() {
+  const q = $('search').value;
+  lastHit = null;
+  const res = searchPlugin().query(q);
+  const t0 = performance.now();
+  Promise.resolve(res).then((list) => {
+    if (q.trim()) logLine(`search "${q.trim()}": ${list.length.toLocaleString()}${hot.model.searchCapped ? '+' : ''} matching cells in ${searchPlugin().rows().length.toLocaleString()} records (${Math.round(performance.now() - t0)} ms)`);
+    showHitCount();
+  });
+  showHitCount();
+}
+$('search').addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(runSearch, hot.model.source ? 400 : 150);
+});
+const step = (dir) => {
+  lastHit = dir > 0 ? searchPlugin().next({ byColumn: $('bycol').checked }) : searchPlugin().previous({ byColumn: $('bycol').checked });
+  showHitCount();
+};
+$('search').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  clearTimeout(searchTimer);
+  if (searchPlugin().getQuery() !== $('search').value.trim()) runSearch();
+  step(e.shiftKey ? -1 : 1);
+});
+$('nexthit').onclick = () => step(1);
+$('prevhit').onclick = () => step(-1);
+$('bycol').onchange = () => {
+  lastHit = null;
+  showHitCount();
+};
+hot.subscribe(showHitCount);
+
 const slotList = $('slotlist');
 for (const s of slots) slotList.append(new Option(s.title, s.title));
 $('jumpto').onchange = (e) => {
@@ -307,6 +364,7 @@ $('server').onclick = async () => {
     $('server').textContent = 'Connect simulated server (1,000,000 records)';
     localOnly.forEach((id) => ($(id).disabled = false));
     logLine('back to local rows');
+    if ($('search').value.trim()) runSearch();
     return;
   }
   invalid_cells = {};
@@ -316,4 +374,5 @@ $('server').onclick = async () => {
   const t0 = performance.now();
   await hot.setDataSource(server, { pageSize: 200, maxPages: 50 });
   logLine(`connected: ${server.total.toLocaleString()} records, first screen in ${Math.round(performance.now() - t0)} ms (150 ms simulated network delay per request)`);
+  if ($('search').value.trim()) runSearch();
 };

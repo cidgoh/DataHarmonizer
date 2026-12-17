@@ -47,11 +47,11 @@ export class GridModel {
    */
   notify(structural = true) {
     if (structural) this._view = null;
+    this._version = (this._version || 0) + 1;
     if (this.batchDepth > 0) {
       this.pendingNotify = true;
       return;
     }
-    this._version = (this._version || 0) + 1;
     for (const fn of this.listeners) fn();
   }
 
@@ -114,6 +114,7 @@ export class GridModel {
       return r;
     });
     this.hiddenRows.clear();
+    this._searchHits = null;
     this.undoStack = [];
     this.redoStack = [];
     this.ensureSpareRows();
@@ -176,6 +177,7 @@ export class GridModel {
       this.rows[r][c] = v;
       applied.push([r, c, old, v]);
     }
+    this.patchSearch(applied);
     if (record && applied.length) {
       this.undoStack.push({ type: 'cells', changes: applied });
       this.redoStack = [];
@@ -194,6 +196,7 @@ export class GridModel {
     const blanks = Array.from({ length: amount }, () => this.blankRow());
     this.rows.splice(at, 0, ...blanks);
     this.hiddenRows = shiftSet(this.hiddenRows, at, amount);
+    this._searchHits = null;
     if (record) {
       this.undoStack.push({ type: 'insert', at, amount });
       this.redoStack = [];
@@ -218,6 +221,7 @@ export class GridModel {
     }
     this.rows = rows;
     this.hiddenRows = hidden;
+    this._searchHits = null;
     if (record) {
       this.undoStack.push({ type: 'remove', removed });
       this.redoStack = [];
@@ -249,6 +253,7 @@ export class GridModel {
     }
     this.rows = rows;
     this.hiddenRows = hidden;
+    this._searchHits = null;
   }
 
   undo() {
@@ -257,11 +262,13 @@ export class GridModel {
     this.redoStack.push(op);
     if (op.type === 'cells') {
       for (const [r, c, old] of op.changes) if (this.rows[r]) this.rows[r][c] = old;
+      this.patchSearch(op.changes);
       this.notify(false);
       this.runHooks('afterChange', op.changes.map(([r, c, o, n]) => [r, c, n, o]), 'UndoRedo.undo');
     } else if (op.type === 'insert') {
       this.rows.splice(op.at, op.amount);
       this.hiddenRows = shiftSet(this.hiddenRows, op.at + op.amount, -op.amount);
+      this._searchHits = null;
       this.notify();
     } else if (op.type === 'remove') {
       this.restoreRows(op.removed);
@@ -275,6 +282,7 @@ export class GridModel {
     if (!op) return false;
     if (op.type === 'cells') {
       for (const [r, c, , v] of op.changes) if (this.rows[r]) this.rows[r][c] = v;
+      this.patchSearch(op.changes);
       this.undoStack.push(op);
       this.notify(false);
       this.runHooks('afterChange', op.changes, 'UndoRedo.redo');
@@ -308,11 +316,13 @@ export class GridModel {
 
   hideColumns(indexes) {
     for (const i of indexes) this.hiddenCols.add(i);
+    if (!this._search?.allColumns) this._searchHits = null;
     this.notify();
   }
 
   showColumns(indexes) {
     for (const i of indexes) this.hiddenCols.delete(i);
+    if (!this._search?.allColumns) this._searchHits = null;
     this.notify();
   }
 
@@ -371,6 +381,200 @@ export class GridModel {
     }
     this._view = v;
     return v;
+  }
+
+  /** Position of each physical row in the view, or -1 when hidden. Cached with the view. */
+  viewIndex() {
+    const v = this.view();
+    if (this._viewIndex && this._viewIndexOf === v) return this._viewIndex;
+    const idx = new Int32Array(this.rows.length).fill(-1);
+    for (let i = 0; i < v.length; i++) idx[v[i]] = i;
+    this._viewIndex = idx;
+    this._viewIndexOf = v;
+    return idx;
+  }
+
+  /* ---------------- search ---------------- */
+
+  /**
+   * Search the raw rows. Returns [{row, col, data}] with physical (record) row
+   * numbers in record order, hidden rows included, as Handsontable's search
+   * plugin does. A cell matches when its shown label or its stored value
+   * contains the query, ignoring case. `match(query, text)` can replace that.
+   * Only visible columns are searched unless `allColumns` is set, so results
+   * never point at a column the user cannot see.
+   */
+  search(query, { match, allColumns = false } = {}) {
+    const q = String(query ?? '').trim();
+    this._search = { query: q, match, allColumns };
+    this._searchHits = null;
+    this.notify(false);
+    return this.searchResults();
+  }
+
+  clearSearch() {
+    this._search = null;
+    this._searchHits = null;
+    this.notify(false);
+  }
+
+  /** Current results. Kept up to date on edits; searched again after row or column changes. */
+  searchResults() {
+    const s = this._search;
+    if (!s || !s.query) return [];
+    if (this._searchHits) {
+      if (!this._searchHits.sorted) {
+        this._searchHits.list.sort((a, b) => a.row - b.row || a.col - b.col);
+        this._searchHits.sorted = true;
+      }
+      return this._searchHits.list;
+    }
+    const test = this.cellTest();
+    const cols = s.allColumns ? [...Array(this.colCount).keys()] : this.visibleColumns();
+    const list = [];
+    const set = new Map(); // row * colCount + col -> result entry
+    const n = this.colCount;
+    for (let r = 0; r < this.rows.length; r++) {
+      const row = this.rows[r];
+      if (!row) continue;
+      for (const c of cols) {
+        const v = row[c];
+        if (v === null || v === undefined || v === '') continue;
+        if (test(c, v)) {
+          const e = { row: r, col: c, data: v };
+          list.push(e);
+          set.set(r * n + c, e);
+        }
+      }
+    }
+    this._searchHits = { list, set, sorted: true };
+    return list;
+  }
+
+  /**
+   * test(col, value) for one cell. Values repeat a lot in a column (picklist
+   * codes, dates, numbers), so each distinct value is tested once per column.
+   */
+  cellTest() {
+    const test = this.searchTest();
+    const memos = new Map();
+    const MAX = 100000;
+    return (c, v) => {
+      let memo = memos.get(c);
+      if (!memo) memos.set(c, (memo = new Map()));
+      let hit = memo.get(v);
+      if (hit === undefined) {
+        const column = this.columns[c];
+        const shown = column?.labelOf ? column.labelOf(v) : null;
+        hit = test(String(v)) || (!!shown && shown !== v && test(String(shown)));
+        if (memo.size < MAX) memo.set(v, hit);
+      }
+      return hit;
+    };
+  }
+
+  searchTest() {
+    const s = this._search;
+    const needle = s.query.toLowerCase();
+    return s.match ? (t) => s.match(s.query, t) : (t) => t.toLowerCase().includes(needle);
+  }
+
+  /** Keep results current after cell edits without searching the whole table again. */
+  patchSearch(changes) {
+    const h = this._searchHits;
+    if (!h || !this._search?.query || !changes.length) return;
+    const n = this.colCount;
+    const test = this.cellTest();
+    const gone = new Set();
+    for (const [r, c] of changes) {
+      if (!this._search.allColumns && this.hiddenCols.has(c)) continue;
+      const k = r * n + c;
+      const v = this.rows[r]?.[c];
+      const hit = v !== null && v !== undefined && v !== '' && test(c, v);
+      const e = h.set.get(k);
+      if (hit && e) e.data = this.rows[r][c];
+      else if (hit) {
+        const ne = { row: r, col: c, data: this.rows[r][c] };
+        h.set.set(k, ne);
+        h.list.push(ne);
+        h.sorted = false;
+      } else if (e) {
+        h.set.delete(k);
+        gone.add(e);
+      }
+    }
+    if (gone.size) h.list = h.list.filter((e) => !gone.has(e));
+  }
+
+  isSearchHit(row, col) {
+    if (!this._search?.query) return false;
+    this.searchResults();
+    return !!this._searchHits?.set.has(row * this.colCount + col);
+  }
+
+  /** Raw (record) rows that have at least one match, ascending. */
+  searchRows() {
+    const out = [];
+    let last = -1;
+    for (const h of this.searchResults()) if (h.row !== last) out.push((last = h.row));
+    return out;
+  }
+
+  /**
+   * The matches a user can step through: rows not hidden, in on-screen order,
+   * row by row, or column by column when byColumn is set (DH's "Validate &
+   * search by column" option). Recomputed after a sort or hide.
+   */
+  searchOrder({ byColumn = false } = {}) {
+    const cacheKey = `${this._version}|${byColumn}`;
+    if (this._searchOrder?.key === cacheKey && this._searchOrder.hits === this._searchHits) return this._searchOrder.list;
+    const list = this.computeSearchOrder(byColumn);
+    this._searchOrder = { key: cacheKey, hits: this._searchHits, list };
+    return list;
+  }
+
+  computeSearchOrder(byColumn) {
+    const vi = this.viewIndex();
+    const cols = this.visibleColumns();
+    const cpos = new Int32Array(this.colCount).fill(-1);
+    cols.forEach((c, i) => (cpos[c] = i));
+    const shown = this.searchResults().filter((h) => vi[h.row] >= 0 && cpos[h.col] >= 0);
+    shown.sort(byColumn
+      ? (a, b) => cpos[a.col] - cpos[b.col] || vi[a.row] - vi[b.row]
+      : (a, b) => vi[a.row] - vi[b.row] || cpos[a.col] - cpos[b.col]);
+    return shown;
+  }
+
+  /**
+   * Next (dir 1) or previous (dir -1) match after the cell `from` in on-screen
+   * order, wrapping round. `from` need not be a match itself. Returns
+   * {row, col, data, index, total} or null when nothing is shown.
+   */
+  searchStep(from, dir = 1, opts = {}) {
+    const order = this.searchOrder(opts);
+    if (!order.length) return null;
+    let i;
+    if (!from || from.row === null || from.row === undefined) i = dir > 0 ? 0 : order.length - 1;
+    else {
+      const vi = this.viewIndex();
+      const cpos = new Map(this.visibleColumns().map((c, k) => [c, k]));
+      const key = opts.byColumn
+        ? (h) => [cpos.get(h.col) ?? -1, vi[h.row]]
+        : (h) => [vi[h.row], cpos.get(h.col) ?? -1];
+      const [a0, a1] = key(from);
+      const cmp = (h) => {
+        const [b0, b1] = key(h);
+        return b0 - a0 || b1 - a1;
+      };
+      if (dir > 0) {
+        i = order.findIndex((h) => cmp(h) > 0);
+        if (i < 0) i = 0;
+      } else {
+        i = order.findLastIndex((h) => cmp(h) < 0);
+        if (i < 0) i = order.length - 1;
+      }
+    }
+    return { ...order[i], index: i, total: order.length };
   }
 
   visibleColumns() {

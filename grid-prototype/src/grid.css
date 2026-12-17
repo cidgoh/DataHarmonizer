@@ -27,6 +27,8 @@
 .dhg-frozen { box-shadow: inset -1px 0 0 #b9c0c8; }
 td.dhg-frozen { background: #fbfbfc; }
 .dhg-in-range { background: #e8f0fe !important; }
+/* Same class name as Handsontable's search plugin, so DataHarmonizer's CSS still applies */
+.dhg-cell.htSearchResult { background: #fcedd9; }
 .dhg-focus { outline: 2px solid #2a62d0; outline-offset: -2px; }
 .dhg-has-menu .dhg-text::after { content: "▾"; position: absolute; right: 4px; color: #9aa3ad; font-size: 10px; }
 .dhg-text { overflow: hidden; text-overflow: ellipsis; padding-right: 10px; }

@@ -14,6 +14,9 @@ import { GridModel } from './GridModel.js';
  *   fetch(start, end, { sort })     -> Promise<row arrays for positions start..end-1>
  *   save(changes)                   -> Promise, changes = [{ key, col, value, old }]
  *   key(row)                        -> the record's primary key (default: column 0)
+ *   search({ query, sort, cols, limit }) (optional)
+ *                                   -> Promise<{ hits: [{ pos, col, key, data }], more }>
+ *                                      matches in the current order, at most `limit`
  *
  * In this mode a "physical row" is the row's position in the source's current
  * order. Sorting is done by the source (a database's ORDER BY); hiding rows
@@ -47,6 +50,58 @@ export class PagedModel extends GridModel {
     this.loading.clear();
     this.status = 'ready';
     this.notify();
+    // Positions change with the order, so ask the source for the matches again.
+    if (this._search?.query) this.runSearch();
+  }
+
+  /* ---------- search, done by the source ---------- */
+
+  search(query, { match, allColumns = false, limit = 1000 } = {}) {
+    const q = String(query ?? '').trim();
+    this._search = { query: q, match, allColumns, limit };
+    this._searchHits = null;
+    if (!q) {
+      this.notify(false);
+      return Promise.resolve([]);
+    }
+    return this.runSearch();
+  }
+
+  runSearch() {
+    const s = this._search;
+    if (!this.source.search) {
+      console.warn('PagedModel: this source has no search()');
+      return Promise.resolve([]);
+    }
+    const gen = this.generation;
+    const ticket = (this._searchTicket = (this._searchTicket || 0) + 1);
+    this.searching = true;
+    this.notify(false);
+    const cols = s.allColumns ? [...Array(this.colCount).keys()] : this.visibleColumns();
+    return this.source.search({ query: s.query, sort: this.sort, cols, limit: s.limit }).then(({ hits, more }) => {
+      if (gen !== this.generation || ticket !== this._searchTicket || s !== this._search) return this.searchResults();
+      const n = this.colCount;
+      const list = hits.map((h) => ({ row: h.pos, col: h.col, data: h.data, key: h.key }));
+      this._searchHits = { list, set: new Map(list.map((e) => [e.row * n + e.col, e])), sorted: true, more: !!more };
+      this.searching = false;
+      this.notify(false);
+      return list;
+    });
+  }
+
+  /** Server results; if they were dropped (columns shown or hidden), ask again. */
+  searchResults() {
+    if (!this._search?.query) return [];
+    if (!this._searchHits) {
+      if (!this.searching) this.runSearch();
+      return [];
+    }
+    return super.searchResults();
+  }
+
+  /** True when the source stopped at its limit, so more matches exist further on. */
+  get searchCapped() {
+    return !!this._searchHits?.more;
   }
 
   ensureSpareRows() {} // no blank rows are added to a remote table

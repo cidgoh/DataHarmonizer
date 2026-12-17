@@ -97,6 +97,37 @@ export function makeSimServer({ columns, slots, total = 1_000_000, latency = 120
       this.stats.rowsSent += rows.length;
       return rows;
     },
+    /** Matches in the current order, stopping at `limit` (a database would use an index). */
+    async search({ query, sort, cols, limit = 1000 }) {
+      await wait(latency);
+      this.stats.searches = (this.stats.searches || 0) + 1;
+      const needle = String(query).toLowerCase();
+      const idx = order(sort);
+      const hits = [];
+      const memo = cols.map(() => new Map()); // a database would use a text index instead
+      const test = (k, c, v) => {
+        let hit = memo[k].get(v);
+        if (hit === undefined) {
+          const shown = columns[c].labelOf ? columns[c].labelOf(v) : null;
+          hit = String(v).toLowerCase().includes(needle) || (!!shown && shown.toLowerCase().includes(needle));
+          if (memo[k].size < 100000) memo[k].set(v, hit);
+        }
+        return hit;
+      };
+      for (let p = 0; p < total; p++) {
+        const i = idx ? idx[p] : p;
+        for (let k = 0; k < cols.length; k++) {
+          const c = cols[k];
+          const v = cell(i, c);
+          if (v === null || v === undefined || v === '') continue;
+          if (test(k, c, v)) {
+            if (hits.length === limit) return { hits, more: true };
+            hits.push({ pos: p, col: c, key: keyOf(i), data: v });
+          }
+        }
+      }
+      return { hits, more: false };
+    },
     async save(changes) {
       await wait(latency);
       for (const { key, col, value } of changes) {

@@ -30,8 +30,7 @@ export default function DHGrid({ hot }) {
   const visCols = model.visibleColumns();
   // Physical row -> view position, as a typed array (cheap for a million rows).
   const viewPos = useMemo(() => {
-    const pos = new Int32Array(hot.model.rows.length).fill(-1);
-    for (let i = 0; i < view.length; i++) pos[view[i]] = i;
+    const pos = hot.model.viewIndex();
     return { get: (r) => (r >= 0 && r < pos.length && pos[r] >= 0 ? pos[r] : undefined) };
   }, [view]);
   const colPos = useMemo(() => new Map(visCols.map((c, i) => [c, i])), [visCols]);
@@ -492,6 +491,7 @@ export default function DHGrid({ hot }) {
                       (inRange(vr, vc) ? ' dhg-in-range' : '') +
                       (isFocus ? ' dhg-focus' : '') +
                       (col?.editor !== 'text' && col?.editor ? ' dhg-has-menu' : '') +
+                      (model.isSearchHit(row, c) ? ' htSearchResult' : '') +
                       (hot.settings.cellClassName ? ' ' + (hot.settings.cellClassName(row, c) || '') : '');
                     const Editor = isEditing ? EDITORS[col.editor] : null;
                     return (

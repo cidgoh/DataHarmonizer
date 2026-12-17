@@ -27,6 +27,13 @@
       <option value="recommended">Required and recommended</option>
     </select>
     <input id="jumpto" list="slotlist" placeholder="Jump to slot…" size="16"><datalist id="slotlist"></datalist>
+    <span class="search">
+      <input id="search" type="search" placeholder="Search…" size="14" title="Searches every record, including hidden rows; Enter for the next match, Shift+Enter for the previous one">
+      <button id="prevhit" title="Previous match (Shift+Enter)" disabled>&lt;</button>
+      <button id="nexthit" title="Next match (Enter)" disabled>&gt;</button>
+      <label title="Step through matches column by column, as DataHarmonizer's &quot;search by column&quot; option does"><input type="checkbox" id="bycol"> by column</label>
+      <span id="hitcount"></span>
+    </span>
     <button id="unsort">Clear sort</button>
     <button id="undo">Undo</button>
     <button id="redo">Redo</button>

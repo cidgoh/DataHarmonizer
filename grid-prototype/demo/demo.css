@@ -31,4 +31,8 @@ footer { padding: 4px 10px 8px; border-top: 1px solid #dde; background: #fafbfc;
 #help .help-tag { display: inline-block; padding: 0 6px; border-radius: 3px; font-size: 12px; margin-left: 4px; }
 #help .help-tag.required { background: yellow; }
 #help .help-tag.recommended { background: plum; }
-#help ul { margin: 4px 0 0; padding-left: 18px; columns: 2; }
+
+.search { display: inline-flex; align-items: center; gap: 3px; padding: 0 4px; border-left: 1px solid #dde; border-right: 1px solid #dde; }
+.search input[type=search] { font: inherit; padding: 3px 6px; }
+.search label { color: #57606a; white-space: nowrap; }
+#hitcount { color: #57606a; white-space: nowrap; }

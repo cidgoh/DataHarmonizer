@@ -286,8 +286,8 @@ export default class HotShim {
     return this.model.view()[visualRow] ?? null;
   }
   toVisualRow(physicalRow) {
-    const i = this.model.view().indexOf(physicalRow);
-    return i < 0 ? null : i;
+    const i = this.model.viewIndex()[physicalRow];
+    return i === undefined || i < 0 ? null : i;
   }
 
   /* ---------- plugins ---------- */
@@ -325,6 +325,26 @@ export default class HotShim {
           getSortConfig: () => (m.sort ? [{ column: m.sort.col, sortOrder: m.sort.dir === 1 ? 'asc' : 'desc' }] : []),
           isSorted: () => !!m.sort,
         };
+      case 'search':
+        // Handsontable's search plugin, done on the raw rows. Rows in results
+        // are physical (record) rows, like every row number in this adapter,
+        // and include hidden rows; next() and previous() step through what is
+        // shown, in on-screen order. In paged mode query() returns a Promise.
+        return {
+          isEnabled: () => true,
+          query: (q, callback, queryMethod) => {
+            const res = m.search(q, { match: queryMethod });
+            if (typeof callback === 'function' && Array.isArray(res)) for (const r of res) callback(shim, r.row, r.col, r.data, true);
+            return res;
+          },
+          clear: () => m.clearSearch(),
+          getQuery: () => m._search?.query ?? '',
+          results: () => m.searchResults(),
+          rows: () => m.searchRows(),
+          shown: (opts) => m.searchOrder(opts),
+          next: (opts) => shim.searchStep(1, opts),
+          previous: (opts) => shim.searchStep(-1, opts),
+        };
       case 'filters': {
         // DataHarmonizer only uses filters in filterAll/filterAllEmpty (no callers).
         // Mapped onto hidden rows so the calls still work.
@@ -345,6 +365,14 @@ export default class HotShim {
         console.warn('HotShim.getPlugin: no plugin', name);
         return { isEnabled: () => false };
     }
+  }
+
+  /** Select and scroll to the next (1) or previous (-1) shown match from the selected cell. */
+  searchStep(dir, { byColumn = false, from } = {}) {
+    const at = from ?? this.selection?.focus ?? null;
+    const hit = this.model.searchStep(at, dir, { byColumn });
+    if (hit) this.selectCell(hit.row, hit.col);
+    return hit;
   }
 
   /* ---------- headers ---------- */
