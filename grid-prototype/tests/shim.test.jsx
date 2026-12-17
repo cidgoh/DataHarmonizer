@@ -121,4 +121,82 @@ describe('HotShim, the Handsontable calls DataHarmonizer makes', () => {
     expect(root.querySelector('th[data-c="1"] .dhg-sort').textContent).toBe('▲');
     expect(root.querySelector('th[data-c="2"] .dhg-sort').textContent).toBe('↕');
   });
+
+  it('a second click edits; free text gets a multi-line box, numbers keep the one-line box', () => {
+    const changes = [];
+    const { hot, root } = make({
+      columns: [
+        { name: 'id' },
+        { name: 'details', datatype: 'xsd:string' },
+        { name: 'age', datatype: 'xsd:integer' },
+      ],
+      data: [['s1', 'first line', '4']],
+      afterChange: (ch) => ch && changes.push(...ch),
+    });
+    const cell = (c) => root.querySelector(`tr[data-r="0"] td[data-c="${c}"]`);
+    const click = (el) => {
+      el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }));
+      el.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, button: 0 }));
+      el.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0, detail: 1 }));
+    };
+    act(() => click(cell(1)));
+    expect(document.querySelector('textarea.dhg-longtext')).toBeNull(); // first click only selects
+    act(() => click(cell(1)));
+    const box = document.querySelector('textarea.dhg-longtext');
+    expect(box).not.toBeNull();
+    expect(parseInt(box.style.width)).toBeGreaterThanOrEqual(250);
+    expect(parseInt(box.style.height)).toBeGreaterThanOrEqual(4 * 18);
+    act(() => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+      setter.call(box, 'first line\nsecond line');
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    act(() => box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+    expect(hot.getDataAtCell(0, 1)).toBe('first line\nsecond line');
+    expect(document.querySelector('textarea.dhg-longtext')).toBeNull();
+    act(() => click(cell(2)));
+    act(() => click(cell(2)));
+    expect(cell(2).querySelector('input.dhg-input')).not.toBeNull();
+    expect(document.querySelector('textarea.dhg-longtext')).toBeNull();
+  });
+
+  it('menu names show as headings that cannot be picked, as in DataHarmonizer', () => {
+    const { hot, root } = make({
+      columns: [
+        { name: 'id' },
+        {
+          name: 'collector',
+          type: 'key-value-list',
+          source: [
+            { _id: '\x00LabMenu', label: 'lab menu', optgroup: 'LabMenu', isGroupHeader: true },
+            { _id: 'Lab A', label: 'Lab A', optgroup: 'LabMenu' },
+            { _id: '\x00NullValueMenu', label: 'null value menu', optgroup: 'NullValueMenu', isGroupHeader: true },
+            { _id: 'Missing', label: 'Missing', optgroup: 'NullValueMenu' },
+          ],
+        },
+      ],
+      data: [['s1', null]],
+    });
+    const cell = root.querySelector('tr[data-r="0"] td[data-c="1"]');
+    const click = () => {
+      cell.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }));
+      cell.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0, detail: 1 }));
+    };
+    act(click);
+    act(click);
+    const heads = [...document.querySelectorAll('.dhg-option.dhg-optgroup')].map((e) => e.textContent);
+    expect(heads).toEqual(['lab menu', 'null value menu']);
+    expect(document.querySelector('.dhg-option.dhg-active').textContent).toBe('Lab A');
+    const input = document.querySelector('.dhg-editor input');
+    act(() => input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })));
+    expect(document.querySelector('.dhg-option.dhg-active').textContent).toBe('Missing');
+    // clicking a heading does nothing
+    act(() => document.querySelector('.dhg-option.dhg-optgroup').dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    expect(hot.getDataAtCell(0, 1)).toBeNull();
+    act(() => input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+    expect(hot.getDataAtCell(0, 1)).toBe('Missing');
+    // a typed "lab" can't be matched to the heading
+    hot.setDataAtCell(0, 1, 'lab menu');
+    expect(hot.getDataAtCell(0, 1)).toBe('lab menu');
+  });
 });

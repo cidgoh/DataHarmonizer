@@ -83,40 +83,179 @@ export function TextEditor({ column, value, initial, commit, cancel }) {
   );
 }
 
+/**
+ * Multi-line box for free-text slots (not numbers, dates or menus). It opens
+ * over the cell, at least 250px wide and 4 lines tall, and grows with the
+ * text up to what fits on screen. Enter saves and moves down, Tab saves and
+ * moves right, Alt+Enter or Ctrl+Enter starts a new line, Escape cancels.
+ */
+const LONG_MIN_W = 250;
+const LONG_MIN_LINES = 4;
+const LONG_LINE_H = 18;
+let measureCanvas = null;
+function textWidth(text, font) {
+  let ctx = null;
+  try {
+    measureCanvas ??= document.createElement('canvas');
+    ctx = /jsdom/i.test(navigator.userAgent) ? null : measureCanvas.getContext('2d');
+  } catch {
+    ctx = null;
+  }
+  if (!ctx) return text.length * 7;
+  ctx.font = font;
+  return ctx.measureText(text).width;
+}
+
+export function LongTextEditor({ column, value, initial, commit, cancel, anchor }) {
+  const [text, setText] = useState(initial ?? displayValue(column, value));
+  const [box, setBox] = useState(null);
+  const ref = useRef(null);
+  const done = useRef(false);
+  const save = (move) => {
+    if (done.current) return;
+    done.current = true;
+    commit(text === '' ? null : text, move);
+  };
+
+  // Width: the longest line, within the cell width or 250px and half the screen.
+  useLayoutEffect(() => {
+    const r = anchor.getBoundingClientRect();
+    const font = getComputedStyle(anchor).font || '13px system-ui';
+    const longest = Math.max(0, ...String(text).split('\n').map((l) => textWidth(l, font)));
+    const maxW = Math.max(LONG_MIN_W, Math.min(640, window.innerWidth * 0.5));
+    const width = Math.round(Math.min(maxW, Math.max(LONG_MIN_W, r.width, longest + 24)));
+    const left = Math.max(4, Math.min(r.left, window.innerWidth - width - 4));
+    setBox((b) => b ?? { left, top: r.top, width, cellH: r.height });
+  }, [anchor]);
+
+  // Height: what the wrapped text needs, at least 4 lines, at most what fits below (or above) the cell.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || !box) return;
+    const minH = LONG_MIN_LINES * LONG_LINE_H + 10;
+    const below = window.innerHeight - box.top - 8;
+    const room = Math.max(minH, Math.max(below, box.top + box.cellH - 8));
+    el.style.height = 'auto';
+    const want = Math.max(minH, el.scrollHeight + 4);
+    const height = Math.min(want, room, window.innerHeight * 0.6);
+    const flip = height > below;
+    el.style.height = height + 'px';
+    el.style.top = (flip ? Math.max(4, box.top + box.cellH - height) : box.top) + 'px';
+  }, [text, box]);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.focus();
+    if (initial === null) el.select();
+    else el.setSelectionRange(el.value.length, el.value.length);
+  }, [!!box]);
+
+  if (!box) return null;
+  return createPortal(
+    <textarea
+      ref={ref}
+      className="dhg-longtext"
+      style={{ left: box.left, top: box.top, width: box.width, lineHeight: LONG_LINE_H + 'px' }}
+      value={text}
+      onMouseDown={(e) => e.stopPropagation()}
+      onChange={(e) => setText(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' && (e.altKey || e.ctrlKey || e.metaKey)) {
+          e.preventDefault();
+          const el = e.currentTarget;
+          const a = el.selectionStart;
+          const next = text.slice(0, a) + '\n' + text.slice(el.selectionEnd);
+          setText(next);
+          requestAnimationFrame(() => el.setSelectionRange(a + 1, a + 1));
+          return;
+        }
+        const move = keyMove(e);
+        if (move) {
+          e.preventDefault();
+          save(move);
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          done.current = true;
+          cancel();
+        }
+      }}
+      onBlur={() => save(null)}
+    />,
+    document.body
+  );
+}
+
 /** Options filtered by typed text; keeps parents of matching children so the tree reads well. */
+/**
+ * Options filtered by typed text. A menu name heading (isGroupHeader, as
+ * DataHarmonizer's updateSources() adds for slots with several menus) stays
+ * above its matching choices and is dropped when none of them match.
+ */
 function useFiltered(options, text) {
   return useMemo(() => {
     const t = text.trim().toLowerCase();
     if (!t) return options;
-    return options.filter(
-      (o) => String(o.label).toLowerCase().includes(t) || String(o._id).toLowerCase().includes(t)
-    );
+    const out = [];
+    let header = null;
+    for (const o of options) {
+      if (o.isGroupHeader) {
+        header = o;
+        continue;
+      }
+      if (String(o.label).toLowerCase().includes(t) || String(o._id).toLowerCase().includes(t)) {
+        if (header && o.optgroup === header.optgroup) {
+          out.push(header);
+          header = null;
+        }
+        out.push(o);
+      }
+    }
+    return out;
   }, [options, text]);
+}
+
+/** Index of the next choice from i in direction dir, skipping menu name headings. */
+function stepChoice(list, i, dir) {
+  for (let j = i + dir; j >= 0 && j < list.length; j += dir) if (!list[j].isGroupHeader) return j;
+  return i;
+}
+function firstChoice(list, i = 0) {
+  if (list[i] && !list[i].isGroupHeader) return i;
+  const j = stepChoice(list, i, 1);
+  return list[j] && !list[j].isGroupHeader ? j : stepChoice(list, i, -1);
 }
 
 function OptionList({ options, active, setActive, isSelected, onPick, multi }) {
   const listRef = useRef(null);
   useEffect(() => {
-    listRef.current?.children[active]?.scrollIntoView({ block: 'nearest' });
+    listRef.current?.children[active]?.scrollIntoView?.({ block: 'nearest' });
   }, [active]);
   if (options.length === 0) return <div className="dhg-option dhg-empty">No match</div>;
+  const grouped = options.some((o) => o.isGroupHeader);
   return (
     <div ref={listRef}>
-      {options.map((o, i) => (
-        <div
-          key={o._id}
-          className={
-            'dhg-option' + (i === active ? ' dhg-active' : '') + (isSelected(o._id) ? ' dhg-selected' : '')
-          }
-          style={{ paddingLeft: 8 + (o.depth || 0) * 14 }}
-          title={o._id === o.label ? o.label : `${o.label}  [stored as: ${o._id}]`}
-          onMouseEnter={() => setActive(i)}
-          onClick={() => onPick(o)}
-        >
-          {multi && <span className="dhg-check">{isSelected(o._id) ? '☑' : '☐'}</span>}
-          {o.label}
-        </div>
-      ))}
+      {options.map((o, i) =>
+        o.isGroupHeader ? (
+          <div key={o._id} className="dhg-option dhg-optgroup" aria-disabled="true">
+            {o.label}
+          </div>
+        ) : (
+          <div
+            key={o._id}
+            className={
+              'dhg-option' + (i === active ? ' dhg-active' : '') + (isSelected(o._id) ? ' dhg-selected' : '')
+            }
+            style={{ paddingLeft: 8 + ((o.depth || 0) + (grouped && o.optgroup ? 1 : 0)) * 14 }}
+            title={o._id === o.label ? o.label : `${o.label}  [stored as: ${o._id}]`}
+            onMouseEnter={() => setActive(i)}
+            onClick={() => onPick(o)}
+          >
+            {multi && <span className="dhg-check">{isSelected(o._id) ? '☑' : '☐'}</span>}
+            {o.label}
+          </div>
+        )
+      )}
     </div>
   );
 }
@@ -127,10 +266,10 @@ export function SelectEditor({ column, value, initial, anchor, commit, cancel })
   const [text, setText] = useState(initial ?? '');
   const filtered = useFiltered(options, text);
   const startIndex = Math.max(0, filtered.findIndex((o) => o._id === value));
-  const [active, setActive] = useState(initial ? 0 : startIndex);
+  const [active, setActive] = useState(() => firstChoice(filtered, initial ? 0 : startIndex));
   const ref = useRef(null);
   useEffect(() => ref.current.focus(), []);
-  useEffect(() => setActive((a) => Math.min(a, Math.max(0, filtered.length - 1))), [filtered]);
+  useEffect(() => setActive((a) => firstChoice(filtered, Math.min(a, Math.max(0, filtered.length - 1)))), [filtered]);
 
   const pick = (o, move = 'down') => commit(o ? o._id : null, move);
   return (
@@ -147,13 +286,13 @@ export function SelectEditor({ column, value, initial, anchor, commit, cancel })
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown') {
             e.preventDefault();
-            setActive((a) => Math.min(a + 1, filtered.length - 1));
+            setActive((a) => stepChoice(filtered, a, 1));
           } else if (e.key === 'ArrowUp') {
             e.preventDefault();
-            setActive((a) => Math.max(a - 1, 0));
+            setActive((a) => stepChoice(filtered, a, -1));
           } else if (e.key === 'Enter' || e.key === 'Tab') {
             e.preventDefault();
-            if (filtered[active]) pick(filtered[active], keyMove(e));
+            if (filtered[active] && !filtered[active].isGroupHeader) pick(filtered[active], keyMove(e));
             else if (!text) commit(value, keyMove(e));
             else commit(column.resolve(text), keyMove(e)); // unknown text kept for the validator
           } else if (e.key === 'Escape') {
@@ -187,9 +326,10 @@ export function MultiEditor({ column, value, initial, anchor, commit, cancel }) 
   const [chosen, setChosen] = useState(() => splitMulti(value));
   const [text, setText] = useState(initial ?? '');
   const filtered = useFiltered(options, text);
-  const [active, setActive] = useState(0);
+  const [active, setActive] = useState(() => firstChoice(filtered));
   const ref = useRef(null);
   useEffect(() => ref.current.focus(), []);
+  useEffect(() => setActive((a) => firstChoice(filtered, Math.min(a, Math.max(0, filtered.length - 1)))), [filtered]);
   const toggle = (o) =>
     setChosen((c) => (c.includes(o._id) ? c.filter((x) => x !== o._id) : [...c, o._id]));
   // Keep the schema's option order in the stored value
@@ -211,13 +351,13 @@ export function MultiEditor({ column, value, initial, anchor, commit, cancel }) 
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown') {
             e.preventDefault();
-            setActive((a) => Math.min(a + 1, filtered.length - 1));
+            setActive((a) => stepChoice(filtered, a, 1));
           } else if (e.key === 'ArrowUp') {
             e.preventDefault();
-            setActive((a) => Math.max(a - 1, 0));
+            setActive((a) => stepChoice(filtered, a, -1));
           } else if (e.key === ' ' && !text) {
             e.preventDefault();
-            if (filtered[active]) toggle(filtered[active]);
+            if (filtered[active] && !filtered[active].isGroupHeader) toggle(filtered[active]);
           } else if (e.key === 'Enter' || e.key === 'Tab') {
             e.preventDefault();
             commit(joinMulti(ordered()), keyMove(e));
@@ -345,11 +485,17 @@ export function DateEditor({ column, value, initial, anchor, commit, cancel }) {
           </button>
         </div>
         <div className="dhg-hint">Format: {column.format}</div>
-        {options.map((o) => (
-          <div key={o._id} className="dhg-option" onClick={() => commit(o._id, 'down')}>
-            {o.label}
-          </div>
-        ))}
+        {options.map((o) =>
+          o.isGroupHeader ? (
+            <div key={o._id} className="dhg-option dhg-optgroup" aria-disabled="true">
+              {o.label}
+            </div>
+          ) : (
+            <div key={o._id} className="dhg-option" style={{ paddingLeft: o.optgroup && options.some((x) => x.isGroupHeader) ? 22 : 8 }} onClick={() => commit(o._id, 'down')}>
+              {o.label}
+            </div>
+          )
+        )}
       </Dropdown>
     </>
   );
@@ -357,6 +503,7 @@ export function DateEditor({ column, value, initial, anchor, commit, cancel }) {
 
 export const EDITORS = {
   text: TextEditor,
+  longtext: LongTextEditor,
   select: SelectEditor,
   multi: MultiEditor,
   date: DateEditor,

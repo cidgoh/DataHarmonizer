@@ -83,6 +83,9 @@ export function fromNative(nativeValue, kind, fmt) {
   return d ? formatDate(d, fmt) : null;
 }
 
+/** LinkML/XSD number types: these keep the one-line editor. */
+const NUMERIC = new Set(['xsd:integer', 'xsd:int', 'xsd:long', 'xsd:short', 'xsd:decimal', 'xsd:float', 'xsd:double', 'xsd:nonNegativeInteger', 'xsd:positiveInteger', 'xsd:nonPositiveInteger', 'xsd:negativeInteger', 'xsd:unsignedInt', 'integer', 'decimal', 'float', 'double']);
+
 /**
  * Normalise one Handsontable-style column setting into a grid column.
  * Keeps everything DataHarmonizer put on it, adds editor kind and label lookup.
@@ -91,8 +94,10 @@ export function makeColumn(col, index, defaults = {}) {
   const out = { ...col, index };
   const source = Array.isArray(col.source) ? col.source : null;
   if (source) {
-    const byId = new Map(source.map((o) => [o._id, o]));
-    const byLabel = new Map(source.map((o) => [String(o.label).toLowerCase(), o]));
+    // Menu name headings (isGroupHeader) are shown in the list but are not choices.
+    const choices = source.filter((o) => !o.isGroupHeader);
+    const byId = new Map(choices.map((o) => [o._id, o]));
+    const byLabel = new Map(choices.map((o) => [String(o.label).toLowerCase(), o]));
     out.optionById = byId;
     // Accept either the stored value or its label (case-insensitive) when pasting/typing.
     out.resolve = (text) => {
@@ -112,8 +117,10 @@ export function makeColumn(col, index, defaults = {}) {
     out.editor = 'multi';
   } else if (source) {
     out.editor = 'select';
+  } else if (col.type === 'numeric' || NUMERIC.has(col.datatype) || col.type === 'text') {
+    out.editor = 'text'; // one-line box for numbers, or when asked for
   } else {
-    out.editor = 'text';
+    out.editor = 'longtext'; // free text: multi-line box
   }
   if (source) {
     if (out.editor === 'multi') {

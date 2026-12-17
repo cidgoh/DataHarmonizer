@@ -25,13 +25,25 @@ sections.push({ title: 'Prototype extras', children: ['demo_received_datetime', 
 
 const settingsFormats = { dateFormat: 'yyyy-MM-dd', datetimeFormat: 'yyyy-MM-dd hh:mm aa', timeFormat: 'hh:mm aa' };
 
+/* --- same as DataHarmonizer.updateSources(): a slot with several menus gets each
+       menu's name as a heading that cannot be picked, above that menu's choices --- */
+function updateSources(field) {
+  const multi = field.sources.length > 1;
+  const out = [];
+  for (const menu of field.sources) {
+    if (multi) out.push({ _id: '\x00' + menu, value: '\x00' + menu, label: influenza.menus?.[menu] || menu, depth: 0, optgroup: menu, isGroupHeader: true });
+    for (const o of field.options) if (o.menu === menu) out.push({ ...o, optgroup: menu });
+  }
+  return out;
+}
+
 /* --- same shape as DataHarmonizer.getColumns() --- */
 function getColumns() {
   return slots.map((field) => {
-    const col = { name: field.name, required: field.required, recommended: field.recommended, description: field.description };
+    const col = { name: field.name, datatype: field.datatype, required: field.required, recommended: field.recommended, description: field.description };
     col.source = null;
     if (field.sources?.length) {
-      col.source = field.options; // [{_id, label, depth}] as updateSources() makes
+      col.source = updateSources(field); // [{_id, label, depth}] as updateSources() makes
       col.type = field.multivalued ? 'autocomplete' : 'key-value-list';
       col.multivalued = field.multivalued;
     }

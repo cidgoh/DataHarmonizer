@@ -150,6 +150,7 @@ export default function DHGrid({ hot }) {
   /* ---------- editing ---------- */
   const startEdit = (row, col, initial = null) => {
     if (columns[col]?.readOnly) return;
+    if (editing && editing.row === row && editing.col === col) return;
     // DataHarmonizer hooks multivalued editing here (it opens its own modal).
     if (hot.model.runHooks('afterBeginEditing', row, col) === false) return;
     if (hot.settings.externalEditor?.(row, col)) return;
@@ -272,8 +273,15 @@ export default function DHGrid({ hot }) {
   });
 
   /* ---------- mouse ---------- */
+  // A click on the cell that is already the only selected one starts editing it.
+  const clickEditRef = useRef(null);
   const onCellMouseDown = (e, row, col) => {
     if (e.button === 2 && inRange(viewPos.get(row), colPos.get(col))) return; // keep range for the menu
+    clickEditRef.current =
+      e.button === 0 && !e.shiftKey && !editing && sel &&
+      sel.anchor.row === row && sel.anchor.col === col && sel.focus.row === row && sel.focus.col === col
+        ? { row, col }
+        : null;
     // Clicking elsewhere while editing: moving focus below blurs the editor, which saves it.
     if (e.shiftKey && sel) select(sel.anchor, { row, col }, { scrollTo: false });
     else select({ row, col }, { row, col }, { scrollTo: false });
@@ -490,7 +498,7 @@ export default function DHGrid({ hot }) {
                       (c < frozenCount ? ' dhg-frozen' : '') +
                       (inRange(vr, vc) ? ' dhg-in-range' : '') +
                       (isFocus ? ' dhg-focus' : '') +
-                      (col?.editor !== 'text' && col?.editor ? ' dhg-has-menu' : '') +
+                      (col?.editor && col.editor !== 'text' && col.editor !== 'longtext' ? ' dhg-has-menu' : '') +
                       (model.isSearchHit(row, c) ? ' htSearchResult' : '') +
                       (hot.settings.cellClassName ? ' ' + (hot.settings.cellClassName(row, c) || '') : '');
                     const Editor = isEditing ? EDITORS[col.editor] : null;
@@ -503,6 +511,11 @@ export default function DHGrid({ hot }) {
                         style={stickyLeft(c) || undefined}
                         onMouseDown={(e) => onCellMouseDown(e, row, c)}
                         onMouseEnter={() => onCellMouseEnter(row, c)}
+                        onClick={(e) => {
+                          const p = clickEditRef.current;
+                          clickEditRef.current = null;
+                          if (p && p.row === row && p.col === c && e.detail === 1) startEdit(row, c);
+                        }}
                         onDoubleClick={() => startEdit(row, c)}
                       >
                         {Editor ? (
