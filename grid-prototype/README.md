@@ -14,10 +14,13 @@ tab, one class.
   plugins, selection, undo/redo, context menu).
 - `src/DHGrid.jsx` React view: virtual rows, sticky nested header, frozen
   columns, keyboard, TSV copy/paste, column resize, header-click sort.
+- `src/PagedModel.js` the same model over a paged source (count/fetch/save),
+  for very large tables or a database API.
 - `src/editors.jsx` text, key-value select (shows label, stores value),
-  multi-select, date/datetime/time editors.
+  multi-select, date/datetime/time editors (Flatpickr).
 - `src/columns.js` column definitions from DataHarmonizer's getColumns() output.
-- `demo/` the Influenza class with a mini validator and toolbar.
+- `demo/` the Influenza class with a mini validator and toolbar;
+  `demo/simServer.js` a simulated million-record server.
 - `scripts/export_class.py` exports one class of a schema.json for the demo.
 
 ## Commands
