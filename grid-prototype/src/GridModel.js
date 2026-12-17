@@ -40,12 +40,18 @@ export class GridModel {
     return () => this.listeners.delete(fn);
   }
 
-  notify() {
-    this._view = null;
+  /**
+   * Tell the view something changed. structural=false (cell edits) keeps the
+   * current row order, so a sorted grid does not re-sort, and rows do not jump,
+   * while someone is typing; a later sort, hide or row change re-derives it.
+   */
+  notify(structural = true) {
+    if (structural) this._view = null;
     if (this.batchDepth > 0) {
       this.pendingNotify = true;
       return;
     }
+    this._version = (this._version || 0) + 1;
     for (const fn of this.listeners) fn();
   }
 
@@ -94,11 +100,18 @@ export class GridModel {
     return new Array(this.colCount).fill(null);
   }
 
+  /**
+   * Like Handsontable, keep the caller's row arrays rather than copying them,
+   * so a million-row table is held once in memory. Rows of the wrong shape are
+   * padded or rebuilt; undefined and '' become null.
+   */
   load(data) {
+    const n = this.colCount;
     this.rows = (data || []).map((r) => {
-      const row = this.blankRow();
-      for (let c = 0; c < this.colCount; c++) row[c] = r?.[c] ?? null;
-      return row;
+      if (!Array.isArray(r)) r = [];
+      if (r.length !== n) r = Array.from({ length: n }, (_, c) => r[c]);
+      for (let c = 0; c < n; c++) if (r[c] === undefined || r[c] === '') r[c] = null;
+      return r;
     });
     this.hiddenRows.clear();
     this.undoStack = [];
@@ -149,7 +162,9 @@ export class GridModel {
     if (hooks && this.runHooks('beforeChange', changes, source) === false) return false;
     changes = changes.filter(Boolean);
     // Rows created by a paste past the end
-    const maxRow = Math.max(-1, ...changes.map((ch) => ch[0]));
+    let maxRow = -1;
+    for (const ch of changes) if (ch[0] > maxRow) maxRow = ch[0];
+    const before = this.rows.length;
     while (this.rows.length <= maxRow) this.rows.push(this.blankRow());
     if (changes.length === 0) return false;
     const applied = [];
@@ -166,7 +181,7 @@ export class GridModel {
       this.redoStack = [];
     }
     this.ensureSpareRows();
-    this.notify();
+    this.notify(this.rows.length !== before);
     // Like Handsontable, afterChange fires for every accepted change, even when
     // the value did not differ (DataHarmonizer awaits it after batch repairs).
     if (hooks) this.runHooks('afterChange', changes, source);
@@ -187,18 +202,22 @@ export class GridModel {
     this.runHooks('afterCreateRow', at, amount);
   }
 
-  /** Remove the given physical rows (any order). */
+  /** Remove the given physical rows (any order), in one pass over the table. */
   removeRows(indexes, { record = true } = {}) {
-    const sorted = [...new Set(indexes)].filter((i) => i < this.rows.length).sort((a, b) => b - a);
+    const sorted = [...new Set(indexes)].filter((i) => i >= 0 && i < this.rows.length).sort((a, b) => b - a);
     if (sorted.length === 0) return;
     if (this.runHooks('beforeRemoveRow', sorted) === false) return;
-    const removed = [];
-    for (const i of sorted) {
-      removed.push({ at: i, row: this.rows[i], hidden: this.hiddenRows.has(i) });
-      this.rows.splice(i, 1);
-      this.hiddenRows.delete(i);
-      this.hiddenRows = shiftSet(this.hiddenRows, i + 1, -1);
+    const del = new Set(sorted);
+    const removed = sorted.map((i) => ({ at: i, row: this.rows[i], hidden: this.hiddenRows.has(i) }));
+    const rows = [];
+    const hidden = new Set();
+    for (let i = 0; i < this.rows.length; i++) {
+      if (del.has(i)) continue;
+      if (this.hiddenRows.has(i)) hidden.add(rows.length);
+      rows.push(this.rows[i]);
     }
+    this.rows = rows;
+    this.hiddenRows = hidden;
     if (record) {
       this.undoStack.push({ type: 'remove', removed });
       this.redoStack = [];
@@ -208,24 +227,44 @@ export class GridModel {
     this.runHooks('afterRemoveRow', sorted);
   }
 
+  /** Put removed rows back at their old physical indexes (ascending merge). */
+  restoreRows(removed) {
+    const back = [...removed].sort((a, b) => a.at - b.at);
+    const rows = [];
+    const hidden = new Set();
+    let k = 0;
+    let i = 0;
+    while (i < this.rows.length || k < back.length) {
+      if (k < back.length && back[k].at === rows.length) {
+        if (back[k].hidden) hidden.add(rows.length);
+        rows.push(back[k++].row);
+      } else if (i < this.rows.length) {
+        if (this.hiddenRows.has(i)) hidden.add(rows.length);
+        rows.push(this.rows[i++]);
+      } else {
+        // Trailing spare rows were trimmed meanwhile: append the rest.
+        if (back[k].hidden) hidden.add(rows.length);
+        rows.push(back[k++].row);
+      }
+    }
+    this.rows = rows;
+    this.hiddenRows = hidden;
+  }
+
   undo() {
     const op = this.undoStack.pop();
     if (!op) return false;
     this.redoStack.push(op);
     if (op.type === 'cells') {
       for (const [r, c, old] of op.changes) if (this.rows[r]) this.rows[r][c] = old;
-      this.notify();
+      this.notify(false);
       this.runHooks('afterChange', op.changes.map(([r, c, o, n]) => [r, c, n, o]), 'UndoRedo.undo');
     } else if (op.type === 'insert') {
       this.rows.splice(op.at, op.amount);
       this.hiddenRows = shiftSet(this.hiddenRows, op.at + op.amount, -op.amount);
       this.notify();
     } else if (op.type === 'remove') {
-      for (const { at, row, hidden } of [...op.removed].reverse()) {
-        this.hiddenRows = shiftSet(this.hiddenRows, at, 1);
-        this.rows.splice(at, 0, row);
-        if (hidden) this.hiddenRows.add(at);
-      }
+      this.restoreRows(op.removed);
       this.notify();
     }
     return true;
@@ -237,7 +276,7 @@ export class GridModel {
     if (op.type === 'cells') {
       for (const [r, c, , v] of op.changes) if (this.rows[r]) this.rows[r][c] = v;
       this.undoStack.push(op);
-      this.notify();
+      this.notify(false);
       this.runHooks('afterChange', op.changes, 'UndoRedo.redo');
     } else if (op.type === 'insert') {
       this.insertRows(op.at, op.amount, { record: false });
@@ -299,17 +338,36 @@ export class GridModel {
     if (this.sort) {
       const { col, dir } = this.sort;
       const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
-      const filled = v.filter((r) => !this.isEmptyRow(r));
-      const blank = v.filter((r) => this.isEmptyRow(r));
+      // Work out each row's sort text once, rank the distinct texts with the
+      // collator, then sort rows by integer rank (picklists have few texts).
+      const filled = [];
+      const blank = [];
+      const text = new Array(this.rows.length);
+      const distinct = new Set();
+      for (const r of v) {
+        if (this.isEmptyRow(r)) blank.push(r);
+        else {
+          filled.push(r);
+          const k = this.sortKey(r, col);
+          if (k !== null) {
+            text[r] = String(k);
+            distinct.add(text[r]);
+          }
+        }
+      }
+      const order = [...distinct].sort(collator.compare);
+      const rankOf = new Map(order.map((t, i) => [t, i]));
+      const rank = new Int32Array(this.rows.length).fill(-1);
+      for (const r of filled) if (text[r] !== undefined) rank[r] = rankOf.get(text[r]);
       filled.sort((a, b) => {
-        const ka = this.sortKey(a, col);
-        const kb = this.sortKey(b, col);
-        if (ka === null && kb === null) return a - b;
-        if (ka === null) return 1; // empty cells last in either direction
-        if (kb === null) return -1;
-        return dir * collator.compare(String(ka), String(kb)) || a - b;
+        const ka = rank[a];
+        const kb = rank[b];
+        if (ka === kb) return a - b;
+        if (ka < 0) return 1; // empty cells last in either direction
+        if (kb < 0) return -1;
+        return dir * (ka - kb);
       });
-      v = [...filled, ...blank];
+      v = filled.concat(blank);
     }
     this._view = v;
     return v;

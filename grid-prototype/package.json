@@ -12,6 +12,7 @@
     "export-class": "python3 -I scripts/export_class.py"
   },
   "dependencies": {
+    "flatpickr": "^4.6.13",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },

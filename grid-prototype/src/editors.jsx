@@ -1,6 +1,8 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { displayValue, splitMulti, joinMulti, toNative, fromNative, NATIVE } from './columns.js';
+import flatpickr from 'flatpickr';
+import 'flatpickr/dist/flatpickr.min.css';
+import { displayValue, splitMulti, joinMulti, parseDate, formatDate } from './columns.js';
 
 /**
  * Cell editors. Each gets:
@@ -16,11 +18,11 @@ const ROW_H = 24;
 const MAX_ROWS = 10;
 
 /** Fixed-position panel under (or above) the cell, portalled to <body>. */
-function Dropdown({ anchor, children, rows, width = 320, panelRef }) {
+function Dropdown({ anchor, children, rows, width = 320, panelRef, maxRows = MAX_ROWS }) {
   const [pos, setPos] = useState(null);
   useLayoutEffect(() => {
     const r = anchor.getBoundingClientRect();
-    const wanted = Math.min(rows, MAX_ROWS) * ROW_H + 8;
+    const wanted = Math.min(rows, maxRows) * ROW_H + 8;
     const below = window.innerHeight - r.bottom;
     const above = r.top;
     const flip = below < wanted && above > below; // same rule as DataHarmonizer's KeyValueListEditor
@@ -246,6 +248,52 @@ export function MultiEditor({ column, value, initial, anchor, commit, cancel }) 
  * menu entries like "Missing" can be typed), with a native picker and, when the
  * slot also has a menu (any_of date + NullValueMenu), the menu choices below.
  */
+/**
+ * Flatpickr (MIT) calendar shown inline in the editor's dropdown. The text box
+ * stays the source of truth: picking a day or time writes the slot's own
+ * format (yyyy-MM-dd, yyyy-MM-dd hh:mm aa, hh:mm aa) back into it.
+ */
+function Calendar({ kind, format, text, onPick }) {
+  const host = useRef(null);
+  const fp = useRef(null);
+  const pick = useRef(onPick);
+  pick.current = onPick;
+  useEffect(() => {
+    const input = document.createElement('input');
+    input.type = 'hidden';
+    host.current.appendChild(input);
+    fp.current = flatpickr(input, {
+      inline: true,
+      enableTime: kind !== 'date',
+      noCalendar: kind === 'time',
+      time_24hr: !/aa/.test(format),
+      minuteIncrement: 1,
+      defaultDate: parseDate(text, format) || undefined,
+      onChange: ([d]) => d && pick.current(formatDate(d, format)),
+    });
+    return () => {
+      fp.current.destroy();
+      input.remove();
+    };
+  }, [kind, format]);
+  // Follow what is typed in the text box.
+  useEffect(() => {
+    const d = parseDate(text, format);
+    const cur = fp.current?.selectedDates[0];
+    if (fp.current && d && (!cur || cur.getTime() !== d.getTime())) fp.current.setDate(d, false);
+  }, [text, format]);
+  // Flatpickr's own hour and minute boxes may take focus; other clicks keep it in the text box.
+  return (
+    <div
+      ref={host}
+      className="dhg-calendar"
+      onMouseDown={(e) => {
+        if (e.target.tagName === 'INPUT') e.stopPropagation();
+      }}
+    />
+  );
+}
+
 export function DateEditor({ column, value, initial, anchor, commit, cancel }) {
   const kind = column.editor; // date | datetime | time
   const [text, setText] = useState(initial ?? displayValue(column, value));
@@ -283,24 +331,15 @@ export function DateEditor({ column, value, initial, anchor, commit, cancel }) {
         }}
         onBlur={onBlur}
       />
-      <Dropdown anchor={anchor} rows={Math.max(3, options.length + 3)} width={260} panelRef={panelRef}>
+      <Dropdown
+        anchor={anchor}
+        rows={(kind === 'date' ? 13 : kind === 'time' ? 5 : 15) + options.length}
+        maxRows={20}
+        width={330}
+        panelRef={panelRef}
+      >
         <div className="dhg-picker">
-          <input
-            type={NATIVE[kind].type}
-            value={toNative(text, kind, column.format)}
-            onMouseDown={(e) => e.stopPropagation()} // let the native picker take focus
-            onBlur={onBlur}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                done(text, 'down');
-              } else if (e.key === 'Escape') cancel();
-            }}
-            onChange={(e) => {
-              const v = fromNative(e.target.value, kind, column.format);
-              if (v) setText(v);
-            }}
-          />
+          <Calendar kind={kind} format={column.format} text={text} onPick={setText} />
           <button type="button" onClick={() => done(text, 'down')}>
             OK
           </button>
