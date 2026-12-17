@@ -36,3 +36,13 @@ footer { padding: 4px 10px 8px; border-top: 1px solid #dde; background: #fafbfc;
 .search input[type=search] { font: inherit; padding: 3px 6px; }
 .search label { color: #57606a; white-space: nowrap; }
 #hitcount { color: #57606a; white-space: nowrap; }
+
+/* column picker: one kind (all / required / recommended) and any number of sections */
+.menu { position: relative; }
+.menu > summary { list-style: none; cursor: pointer; border: 1px solid #8c959f; border-radius: 3px; padding: 3px 8px; background: #fff; user-select: none; }
+.menu > summary::-webkit-details-marker { display: none; }
+.menu > summary::after { content: ' ▾'; color: #57606a; }
+.menu-panel { position: absolute; z-index: 50; top: calc(100% + 2px); left: 0; min-width: 260px; max-height: 60vh; overflow: auto; background: #fff; border: 1px solid #8c959f; border-radius: 4px; box-shadow: 0 4px 14px rgba(0,0,0,.15); padding: 6px 8px; }
+.menu-panel label { display: block; padding: 2px 0; white-space: nowrap; cursor: pointer; }
+.menu-head { display: flex; justify-content: space-between; align-items: center; margin: 6px 0 2px; padding-top: 6px; border-top: 1px solid #d0d7de; font-weight: 600; color: #57606a; }
+.menu-head button { font: inherit; font-weight: normal; padding: 1px 6px; }

@@ -21,11 +21,16 @@
       <option value="key" disabled>Rows matching a key</option>
     </select>
     <button id="bykey" title="Hide rows whose value differs from the selected cell's value (like a 1-to-many child table)">Show rows matching selected value</button>
-    <select id="cols" title="Column visibility">
-      <option value="all">All columns</option>
-      <option value="required">Required columns</option>
-      <option value="recommended">Required and recommended</option>
-    </select>
+    <details id="colsmenu" class="menu" title="Column visibility">
+      <summary id="colssummary">All columns</summary>
+      <div class="menu-panel">
+        <label><input type="radio" name="colkind" value="all" checked> All columns</label>
+        <label><input type="radio" name="colkind" value="required"> Required columns</label>
+        <label><input type="radio" name="colkind" value="recommended"> Required and recommended</label>
+        <div class="menu-head">Sections <button id="allsections" type="button">Show all</button></div>
+        <div id="sectionboxes"></div>
+      </div>
+    </details>
     <input id="jumpto" list="slotlist" placeholder="Jump to slot…" size="16"><datalist id="slotlist"></datalist>
     <span class="search">
       <input id="search" type="search" placeholder="Search…" size="14" title="Searches every record, including hidden rows; Enter for the next match, Shift+Enter for the previous one">

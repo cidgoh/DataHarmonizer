@@ -300,19 +300,50 @@ $('bykey').onclick = async () => {
   logLine(`showing rows where ${slots[col].name} = ${JSON.stringify(label)} (${hot.countVisibleRows()} rows)`);
 };
 
-// Column visibility, as DataHarmonizer._updateVisibility() does it.
-const sectionSelect = $('cols');
-for (const s of sections) sectionSelect.add(new Option(`Section: ${s.title}`, 'section:' + s.title));
-sectionSelect.onchange = (e) => {
-  const v = e.target.value;
+// Column visibility, as DataHarmonizer._updateVisibility() does it, but sections
+// can be combined: a column shows when it passes the kind (all, required, or
+// required and recommended) and belongs to one of the ticked sections (no
+// ticks means every section). The first column always shows.
+const sectionBoxes = $('sectionboxes');
+for (const s of sections) {
+  const label = document.createElement('label');
+  const box = document.createElement('input');
+  box.type = 'checkbox';
+  box.value = s.title;
+  label.append(box, ' ' + s.title);
+  sectionBoxes.append(label);
+}
+function columnChoice() {
+  const kind = document.querySelector('input[name="colkind"]:checked').value;
+  const ticked = [...sectionBoxes.querySelectorAll('input:checked')].map((b) => b.value);
+  return { kind, ticked };
+}
+function applyColumns() {
+  const { kind, ticked } = columnChoice();
+  const inSection = new Set(ticked);
+  const show = (f, i) =>
+    i === 0 ||
+    ((kind === 'all' || f.required || (kind === 'recommended' && f.recommended)) && (!ticked.length || inSection.has(f.section_title)));
   const plugin = hot.getPlugin('hiddenColumns');
   plugin.showColumns(plugin.getHiddenColumns());
-  let hide = () => false;
-  if (v === 'required') hide = (f) => !f.required;
-  if (v === 'recommended') hide = (f) => !(f.required || f.recommended);
-  if (v.startsWith('section:')) hide = (f, i) => i !== 0 && f.section_title !== v.slice(8);
-  plugin.hideColumns(slots.map((f, i) => (hide(f, i) ? i : -1)).filter((i) => i >= 0));
+  plugin.hideColumns(slots.map((f, i) => (show(f, i) ? -1 : i)).filter((i) => i >= 0));
+  const kindText = { all: 'All columns', required: 'Required', recommended: 'Required and recommended' }[kind];
+  $('colssummary').textContent =
+    !ticked.length ? kindText : `${kind === 'all' ? '' : kindText + ', '}${ticked.length === 1 ? ticked[0] : ticked.length + ' sections'}`;
+}
+function resetColumnChoice() {
+  document.querySelector('input[name="colkind"][value="all"]').checked = true;
+  sectionBoxes.querySelectorAll('input').forEach((b) => (b.checked = false));
+  $('colssummary').textContent = 'All columns';
+}
+$('colsmenu').addEventListener('change', applyColumns);
+$('allsections').onclick = () => {
+  sectionBoxes.querySelectorAll('input').forEach((b) => (b.checked = false));
+  applyColumns();
 };
+document.addEventListener('mousedown', (e) => {
+  if (!$('colsmenu').contains(e.target)) $('colsmenu').open = false;
+});
 
 $('undo').onclick = () => hot.undo();
 $('redo').onclick = () => hot.redo();
@@ -387,7 +418,10 @@ $('jumpto').onchange = (e) => {
     : slots.findIndex((s) => s.title.toLowerCase().includes(name));
   if (i < 0) return logLine(`no slot matches "${name}"`);
   const plugin = hot.getPlugin('hiddenColumns');
-  if (plugin.isHidden(i)) plugin.showColumns(plugin.getHiddenColumns()); // as DataHarmonizer.scrollTo() does
+  if (plugin.isHidden(i)) {
+    plugin.showColumns(plugin.getHiddenColumns()); // as DataHarmonizer.scrollTo() does
+    resetColumnChoice();
+  }
   hot.selectCell(hot.getSelectedLast()?.[0] ?? 0, i);
   e.target.value = '';
 };
