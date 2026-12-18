@@ -24,6 +24,9 @@ tab, one class.
   gives it rows (`hot.rowsIn('shown' | 'all')`) and steps through its invalid
   cells with the same code as search (`hot.stepThrough(cells, dir, {scope})`,
   where scope 'all' shows a hidden row before selecting it);
+  `demo/validationTip.js` shows the selected cell's message below it, or
+  above it when there is no room, using `hot.getCell()`,
+  `hot.getActiveEditor().getBoxes()` and `hot.getViewportRect()`;
   `demo/simServer.js` a simulated million-record server.
 - `scripts/export_class.py` exports one class of a schema.json for the demo.
 
