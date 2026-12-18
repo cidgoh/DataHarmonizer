@@ -1,5 +1,6 @@
 import HotShim from '../src/HotShim.jsx';
 import { makeValidator, validateRows } from './validator.js';
+import { attachValidationTip } from './validationTip.js';
 import '../src/grid.css';
 import './demo.css';
 import influenza from './influenza.json';
@@ -93,6 +94,7 @@ function validate(hot, scope = validateScope) {
   lastErr = null;
   hot.render();
   showErrCount();
+  updateTip?.();
   return Object.keys(invalid_cells).length;
 }
 let lastErr = null;
@@ -110,6 +112,7 @@ function showErrCount() {
   $('preverr').disabled = $('nexterr').disabled = order.length === 0;
 }
 let lastValidated = false;
+let updateTip = null; // set once the grid exists
 
 /* --- slot help, like DataHarmonizer.getComment() and #field-description-modal --- */
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
@@ -267,6 +270,7 @@ $('big').onclick = () => {
   }
   const t0 = performance.now();
   invalid_cells = {};
+  updateTip?.();
   errorCells = [];
   lastValidated = false;
   hot.loadData(rows);
@@ -274,6 +278,7 @@ $('big').onclick = () => {
 };
 $('sample').onclick = () => {
   invalid_cells = {};
+  updateTip?.();
   errorCells = [];
   lastValidated = false;
   hot.loadData(influenza.data);
@@ -437,6 +442,8 @@ $('bycol').onchange = () => {
 };
 hot.subscribe(showHitCount);
 hot.subscribe(showErrCount);
+// The selected cell's problem, shown just below it (or above when there is no room).
+updateTip = attachValidationTip(hot, (row, col) => invalid_cells[row]?.[col]);
 
 const slotList = $('slotlist');
 for (const s of slots) slotList.append(new Option(s.title, s.title));
@@ -463,6 +470,7 @@ $('server').onclick = async () => {
   if (hot.model.source) {
     await hot.setDataSource(null);
     invalid_cells = {};
+    updateTip?.();
     errorCells = [];
     lastValidated = false;
     hot.loadData(influenza.data);
@@ -475,6 +483,7 @@ $('server').onclick = async () => {
     return;
   }
   invalid_cells = {};
+  updateTip?.();
   errorCells = [];
   lastValidated = false;
   const server = makeSimServer({ columns: hot.model.columns, slots, total: 1_000_000, latency: 150, sample: influenza.data });

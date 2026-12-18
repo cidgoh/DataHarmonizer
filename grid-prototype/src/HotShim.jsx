@@ -32,6 +32,9 @@ const HOOK_NAMES = [
   'afterRemoveRow',
   'afterLoadData',
   'afterSaveRefused', // paged mode only: the source refused an edit, which was put back
+  'afterScrollVertically',
+  'afterScrollHorizontally',
+  'afterEditorClose', // not in Handsontable: an editor closed, saved or not
 ];
 
 const DEFAULT_MENU = [
@@ -281,6 +284,48 @@ export default class HotShim {
   }
   listen() {}
   unlisten() {}
+
+  /* ---------- cell geometry, for things drawn outside the grid ---------- */
+
+  /** The <td> of a cell (physical row), or null when it is not rendered (scrolled away or hidden). */
+  getCell(row, col) {
+    return this.rootElement.querySelector(`tr[data-r="${row}"] > td[data-c="${col}"]`);
+  }
+
+  /**
+   * The open editor, or null. Like Handsontable's getActiveEditor() it gives
+   * row, col and isOpened(); getBoxes() adds the screen rectangles the editor
+   * covers: the cell plus any multi-line box or menu opened beside it.
+   */
+  getActiveEditor() {
+    const e = this._editing;
+    if (!e) return null;
+    const td = this.getCell(e.row, e.col);
+    const doc = this.rootDocument;
+    return {
+      row: e.row,
+      col: e.col,
+      isOpened: () => true,
+      getBoxes: () => [td, ...doc.querySelectorAll('.dhg-longtext, .dhg-dropdown')].filter(Boolean).map((el) => el.getBoundingClientRect()),
+    };
+  }
+
+  /**
+   * Where body cells can be seen on screen: below the column header, inside
+   * the scrolling area (scrollbars excluded), right of any frozen columns.
+   * Client coordinates, as getBoundingClientRect() gives.
+   */
+  getViewportRect() {
+    const el = this.rootElement.querySelector('.dhg-scroll');
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    const head = el.querySelector('thead');
+    const top = head ? head.getBoundingClientRect().bottom : r.top;
+    const tr = el.querySelector('tbody tr[data-r]');
+    const frozen = tr ? [...tr.querySelectorAll(':scope > .dhg-frozen, :scope > .dhg-rowhead')] : [];
+    const frozenRight = frozen.reduce((m, td) => Math.max(m, td.getBoundingClientRect().right), r.left);
+    return { top, bottom: r.top + el.clientTop + el.clientHeight, left: r.left + el.clientLeft, right: r.left + el.clientLeft + el.clientWidth, frozenRight };
+  }
 
   /* ---------- view <-> physical, for code that wants display positions ---------- */
   toPhysicalRow(visualRow) {

@@ -37,6 +37,7 @@ export default function DHGrid({ hot }) {
 
   const scrollRef = useRef(null);
   const [scroll, setScroll] = useState({ top: 0, left: 0, height: 600 });
+  const scrollPosRef = useRef({ top: 0, left: 0 });
   const [editing, setEditing] = useState(null); // {row, col, initial}
   const [menu, setMenu] = useState(null); // {x, y}
   const [widths, setWidths] = useState({});
@@ -148,6 +149,16 @@ export default function DHGrid({ hot }) {
   };
 
   /* ---------- editing ---------- */
+  // Let the adapter report the open editor (getActiveEditor), and tell
+  // outside code (such as a validation message) when an editor closes.
+  const lastEditRef = useRef(null);
+  useEffect(() => {
+    hot._editing = editing;
+    const was = lastEditRef.current;
+    lastEditRef.current = editing;
+    if (was && !editing) hot.model.runHooks('afterEditorClose', was.row, was.col);
+  }, [editing]);
+
   const startEdit = (row, col, initial = null) => {
     if (columns[col]?.readOnly) return;
     if (editing && editing.row === row && editing.col === col) return;
@@ -398,7 +409,14 @@ export default function DHGrid({ hot }) {
         aria-rowcount={view.length}
         aria-colcount={visCols.length}
         onKeyDown={onKeyDown}
-        onScroll={(e) => setScroll({ top: e.currentTarget.scrollTop, left: e.currentTarget.scrollLeft, height: e.currentTarget.clientHeight })}
+        onScroll={(e) => {
+          const t = e.currentTarget;
+          const was = scrollPosRef.current;
+          scrollPosRef.current = { top: t.scrollTop, left: t.scrollLeft };
+          setScroll({ top: t.scrollTop, left: t.scrollLeft, height: t.clientHeight });
+          if (t.scrollTop !== was.top) hot.model.runHooks('afterScrollVertically');
+          if (t.scrollLeft !== was.left) hot.model.runHooks('afterScrollHorizontally');
+        }}
         onContextMenu={(e) => {
           if (!e.target.closest('td[data-c], .dhg-rowhead')) return;
           e.preventDefault();
