@@ -230,6 +230,33 @@ describe('HotShim, the Handsontable calls DataHarmonizer makes', () => {
     expect(hot.getDataAtCell(0, 1)).toBe('B');
   });
 
+  it('a stored value that is not on the menu is listed, so "show selected only" finds it', () => {
+    const opts = [{ _id: 'en', label: 'English (en)' }, { _id: 'fr', label: 'French (fr)' }];
+    const { hot, root } = make({
+      columns: [{ name: 'id' }, { name: 'langs', type: 'key-value-list', multivalued: true, source: opts }],
+      data: [['s1', 'fr-CA']],
+    });
+    const cell = root.querySelector('tr[data-r="0"] td[data-c="1"]');
+    const click = (el) => {
+      el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }));
+      el.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0, detail: 1 }));
+    };
+    act(() => click(cell));
+    act(() => click(cell));
+    const labels = (sel) => [...document.querySelectorAll(sel)].map((e) => e.textContent.replace(/^[☐☑]/, ''));
+    const cmd = (t) => [...document.querySelectorAll('.dhg-cmd')].find((e) => e.textContent.startsWith(t));
+    act(() => cmd('(show selected only').dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    expect(labels('.dhg-option.dhg-selected')).toEqual(['fr-CA (not in menu)']);
+    // untick it, pick fr instead
+    act(() => cmd('(show all)').dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    const opt = (t) => [...document.querySelectorAll('.dhg-option')].find((e) => e.textContent.endsWith(t));
+    act(() => opt('fr-CA (not in menu)').dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    act(() => opt('French (fr)').dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    const input = document.querySelector('.dhg-editor input');
+    act(() => input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+    expect(hot.getDataAtCell(0, 1)).toBe('fr');
+  });
+
   it("the date editor shows the slot's menu beside a compact calendar, with OK under the calendar", () => {
     const changes = [];
     const { hot, root } = make({ afterChange: (ch) => ch && changes.push(...ch) });

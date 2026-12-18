@@ -231,6 +231,20 @@ function firstChoice(list, i = 0) {
   return list[j] && !list[j].isGroupHeader ? j : stepChoice(list, i, -1);
 }
 
+/**
+ * The menu, led by any stored value that is not on it (such as fr-CA in a
+ * menu that only has fr), so (show selected only) lists it and it can be
+ * unticked. Such a value is what validation marks as a wrong menu value.
+ */
+function withStrays(source, ids) {
+  const known = new Set(source.map((o) => String(o._id)));
+  const strays = [...new Set(ids.filter((id) => id !== null && id !== undefined && id !== '').map(String))].filter(
+    (id) => !known.has(id)
+  );
+  if (!strays.length) return source;
+  return [...strays.map((id) => ({ _id: id, label: `${id} (not in menu)`, depth: 0, isStray: true })), ...source];
+}
+
 /** Only the options whose ids are in `ids`, with their menu name headings. */
 function onlyThese(options, ids) {
   if (!ids) return options;
@@ -365,7 +379,8 @@ function OptionList({ options, active, setActive, isSelected, onPick, multi }) {
 /** Single key-value picklist: shows labels, commits the option's _id. */
 export function SelectEditor({ column, value, initial, anchor, commit, cancel }) {
   const [shown, setShown] = useState(null);
-  const options = useMemo(() => onlyThese(column.source, shown), [column.source, shown]);
+  const source = useMemo(() => withStrays(column.source, [value]), [column.source, value]);
+  const options = useMemo(() => onlyThese(source, shown), [source, shown]);
   const [text, setText] = useState(initial ?? '');
   const filtered = useFiltered(options, text);
   const startIndex = Math.max(0, filtered.findIndex((o) => o._id === value));
@@ -429,7 +444,8 @@ export function SelectEditor({ column, value, initial, anchor, commit, cancel })
 
 /** Multivalued key-value picklist, stored as "a; b". Space or click toggles; Enter/Tab saves. */
 export function MultiEditor({ column, value, initial, anchor, commit, cancel }) {
-  const allOptions = column.source;
+  // Values stored in the cell but not on the menu stay listed while editing.
+  const allOptions = useMemo(() => withStrays(column.source, splitMulti(value)), [column.source, value]);
   const [chosen, setChosen] = useState(() => splitMulti(value));
   const [shown, setShown] = useState(null);
   const options = useMemo(() => onlyThese(allOptions, shown), [allOptions, shown]);
