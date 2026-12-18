@@ -77,7 +77,14 @@ export default class HotShim {
     this._filterConds = [];
     this._suspend = 0;
     this.unsubscribeModel = this.model.subscribe(() => this.bump());
-    this.reactRoot = createRoot(rootElement);
+    // The grid draws into a box of its own inside rootElement, so a grid that
+    // replaces an earlier one on the same element (DataHarmonizer destroys
+    // and remakes its grid when a schema loads) is not wiped out when the
+    // earlier one finishes unmounting.
+    this._mount = rootElement.ownerDocument.createElement('div');
+    this._mount.className = 'dhg-mount';
+    rootElement.appendChild(this._mount);
+    this.reactRoot = createRoot(this._mount);
     if (settings.rowIndexing) this.settings.rowIndexing = settings.rowIndexing;
     this.updateSettings(settings);
     this.reactRoot.render(<DHGrid hot={this} />);
@@ -692,14 +699,47 @@ export default class HotShim {
   getSelectedRangeLast() {
     return this.getSelectedRange()?.[0];
   }
-  /** scrollViewportTo(row, col) or scrollViewportTo({row, col}); visual rows in visual mode. */
-  scrollViewportTo(row, col) {
-    if (row && typeof row === 'object') ({ row, col } = row);
-    if (row === undefined || row === null) return this._scrollTo(undefined, col);
-    return this._scrollTo(this._toP(row), col);
+  /**
+   * scrollViewportTo(row, col, snapToBottom, snapToRight), or
+   * scrollViewportTo({row, col, verticalSnap, horizontalSnap, behavior}) as in
+   * Handsontable 15; visual rows in visual mode. Snaps: 'top' | 'bottom' and
+   * 'start' | 'end', plus 'center' on either. Without a snap the grid scrolls
+   * only as far as needed. behavior: 'smooth' animates the scroll.
+   */
+  scrollViewportTo(row, col, snapToBottom, snapToRight) {
+    const opts = {};
+    if (row && typeof row === 'object') {
+      const o = row;
+      ({ row, col } = o);
+      if (o.verticalSnap) opts.vertical = o.verticalSnap;
+      if (o.horizontalSnap) opts.horizontal = o.horizontalSnap;
+      if (o.behavior) opts.behavior = o.behavior;
+    } else {
+      if (snapToBottom) opts.vertical = 'bottom';
+      if (snapToRight) opts.horizontal = 'end';
+    }
+    if (row === undefined || row === null) return this._scrollTo(undefined, col, opts);
+    return this._scrollTo(this._toP(row), col, opts);
   }
-  _scrollTo(physRow, col) {
-    this.scrollRequest = { row: physRow, col };
+  /**
+   * Bring a cell into view (visual row in visual mode). align: 'auto' (default)
+   * centers the row and the column when either is not fully shown and leaves
+   * a direction alone when the cell is already shown that way; 'center' always
+   * centers the row and centers the column when it is not fully shown;
+   * 'nearest' scrolls only as far as needed. smooth: animate the scroll,
+   * sideways and up or down together. Frozen columns never scroll sideways.
+   */
+  scrollToCell(row, col, { align = 'auto', smooth = false } = {}) {
+    if (typeof col === 'string') col = this.propToCol(col);
+    const p = row === undefined || row === null ? undefined : this._toP(row);
+    return this._scrollTo(p, col, alignOpts(align, smooth));
+  }
+  _scrollTo(physRow, col, opts = {}) {
+    this.scrollRequest = { row: physRow, col, opts };
+    // Scroll now when the grid is drawn, so code that reads the scroll
+    // position straight afterwards sees the new one; the request is made
+    // again after the next draw, for rows or columns that were just revealed.
+    this._scrollCell?.(physRow, col, opts);
     this.bump();
     return true;
   }
@@ -807,6 +847,10 @@ export default class HotShim {
       if (b.left >= left - 0.5 && b.right <= vp.right + 0.5) out.push(Number(td.dataset.c));
     }
     return out.sort((a, b) => a - b);
+  }
+  /** Width in pixels that shows every visible column, with room for a vertical scrollbar. */
+  getContentWidth() {
+    return this._contentWidth ?? null;
   }
   getFirstFullyVisibleRow() {
     return this._fullyVisibleRows()[0] ?? null;
@@ -1084,9 +1128,11 @@ export default class HotShim {
    *   'shown' (default) only cells in rows and columns that are not hidden;
    *   'all'   every cell; a cell in a hidden row or column is revealed
    *           (that row or column is shown) before it is selected.
+   *   align and smooth: how the cell is brought into view, as scrollToCell
+   *   takes them (default: centered when it is off screen, no animation).
    * Validation uses this with the validator's invalid cells.
    */
-  stepThrough(list, dir, { byColumn = false, from, scope = 'shown' } = {}) {
+  stepThrough(list, dir, { byColumn = false, from, scope = 'shown', align = 'auto', smooth = false } = {}) {
     const at = from ?? this.selection?.focus ?? null;
     const hit = this.model.cellStep(list, at, dir, { byColumn, scope });
     if (!hit) return hit;
@@ -1097,7 +1143,7 @@ export default class HotShim {
       });
     }
     this.setSelection({ row: hit.row, col: hit.col });
-    this._scrollTo(hit.row, hit.col);
+    this._scrollTo(hit.row, hit.col, alignOpts(align, smooth));
     return hit;
   }
 
@@ -1174,9 +1220,13 @@ export default class HotShim {
 
   destroy() {
     // Unmount after the current React task so destroy() can be called from inside a hook.
+    // Its box leaves the page at once, so a grid made next on the same element
+    // is the only one there.
+    if (this.isDestroyed) return;
     const root = this.reactRoot;
     this.listeners.clear();
     this.isDestroyed = true;
+    this._mount.remove();
     setTimeout(() => root.unmount(), 0);
   }
 }
@@ -1193,3 +1243,11 @@ HotShim.renderers = {
   },
 };
 HotShim.renderers.textRenderer = HotShim.renderers.TextRenderer;
+
+/** scrollToCell's align and smooth as the grid's scroll options. */
+function alignOpts(align, smooth) {
+  const behavior = smooth ? 'smooth' : 'auto';
+  if (align === 'center') return { vertical: 'center', horizontal: 'auto', behavior };
+  if (align === 'nearest') return { vertical: 'nearest', horizontal: 'nearest', behavior };
+  return { vertical: 'auto', horizontal: 'auto', behavior };
+}

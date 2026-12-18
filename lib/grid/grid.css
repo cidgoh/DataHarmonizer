@@ -1,4 +1,7 @@
 /* DataHarmonizer grid prototype */
+.dhg-mount { height: 100%; width: 100%; }
+/* Gives the grid the width of its columns when its element is fit-content; takes no room itself. */
+.dhg-sizer { height: 0; max-width: 100%; visibility: hidden; pointer-events: none; }
 .dhg-root { position: relative; font: 13px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1f2328; }
 .dhg-scroll { position: absolute; inset: 0; overflow: auto; outline: none; background: #fff; border: 1px solid #ccd; }
 .dhg-scroll:focus-visible { box-shadow: inset 0 0 0 2px #7aa7ff; }

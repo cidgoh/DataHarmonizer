@@ -7,6 +7,7 @@ import { parseTSV, toTSV } from './clipboard.js';
 const ROW_H = 24;
 const HEAD_H = [30, 26]; // section row, slot row
 const ROW_HEADER_W = 52;
+const SCROLLBAR_ROOM = 20;
 const OVERSCAN = 8;
 // Browsers cap an element's height (Firefox near 17.9 million px). Past this the
 // scrollbar is scaled: one scroll pixel moves more than one pixel of rows.
@@ -73,6 +74,11 @@ export default function DHGrid({ hot }) {
   const totalWidth =
     (settings.rowHeaders === false ? 0 : ROW_HEADER_W) + visCols.reduce((s, c) => s + colWidth(c), 0);
   const headTotal = (settings.nestedHeaders?.length > 1 ? HEAD_H[0] : 0) + HEAD_H[1];
+  // Width the grid needs to show every column: room for a vertical scrollbar
+  // and the border on top of the columns. A page that sizes the grid's element
+  // with width: fit-content (as Handsontable allowed) gets this width.
+  const contentWidth = totalWidth + SCROLLBAR_ROOM;
+  hot._contentWidth = contentWidth;
 
   /* ---------- virtual window ---------- */
   const bodyH = Math.max(ROW_H, scroll.height - headTotal);
@@ -112,34 +118,75 @@ export default function DHGrid({ hot }) {
     if (scrollTo) ensureVisible(focus.row, focus.col);
   };
 
-  const ensureVisible = (row, col) => {
+  /**
+   * Scroll so a cell shows. vertical: 'nearest' (default: move only as far as
+   * needed), 'auto' (center the row when it is not fully shown), 'center',
+   * 'top', 'bottom' or 'none'; horizontal the same with 'start' and 'end'.
+   * behavior 'smooth' animates both directions together. Reads the model
+   * afresh, so it works straight after rows or columns are shown or hidden.
+   */
+  const scrollCell = (row, col, { vertical = 'nearest', horizontal = 'nearest', behavior = 'auto' } = {}) => {
     const el = scrollRef.current;
     if (!el) return;
-    const vr = row === undefined ? undefined : viewPos.get(row);
-    if (vr !== undefined) {
-      const top = vr * ROW_H;
-      const viewH = el.clientHeight - headTotal;
-      const shownTop = el.scrollTop * ratio;
-      if (top < shownTop) el.scrollTop = top / ratio;
-      else if (top + ROW_H > shownTop + viewH) el.scrollTop = Math.ceil((top + ROW_H - viewH) / ratio);
+    let top = el.scrollTop;
+    let left = el.scrollLeft;
+    const pos = row === undefined || row === null ? null : hot.model.viewIndex();
+    const vr = pos && row >= 0 && row < pos.length ? pos[row] : -1;
+    if (vr >= 0 && vertical !== 'none') {
+      const full = hot.model.view().length * ROW_H;
+      const viewH = Math.max(ROW_H, el.clientHeight - headTotal);
+      const r = full > MAX_SCROLL_PX ? (full - viewH) / (MAX_SCROLL_PX - viewH) : 1;
+      const y = vr * ROW_H;
+      const shown = el.scrollTop * r;
+      const inView = y >= shown - 0.5 && y + ROW_H <= shown + viewH + 0.5;
+      let mode = vertical;
+      if (mode === 'auto') mode = inView ? null : 'center';
+      else if (mode === 'nearest') mode = inView ? null : y < shown ? 'top' : 'bottom';
+      let want = null;
+      if (mode === 'top') want = y;
+      else if (mode === 'bottom') want = y + ROW_H - viewH;
+      else if (mode === 'center') want = y + ROW_H / 2 - viewH / 2;
+      if (want !== null) top = Math.round(Math.max(0, Math.min(full - viewH, want)) / r);
     }
-    if (col !== undefined && col >= frozenCount && colPos.has(col)) {
-      let left = settings.rowHeaders === false ? 0 : ROW_HEADER_W;
-      for (const c of visCols) {
+    const cols = hot.model.visibleColumns();
+    if (col !== undefined && col !== null && col >= frozenCount && cols.includes(col) && horizontal !== 'none') {
+      const head = settings.rowHeaders === false ? 0 : ROW_HEADER_W;
+      let x = head;
+      let fEnd = head;
+      for (const c of cols) {
         if (c === col) break;
-        left += colWidth(c);
+        x += colWidth(c);
+        if (c < frozenCount) fEnd += colWidth(c);
       }
-      const visibleLeft = el.scrollLeft + frozenLeft.get('end');
       const w = colWidth(col);
-      if (left < visibleLeft) el.scrollLeft = left - frozenLeft.get('end');
-      else if (left + w > el.scrollLeft + el.clientWidth) el.scrollLeft = left + w - el.clientWidth;
+      const avail = el.clientWidth - fEnd;
+      const total = cols.reduce((s, c) => s + colWidth(c), head);
+      const inView = x >= el.scrollLeft + fEnd - 0.5 && x + w <= el.scrollLeft + el.clientWidth + 0.5;
+      let mode = horizontal;
+      if (mode === 'auto') mode = inView ? null : 'center';
+      else if (mode === 'nearest') mode = inView ? null : x < el.scrollLeft + fEnd ? 'start' : 'end';
+      if (mode && w >= avail) mode = 'start'; // too wide to center: show its left edge
+      let want = null;
+      if (mode === 'start') want = x - fEnd;
+      else if (mode === 'end') want = x + w - el.clientWidth;
+      else if (mode === 'center') want = x + w / 2 - fEnd - avail / 2;
+      if (want !== null) left = Math.round(Math.max(0, Math.min(total - el.clientWidth, want)));
+    }
+    if (top === el.scrollTop && left === el.scrollLeft) return;
+    if (behavior === 'smooth' && typeof el.scrollTo === 'function') el.scrollTo({ top, left, behavior: 'smooth' });
+    else {
+      el.scrollTop = top;
+      el.scrollLeft = left;
     }
   };
+  hot._scrollCell = scrollCell;
+  const ensureVisible = (row, col) => scrollCell(row, col);
 
-  // Scroll requests from hot.scrollViewportTo() / selectCell()
+  // Scroll requests from hot.scrollViewportTo() / selectCell(), made again
+  // once the grid has drawn any rows or columns they revealed.
   useLayoutEffect(() => {
     const req = hot.takeScrollRequest();
-    if (req) ensureVisible(req.row, req.col);
+    if (req) scrollCell(req.row, req.col, req.opts);
   }, [version]);
 
   const moveFocus = (dr, dc, extend = false) => {
@@ -510,6 +557,7 @@ export default function DHGrid({ hot }) {
   /* ---------- render ---------- */
   return (
     <div className="dhg-root" style={{ height: settings.height ?? '75vh', width: settings.width ?? '100%' }}>
+      <div className="dhg-sizer" aria-hidden="true" style={{ width: contentWidth }} />
       <div
         ref={scrollRef}
         className="dhg-scroll"

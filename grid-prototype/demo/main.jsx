@@ -256,7 +256,7 @@ $('validate').onclick = () => {
 // < and > step through the problems with the same code as search's < and >.
 // With "all records", a problem in a hidden row or column is revealed first.
 const stepErr = (dir) => {
-  lastErr = hot.stepThrough(errorCells, dir, { byColumn: $('bycol').checked, scope: $('vscope').value });
+  lastErr = hot.stepThrough(errorCells, dir, { byColumn: $('bycol').checked, scope: $('vscope').value, smooth: $('smooth').checked });
   showErrCount();
 };
 $('nexterr').onclick = () => stepErr(1);
@@ -430,7 +430,8 @@ $('search').addEventListener('input', () => {
   searchTimer = setTimeout(runSearch, hot.model.source ? 400 : 150);
 });
 const step = (dir) => {
-  lastHit = dir > 0 ? searchPlugin().next({ byColumn: $('bycol').checked }) : searchPlugin().previous({ byColumn: $('bycol').checked });
+  const opts = { byColumn: $('bycol').checked, smooth: $('smooth').checked };
+  lastHit = dir > 0 ? searchPlugin().next(opts) : searchPlugin().previous(opts);
   showHitCount();
 };
 $('search').addEventListener('keydown', (e) => {
