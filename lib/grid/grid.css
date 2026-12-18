@@ -33,7 +33,9 @@ td.dhg-frozen { background: #fbfbfc; }
 /* Same class name as Handsontable's search plugin, so DataHarmonizer's CSS still applies */
 .dhg-cell.htSearchResult { background: #fcedd9; }
 .dhg-focus { outline: 2px solid #2a62d0; outline-offset: -2px; }
-.dhg-has-menu .dhg-text::after { content: "▾"; position: absolute; right: 4px; color: #9aa3ad; font-size: 10px; }
+/* Menu arrow: centred on the cell's height. Without a top it sat on the
+   text's baseline, which drew the smaller arrow low in the cell. */
+.dhg-has-menu .dhg-text::after { content: "▾"; position: absolute; right: 4px; top: 50%; transform: translateY(-50%); line-height: 1; color: #9aa3ad; font-size: 10px; }
 .dhg-text { overflow: hidden; text-overflow: ellipsis; padding-right: 10px; }
 .dhg-editor { position: absolute; inset: 0; z-index: 5; }
 .dhg-longtext { position: fixed; z-index: 99999; box-sizing: border-box; min-width: 250px; padding: 4px 6px; border: 2px solid #2a62d0; outline: none; resize: none; background: #fff; font: 13px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; box-shadow: 0 6px 18px rgba(0,0,0,.18); white-space: pre-wrap; overflow-wrap: anywhere; }
