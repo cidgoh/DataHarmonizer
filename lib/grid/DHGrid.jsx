@@ -593,6 +593,7 @@ export default function DHGrid({ hot }) {
         }}
         onContextMenu={(e) => {
           if (!e.target.closest('td[data-c], .dhg-rowhead')) return;
+          if (hot.settings.contextMenu === false) return;
           e.preventDefault();
           setMenu({ x: e.clientX, y: e.clientY });
         }}
@@ -718,7 +719,7 @@ export default function DHGrid({ hot }) {
                       (col?.editor && !['text', 'longtext', 'checkbox'].includes(col.editor) ? ' dhg-has-menu' : '') +
                       (model.isSearchHit(row, c) ? ' htSearchResult' : '') +
                       (hot.settings.cellClassName ? ' ' + (hot.settings.cellClassName(row, c) || '') : '');
-                    const Editor = isEditing ? EDITORS[col.editor] : null;
+                    const Editor = isEditing ? EDITORS[info.meta?.editor ?? col.editor] : null;
                     return (
                       <td
                         key={c}
@@ -807,6 +808,19 @@ function EditorHost({ Editor, ...props }) {
 }
 
 function ContextMenu({ x, y, items, onPick, onClose }) {
+  const menuRef = useRef(null);
+  // Start hidden; useLayoutEffect adjusts position before the browser paints.
+  const [pos, setPos] = useState({ left: x, top: y, visibility: 'hidden' });
+
+  useLayoutEffect(() => {
+    if (!menuRef.current) return;
+    const h = menuRef.current.offsetHeight;
+    const w = menuRef.current.offsetWidth;
+    const top  = y + h > window.innerHeight ? Math.max(0, y - h) : y;
+    const left = x + w > window.innerWidth  ? Math.max(0, x - w) : x;
+    setPos({ left, top });
+  }, []);
+
   useEffect(() => {
     const close = () => onClose();
     const t = setTimeout(() => window.addEventListener('mousedown', close), 0);
@@ -816,7 +830,7 @@ function ContextMenu({ x, y, items, onPick, onClose }) {
     };
   }, []);
   return (
-    <div className="dhg-menu" style={{ left: x, top: y }} onMouseDown={(e) => e.stopPropagation()}>
+    <div ref={menuRef} className="dhg-menu" style={pos} onMouseDown={(e) => e.stopPropagation()}>
       {items.map((it, i) =>
         it.separator ? (
           <div key={'sep' + i} className="dhg-menu-sep" role="separator" />
