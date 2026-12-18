@@ -508,6 +508,9 @@ export default function DHGrid({ hot }) {
         const c = Number(td.dataset.c);
         const fn = td.dataset.fn === '1' ? hot._cellInfo(row, c) : null;
         if (!after && !fn) continue;
+        // The open editor owns its cell: a renderer writing into it would
+        // remove the editor from under React.
+        if (td.querySelector(':scope > .dhg-editor')) continue;
         td.className = td.dataset.base;
         const value = model.get(row, c);
         // Column renderer functions: renderer(hot, td, row, col, prop, value, cellProperties).

@@ -1239,8 +1239,12 @@ export default class HotShim {
  */
 HotShim.renderers = {
   TextRenderer(hot, td, row, col, prop, value) {
-    const el = td?.querySelector?.('.dhg-text') || td;
-    if (el) el.textContent = value === null || value === undefined ? '' : String(value);
+    if (!td) return;
+    const text = value === null || value === undefined ? '' : String(value);
+    const el = td.querySelector?.('.dhg-text');
+    if (el) el.textContent = text;
+    // Write into a bare cell only: never over the grid's own editor or checkbox.
+    else if (!td.querySelector?.('.dhg-editor, .dhg-check')) td.textContent = text;
   },
 };
 HotShim.renderers.textRenderer = HotShim.renderers.TextRenderer;
