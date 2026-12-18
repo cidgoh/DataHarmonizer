@@ -10,7 +10,9 @@
 .dhg-table thead th { position: sticky; background: #f3f5f8; z-index: 3; font-weight: 600; text-align: left; user-select: none; vertical-align: middle; }
 .dhg-corner { position: sticky; z-index: 6 !important; background: #e9edf2 !important; }
 .dhg-group { border-bottom: 1px solid #ccd !important; }
-.dhg-group h5 { margin: 0; font-size: 13px; font-weight: 700; padding: 0; }
+/* Section titles: the h5 DataHarmonizer passes in is reset here, so it sits
+   centred in the row with no Bootstrap spacing. */
+.dhg-group h5 { margin: 0; padding: 0; font-size: 15px; font-weight: 700; line-height: 1.2; }
 .dhg-group-label { display: inline-block; white-space: nowrap; }
 /* clip, not hidden: overflow hidden would make each section cell its own scroll box,
    so the sticky label would sit offset inside it instead of at the cell's left edge */

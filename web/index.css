@@ -18,12 +18,6 @@ body.schema-editor #data-harmonizer-tabs {
   border-bottom-color: transparent;
 }
 
-.htCore thead tr:first-child th,
-.htCore thead tr:first-child td {
-  background-color: #ffffff;
-  border-top: 0;
-}
-
 html,
 body {
   width: 100%;

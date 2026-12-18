@@ -188,17 +188,6 @@ background-image: url("data:image/svg+xml,%3Csvg%20width%3D%2224%22%20height%3D%
   top:6px;
 }
 
-.handsontable span.colHeader.columnSorting.descending::before {
-  background-image: url("data:image/svg+xml,%3Csvg%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%0A%20%20%3Cpath%0A%20%20%20%20d%3D%22M6%2014.4433L7.41421%2013.0291L11.6569%2017.2717L15.8995%2013.0291L17.3137%2014.4433L11.6569%2020.1001L6%2014.4433Z%22%0A%20%20%20%20fill%3D%22currentColor%22%2F%3E%0A%3C%2Fsvg%3E");
-  top:13px;
-}
-
-/* Removes arrows from section header row as well as any disabled sort columns */
-.handsontable span.colHeader.columnSorting.indicatorDisabled::before {
-  background-size:0 !important;
-}
-
-
 .secondary-header-text {
   cursor:pointer !important;
   z-index: 10; 
