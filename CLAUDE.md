@@ -56,3 +56,30 @@ Yarn is the package manager.
   structure for writing Playwright selectors.
 - The `grid` branch of this repository holds the same grid as a demo in
   `grid-prototype/src`. Keep shared grid files the same on both branches.
+
+## Playwright tests and the grid
+
+Most specs in `tests/playwright` were written for Handsontable and still use
+its selectors. When fixing one, use the helpers and the `GRID` selector map in
+`tests/playwright/playwright_utils.js`. The helpers there (`hotCellLocator`,
+`slotCellLocator`, `findSlotRowIndex`, `scrollToSlotRow`, `dhColIndex` and the
+rest) already work on the grid with the same arguments.
+
+| Handsontable selector in the specs | Grid selector |
+|---|---|
+| `.ht_master.handsontable tbody tr`, `.ht_master .htCore tbody tr` | `.dhg-scroll tbody tr[data-r]` |
+| `.ht_clone_left.handsontable tbody tr` (frozen part of a row) | the same row: `.dhg-scroll tbody tr[data-r]` |
+| `.ht_clone_left.handsontable tbody td` | `td.dhg-frozen` |
+| `.htCore tbody td`, `td:nth-of-type(n)` | `td.dhg-cell`; the nth `td` is still the nth shown column; `td[data-c="N"]` picks column-list index N |
+| `tr:nth-child(n)` | `.nth(n - 1)` on `tr[data-r]` (a spacer row without `data-r` may come first) |
+| `.htCore tbody td.current` | `td.dhg-focus` |
+| `.htCore th span`, `.ht_master .htCore thead tr:last-child` | `.dhg-colhead-label`, `.dhg-scroll thead tr:last-child` |
+| `.ht_master .wtHolder` (scrolling) | `.dhg-scroll` |
+| `div.handsontableEditor.listbox`, `… .listbox td` | `.dhg-dropdown`, `.dhg-dropdown .dhg-option` (placed in `<body>`) |
+| `textarea.handsontableInput` | `.dhg-editor .dhg-input`, or `textarea.dhg-longtext` for multi-line text |
+| `.htContextMenu td`, `.htItemWrapper` | `.dhg-menu .dhg-menu-item` |
+
+Calls through `hot` (`getSourceDataAtCell`, `countSourceRows`,
+`setDataAtCell`, `selectCell`, `getPlugin('hiddenColumns')` and so on) go to
+`HotShim` and need no change. A menu cell's ▾ is drawn by CSS, so it is not in
+the cell's text. Scope every query to `.tab-pane.show`.
