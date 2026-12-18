@@ -115,6 +115,10 @@ td.dhg-frozen { background: #fbfbfc; }
 /* Tick-box cells */
 .dhg-cell.dhg-checkbox .dhg-check {
   text-align: center;
+  /* A tick box is never cut short, so no "..." and no room for a menu arrow
+     (DataHarmonizer's td.tabFieldTd adds ellipsis to every cell). */
+  text-overflow: clip;
+  padding-right: 0;
 }
 .dhg-cell.dhg-checkbox input {
   margin: 0;
