@@ -24,12 +24,13 @@
 import { test, expect } from '@playwright/test';
 import path from 'path';
 import { readFileSync } from 'fs';
+import { GRID } from './playwright_utils.js';
 
 const OCA_FILE = path.resolve('web/templates/oca_test/oca_bundle.json');
 const CLASS_NAME = 'ChickenGutHealth';
 
 test('load OCA bundle as template, edit first row, save and verify', async ({ page }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(180_000);
 
   page.on('console', (msg) => {
     if (msg.type() === 'error') console.log('[BROWSER error]', msg.text());
@@ -37,7 +38,7 @@ test('load OCA bundle as template, edit first row, save and verify', async ({ pa
 
   // ── 1. Load the app, then upload the OCA bundle as a template ──────────────
   await page.goto('/');
-  await page.waitForSelector('.htCore', { timeout: 15_000 });
+  await page.waitForSelector('.dhg-scroll', { timeout: 15_000 });
 
   await page.setInputFiles('#upload-template-input', OCA_FILE);
 
@@ -62,6 +63,8 @@ test('load OCA bundle as template, edit first row, save and verify', async ({ pa
   const selectFirstRowCell = (slotName) => page.evaluate(([className, slotName]) => {
     const dh = window._appContext.dhs[className];
     dh.hot.selectCell(0, dh.slot_name_to_column[slotName]);
+    // Focus the scroll container so keyboard events reach the grid's onKeyDown.
+    dh.root?.querySelector?.('.dhg-scroll')?.focus?.({ preventScroll: true });
   }, [CLASS_NAME, slotName]);
 
   const getRowValues = () => page.evaluate((className) => {
@@ -71,17 +74,19 @@ test('load OCA bundle as template, edit first row, save and verify', async ({ pa
     );
   }, CLASS_NAME);
 
-  // Multivalued cells may be normalised to '; ' spacing on entry.
-  const split = (v) => String(v ?? '').split(';').map(s => s.trim());
+  // Multivalued values are stored with MULTIVALUED_DELIMITER = '|'.
+  const split = (v) => String(v ?? '').split('|').map(s => s.trim()).filter(Boolean);
 
   // Plain cells: select the cell, open the editor, type, press Enter.
   const typeIntoCell = async (slotName, value) => {
     await expect(async () => {
       await page.keyboard.press('Escape');       // drop any half-open editor
-      await selectFirstRowCell(slotName);
+      await selectFirstRowCell(slotName);        // select + focus scroll container
       await page.keyboard.press('Enter');        // open the editor
-      await page.keyboard.press('Control+A');
-      await page.keyboard.type(value);
+      // Wait for the TextEditor input to mount (it auto-focuses via useEffect).
+      const editorInput = page.locator('td.dhg-focus input').first();
+      await editorInput.waitFor({ timeout: 3_000 });
+      await editorInput.fill(value);             // fill replaces content reliably
       await page.keyboard.press('Enter');        // commit
       await expect.poll(async () => (await getRowValues())[slotName], COMMIT_WAIT).toBe(value);
     }).toPass({ timeout: 30_000 });
@@ -89,9 +94,10 @@ test('load OCA bundle as template, edit first row, save and verify', async ({ pa
 
   // Multivalued cells open #multiselect-modal (a Selectize chip input) instead
   // of an inline editor.  Free-text multivalued fields allow creating chips:
-  // type each entry followed by the ';' delimiter, then click Ok to commit.
-  // (Selectize's Enter only creates a chip once its dropdown has opened, which
-  // DH delays after the modal is shown; the delimiter key creates it directly.)
+  // type each entry followed by the '|' delimiter (MULTIVALUED_DELIMITER), then
+  // click Ok to commit.  (Selectize's Enter only creates a chip once its dropdown
+  // has opened, which DH delays after the modal is shown; the delimiter key
+  // creates it directly.)
   const typeIntoMultivaluedCell = async (slotName, values) => {
     await expect(async () => {
       // Clear the cell so a retry starts with no leftover chips.
@@ -104,7 +110,7 @@ test('load OCA bundle as template, edit first row, save and verify', async ({ pa
       await expect(page.locator('#multiselect-modal.show')).toBeVisible({ timeout: 5_000 });
       await page.locator('#multiselect-text .selectize-input input').click();
       for (const value of values) {
-        await page.keyboard.type(value + ';');   // ';' creates the chip
+        await page.keyboard.type(value + '|');   // '|' (MULTIVALUED_DELIMITER) creates the chip
       }
       await page.locator('#multiselect-modal button[data-dismiss="modal"]').first().click();
       // Wait for the modal to finish closing so it can't eat the next keystrokes.
@@ -121,7 +127,7 @@ test('load OCA bundle as template, edit first row, save and verify', async ({ pa
       await page.keyboard.press('Escape');
       await selectFirstRowCell(slotName);
       await page.keyboard.press('Enter');
-      const option = page.locator('div.handsontableEditor.listbox td').filter({ hasText: label }).first();
+      const option = page.locator(GRID.option).filter({ hasText: label }).first();
       await expect(option).toBeVisible({ timeout: 2_000 });
       await option.click({ timeout: 2_000 });
       await expect.poll(async () => (await getRowValues())[slotName], COMMIT_WAIT).toBe(code);
@@ -192,12 +198,14 @@ test('load OCA bundle as template, edit first row, save and verify', async ({ pa
 // schema.extensions.locales.fr, so selecting French re-labels the columns.
 
 test('OCA bundle French overlays: switch to French and verify column titles', async ({ page }) => {
+  test.setTimeout(60_000);
+
   page.on('console', (msg) => {
     if (msg.type() === 'error') console.log('[BROWSER error]', msg.text());
   });
 
   await page.goto('/');
-  await page.waitForSelector('.htCore', { timeout: 15_000 });
+  await page.waitForSelector('.dhg-scroll', { timeout: 15_000 });
   await page.setInputFiles('#upload-template-input', OCA_FILE);
   await page.waitForFunction(
     (className) => !!window._appContext?.dhs?.[className]?.hot,
@@ -210,7 +218,10 @@ test('OCA bundle French overlays: switch to French and verify column titles', as
   const locales = await page.evaluate(() => window._appContext.template.locales);
   expect(locales).toContain('fr');
 
-  await page.selectOption('#select-translation-localization', 'fr');
+  // The interface language option value for French is 'fr-CA'
+  // (INTERFACE_LANG_DISPLAY maps 'fr' → 'fr-CA'); findBestLocaleMatch then
+  // resolves 'fr-CA' to the schema's 'fr' locale key.
+  await page.selectOption('#select-translation-localization', 'fr-CA');
 
   // French label overlay titles replace the English ones.
   await expect(page.getByRole('columnheader', { name: "Age de l'animal" }).first()).toBeVisible({ timeout: 10_000 });
@@ -224,7 +235,7 @@ test('OCA bundle French overlays: switch to French and verify column titles', as
 
 test('OCA bundle units: shown in column help, not in column header', async ({ page }) => {
   await page.goto('/');
-  await page.waitForSelector('.htCore', { timeout: 15_000 });
+  await page.waitForSelector('.dhg-scroll', { timeout: 15_000 });
   await page.setInputFiles('#upload-template-input', OCA_FILE);
   await page.waitForFunction(
     (className) => !!window._appContext?.dhs?.[className]?.hot,

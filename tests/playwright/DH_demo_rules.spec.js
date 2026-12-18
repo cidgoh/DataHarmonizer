@@ -230,7 +230,7 @@ test.describe('DemoClass rules and date constraints', () => {
     }, { schema: demoSchema });
 
     await sharedPage.goto('/?demo=demo_rules');
-    await sharedPage.waitForSelector('.htCore', { timeout: 15_000 });
+    await sharedPage.waitForSelector('.dhg-scroll', { timeout: 15_000 });
     await sharedPage.waitForFunction(
       () => window._appContext?.dhs?.DemoClass?.slot_names?.includes?.('sample_type'),
       { timeout: 15_000 }
