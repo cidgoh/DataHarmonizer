@@ -225,13 +225,12 @@ background-image: url("data:image/svg+xml,%3Csvg%20width%3D%2224%22%20height%3D%
   color: #777 !important;
 }
 .data-harmonizer-grid td.invalid-cell {
-  background-color: #ffcccb !important;
+  background-color: #ffadb5 !important;
 }
+/* A required field left empty is the lighter red; a value in the wrong form,
+   or not on the slot's menu, is the darker red above. */
 .data-harmonizer-grid td.empty-invalid-cell {
-  background-color: #ff91a4 !important;
-}
-.data-harmonizer-grid .htAutocompleteArrow {
-  color: gray;
+  background-color: #ffdede !important;
 }
 .data-harmonizer-grid th {
   text-align: left;
@@ -326,7 +325,7 @@ tr.translate_key td {
   font-weight:bold;
 }
 
-.handsontable td.tabFieldTd { /* .htDimmed */
+td.tabFieldTd { /* .htDimmed */
   /* height:20px !important;
   overflow-y:hidden !important; */
   white-space: nowrap; /* Prevent text from wrapping */
@@ -337,7 +336,7 @@ tr.translate_key td {
 
 /* Second-click expand: a read-only cell that the user has second-clicked to read
    its full content gets white-space:normal so text wraps and HOT auto-sizes the row. */
-.handsontable td.tabFieldTd.tabFieldTd-expanded {
+td.tabFieldTd.tabFieldTd-expanded {
   white-space: normal;
   text-overflow: unset;
 }

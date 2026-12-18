@@ -306,6 +306,18 @@
     "en": "Fill column...",
     "fr": "Remplir la colonne..."
   },
+  "multiselect-editor-header": {
+    "en": "Multi-select editor",
+    "fr": "Éditeur à choix multiples"
+  },
+  "multiselect-editor-grid-dropdown-item": {
+    "en": "Grid menu",
+    "fr": "Menu de la grille"
+  },
+  "multiselect-editor-selectize-dropdown-item": {
+    "en": "Pop-up list (selectize)",
+    "fr": "Liste contextuelle (selectize)"
+  },
   "reset-col-widths-dropdown-item": {
     "en": "Reset column widths",
     "fr": "Réinitialiser les largeurs de colonnes"
