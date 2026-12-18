@@ -28,4 +28,12 @@ tab, one class.
     npm install
     npm run dev      # demo at http://localhost:5173
     npm test         # Vitest + jsdom
-    npm run build    # static demo in ../dist
+    npm run build    # static demo in dist/ (serve it; Chrome won't load
+                     # its module script from file://)
+    npm run build:single  # one self-contained dist-single/index.html
+                          # that opens from disk, no web server
+
+`build:single` uses vite-plugin-singlefile (MIT) to inline all JavaScript
+and CSS, including React and the schema JSON, into index.html. The same
+approach works for the full DataHarmonizer as long as schemas are bundled
+or loaded as a plain script, since fetch() of a local file is blocked too.

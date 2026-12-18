@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:single": "vite build --mode single",
     "test": "vitest run",
     "export-class": "python3 -I scripts/export_class.py"
   },
@@ -20,6 +21,7 @@
     "@vitejs/plugin-react": "^5.0.0",
     "jsdom": "^26.0.0",
     "vite": "^7.0.0",
+    "vite-plugin-singlefile": "^2.3.4",
     "vitest": "^3.2.0"
   }
 }
