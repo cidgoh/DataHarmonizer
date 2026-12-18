@@ -245,7 +245,13 @@ export default function DHGrid({ hot }) {
     if (!editingRef.current) return;
     const { row, col } = editingRef.current;
     setEditing(null);
-    hot._setCells([[row, col, value]], 'edit');
+    // Enter on an untouched cell is no edit. Values loaded from a file can be
+    // numbers or booleans while the editor gives text, so compare as text:
+    // a stored 0 and a typed "0" are the same value.
+    const old = model.get(row, col);
+    const plain = (v) => v === null || v === undefined || typeof v !== 'object';
+    const unchanged = plain(old) && plain(value) && String(old ?? '') === String(value ?? '');
+    if (!unchanged) hot._setCells([[row, col, value]], 'edit');
     if (move) moveFocus(...{ down: [1, 0], up: [-1, 0], right: [0, 1], left: [0, -1] }[move]);
     scrollRef.current?.focus({ preventScroll: true });
   };
