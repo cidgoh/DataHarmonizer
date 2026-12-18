@@ -368,5 +368,48 @@
         "display": false
       }
     }
+  },
+  "Survey": {
+    "folder": "survey",
+    "id": "https://example.com/Survey",
+    "version": "0.1.0",
+    "templates": {
+      "Survey": {
+        "name": "Survey",
+        "display": true
+      },
+      "Section": {
+        "name": "Section",
+        "display": false
+      },
+      "Question": {
+        "name": "Question",
+        "display": false
+      },
+      "Choice": {
+        "name": "Choice",
+        "display": false
+      },
+      "Message": {
+        "name": "Message",
+        "display": false
+      },
+      "Rule": {
+        "name": "Rule",
+        "display": false
+      },
+      "RuleCondition": {
+        "name": "RuleCondition",
+        "display": false
+      },
+      "RuleAction": {
+        "name": "RuleAction",
+        "display": false
+      },
+      "Container": {
+        "name": "Container",
+        "display": false
+      }
+    }
   }
 }

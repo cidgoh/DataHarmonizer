@@ -1,0 +1,1024 @@
+id: https://example.com/Survey
+name: Survey
+title: Survey
+description: 'A DataHarmonizer template for writing and managing surveys and questionnaires. A survey is split over 1-many tabs: sections hold questions, questions hold choices, and choices can hold follow-up questions. Messages hold help text, longer documents and stand-alone pages. Three rule tabs (Rule, Rule condition, Rule action) say what happens when respondents answer: show, hide, enable or disable items, select or clear choices, and give advice, alerts or documents. DataHarmonizer is used to author the survey; a separate survey engine reads the saved JSON and presents the survey to respondents.'
+version: 0.1.0
+in_language: en
+imports:
+  - linkml:types
+prefixes:
+  linkml: https://w3id.org/linkml/
+  survey: https://example.com/Survey/
+default_prefix: survey
+classes:
+  Survey:
+    name: Survey
+    title: Survey
+    description: One row per survey (questionnaire). A file can hold more than one survey; every other tab names the survey its rows belong to.
+    unique_keys:
+      survey_key:
+        description: A survey is identified by its survey ID.
+        unique_key_slots:
+          - survey_id
+    slots:
+      - survey_id
+      - title
+      - version
+      - description
+      - in_language
+      - status_choice_ids
+      - start_message_id
+      - author_notes
+    slot_usage:
+      survey_id:
+        name: survey_id
+        rank: 1
+        identifier: true
+        pattern: ^[A-Za-z_][A-Za-z0-9_.\-]*$
+        description: A short coding name for the survey, used to link the rows of every other tab to it.
+        comments:
+          - IDs of sections, questions, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are.
+        examples:
+          - value: bail_options
+      title:
+        name: title
+        rank: 2
+        required: true
+        description: The survey title shown to respondents.
+      version:
+        name: version
+        rank: 3
+      description:
+        name: description
+        rank: 4
+        description: What the survey is for. Markdown is allowed.
+      in_language:
+        name: in_language
+        rank: 5
+      status_choice_ids:
+        name: status_choice_ids
+        rank: 6
+      start_message_id:
+        name: start_message_id
+        rank: 7
+      author_notes:
+        name: author_notes
+        rank: 8
+  Section:
+    name: Section
+    title: Section
+    description: A section of a survey, shown as a page or menu entry by the survey engine. A questionnaire section asks questions; a report section is a document assembled from the statements that rules show; a form section is a printable form whose boxes respondents or rules tick.
+    unique_keys:
+      section_key:
+        description: A section is identified by its survey and section ID.
+        unique_key_slots:
+          - survey_id
+          - section_id
+    slots:
+      - survey_id
+      - section_id
+      - order
+      - parent_section_id
+      - title
+      - section_type
+      - text
+      - initially
+      - author_notes
+    slot_usage:
+      survey_id:
+        name: survey_id
+        rank: 1
+        annotations:
+          foreign_key: Survey.survey_id
+        description: The survey this row belongs to.
+      section_id:
+        name: section_id
+        rank: 2
+        identifier: true
+        pattern: ^[A-Za-z_][A-Za-z0-9_.\-]*$
+        description: A coding name for the section, unique within the survey.
+        comments:
+          - IDs of sections, questions, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are.
+        examples:
+          - value: section_1
+      order:
+        name: order
+        rank: 3
+      parent_section_id:
+        name: parent_section_id
+        rank: 4
+      title:
+        name: title
+        rank: 5
+        recommended: true
+        description: The section heading and menu label. A section inside another section can go without one.
+      section_type:
+        name: section_type
+        rank: 6
+      text:
+        name: text
+        rank: 7
+        description: Introductory text shown under the heading. Markdown is allowed.
+      initially:
+        name: initially
+        rank: 8
+      author_notes:
+        name: author_notes
+        rank: 9
+  Question:
+    name: Question
+    title: Question
+    description: A question, or a statement (text with no input), inside a section. A question listed under a choice (parent choice ID) is a follow-up that appears only while that choice is selected.
+    unique_keys:
+      question_key:
+        description: A question is identified by its survey and question ID.
+        unique_key_slots:
+          - survey_id
+          - question_id
+    slots:
+      - survey_id
+      - question_id
+      - section_id
+      - parent_choice_id
+      - order
+      - text
+      - input_type
+      - initially
+      - required
+      - minimum_value
+      - maximum_value
+      - placeholder
+      - help_message_ids
+      - term_id
+      - author_notes
+    slot_usage:
+      survey_id:
+        name: survey_id
+        rank: 1
+        annotations:
+          foreign_key: Survey.survey_id
+        description: The survey this row belongs to.
+      question_id:
+        name: question_id
+        rank: 2
+        identifier: true
+        pattern: ^[A-Za-z_][A-Za-z0-9_.\-]*$
+        description: A coding name for the question, unique within the survey.
+        comments:
+          - IDs of sections, questions, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are.
+        examples:
+          - value: s1_youth_question
+      section_id:
+        name: section_id
+        rank: 3
+        annotations:
+          foreign_key: Section.section_id
+        description: The section this question is in.
+      parent_choice_id:
+        name: parent_choice_id
+        rank: 4
+      order:
+        name: order
+        rank: 5
+      text:
+        name: text
+        rank: 6
+        required: true
+        description: The question as respondents read it, or the text of a statement. Markdown is allowed.
+      input_type:
+        name: input_type
+        rank: 7
+      initially:
+        name: initially
+        rank: 8
+      required:
+        name: required
+        rank: 9
+      minimum_value:
+        name: minimum_value
+        rank: 10
+      maximum_value:
+        name: maximum_value
+        rank: 11
+      placeholder:
+        name: placeholder
+        rank: 12
+      help_message_ids:
+        name: help_message_ids
+        rank: 13
+      term_id:
+        name: term_id
+        rank: 14
+        description: An ontology term (CURIE or URI) that this item stands for, so responses can be mapped to standard vocabulary.
+      author_notes:
+        name: author_notes
+        rank: 15
+  Choice:
+    name: Choice
+    title: Choice
+    description: An answer a respondent can pick for a question, or a button that runs rules when pressed.
+    unique_keys:
+      choice_key:
+        description: A choice is identified by its survey and choice ID.
+        unique_key_slots:
+          - survey_id
+          - choice_id
+    slots:
+      - survey_id
+      - choice_id
+      - question_id
+      - order
+      - text
+      - value
+      - choice_type
+      - initially
+      - initially_selected
+      - help_message_ids
+      - term_id
+      - author_notes
+    slot_usage:
+      survey_id:
+        name: survey_id
+        rank: 1
+        annotations:
+          foreign_key: Survey.survey_id
+        description: The survey this row belongs to.
+      choice_id:
+        name: choice_id
+        rank: 2
+      question_id:
+        name: question_id
+        rank: 3
+        annotations:
+          foreign_key: Question.question_id
+        description: The question this choice belongs to.
+      order:
+        name: order
+        rank: 4
+      text:
+        name: text
+        rank: 5
+        required: true
+        description: The choice as respondents read it. Markdown is allowed.
+      value:
+        name: value
+        rank: 6
+        description: The value stored in responses when this choice is selected; the choice ID is used when empty. For a button, its label.
+      choice_type:
+        name: choice_type
+        rank: 7
+      initially:
+        name: initially
+        rank: 8
+      initially_selected:
+        name: initially_selected
+        rank: 9
+      help_message_ids:
+        name: help_message_ids
+        rank: 10
+      term_id:
+        name: term_id
+        rank: 11
+        description: An ontology term (CURIE or URI) that this choice stands for.
+      author_notes:
+        name: author_notes
+        rank: 12
+  Message:
+    name: Message
+    title: Message
+    description: Help text, a longer document, or a stand-alone page. Rules show messages as advice, alerts or information, and questions and choices can link to them with help icons.
+    unique_keys:
+      message_key:
+        description: A message is identified by its survey and message ID.
+        unique_key_slots:
+          - survey_id
+          - message_id
+    slots:
+      - survey_id
+      - message_id
+      - message_type
+      - order
+      - title
+      - text
+      - author_notes
+    slot_usage:
+      survey_id:
+        name: survey_id
+        rank: 1
+        annotations:
+          foreign_key: Survey.survey_id
+        description: The survey this row belongs to.
+      message_id:
+        name: message_id
+        rank: 2
+      message_type:
+        name: message_type
+        rank: 3
+      order:
+        name: order
+        rank: 4
+      title:
+        name: title
+        rank: 5
+        description: The message heading; a page's menu label.
+      text:
+        name: text
+        rank: 6
+        required: true
+        description: The message. Markdown is allowed.
+      author_notes:
+        name: author_notes
+        rank: 7
+  Rule:
+    name: Rule
+    title: Rule
+    description: A rule tests its conditions (listed on the Rule condition tab) and, when they hold, carries out its "then" actions (Rule action tab); when they do not hold it carries out any "else" actions. Rules run in order; when two rules act on the same item, the later one wins.
+    unique_keys:
+      rule_key:
+        description: A rule is identified by its survey and rule ID.
+        unique_key_slots:
+          - survey_id
+          - rule_id
+    slots:
+      - survey_id
+      - rule_id
+      - order
+      - description
+      - match
+      - trigger_ids
+      - author_notes
+    slot_usage:
+      survey_id:
+        name: survey_id
+        rank: 1
+        annotations:
+          foreign_key: Survey.survey_id
+        description: The survey this row belongs to.
+      rule_id:
+        name: rule_id
+        rank: 2
+        identifier: true
+        pattern: ^[A-Za-z_][A-Za-z0-9_.\-]*$
+        description: A coding name for the rule, unique within the survey. Other rules can test this rule by its ID.
+        comments:
+          - IDs of sections, questions, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are.
+        examples:
+          - value: r_youth
+      order:
+        name: order
+        rank: 3
+      description:
+        name: description
+        rank: 4
+        description: What the rule is for, in words.
+      match:
+        name: match
+        rank: 5
+      trigger_ids:
+        name: trigger_ids
+        rank: 6
+      author_notes:
+        name: author_notes
+        rank: 7
+  RuleCondition:
+    name: RuleCondition
+    title: Rule condition
+    description: One test that a rule makes on a choice, a question's answer, or another rule. The rule's match setting says whether all, any or none of its conditions must hold.
+    unique_keys:
+      rulecondition_key:
+        description: A rule condition is identified by its survey, rule and order.
+        unique_key_slots:
+          - survey_id
+          - rule_id
+          - order
+    slots:
+      - survey_id
+      - rule_id
+      - order
+      - subject_id
+      - operator
+      - value
+    slot_usage:
+      survey_id:
+        name: survey_id
+        rank: 1
+        annotations:
+          foreign_key: Survey.survey_id
+        description: The survey this row belongs to.
+      rule_id:
+        name: rule_id
+        rank: 2
+        annotations:
+          foreign_key: Rule.rule_id
+        description: The rule this condition belongs to.
+      order:
+        name: order
+        rank: 3
+        required: true
+      subject_id:
+        name: subject_id
+        rank: 4
+      operator:
+        name: operator
+        rank: 5
+      value:
+        name: value
+        rank: 6
+        description: The value a comparison or count test uses.
+  RuleAction:
+    name: RuleAction
+    title: Rule action
+    description: One thing a rule does to one or more survey items when its conditions hold (then) or do not hold (else).
+    unique_keys:
+      ruleaction_key:
+        description: A rule action is identified by its survey, rule and order.
+        unique_key_slots:
+          - survey_id
+          - rule_id
+          - order
+    slots:
+      - survey_id
+      - rule_id
+      - order
+      - branch
+      - action
+      - target_ids
+    slot_usage:
+      survey_id:
+        name: survey_id
+        rank: 1
+        annotations:
+          foreign_key: Survey.survey_id
+        description: The survey this row belongs to.
+      rule_id:
+        name: rule_id
+        rank: 2
+        annotations:
+          foreign_key: Rule.rule_id
+        description: The rule this action belongs to.
+      order:
+        name: order
+        rank: 3
+        required: true
+      branch:
+        name: branch
+        rank: 4
+      action:
+        name: action
+        rank: 5
+      target_ids:
+        name: target_ids
+        rank: 6
+  Container:
+    name: Container
+    title: Survey container
+    description: Holds the tables of one or more surveys.
+    tree_root: true
+    attributes:
+      Surveys:
+        name: Surveys
+        title: Surveys
+        multivalued: true
+        range: Survey
+        inlined_as_list: true
+      Sections:
+        name: Sections
+        title: Sections
+        multivalued: true
+        range: Section
+        inlined_as_list: true
+      Questions:
+        name: Questions
+        title: Questions
+        multivalued: true
+        range: Question
+        inlined_as_list: true
+      Choices:
+        name: Choices
+        title: Choices
+        multivalued: true
+        range: Choice
+        inlined_as_list: true
+      Messages:
+        name: Messages
+        title: Messages
+        multivalued: true
+        range: Message
+        inlined_as_list: true
+      Rules:
+        name: Rules
+        title: Rules
+        multivalued: true
+        range: Rule
+        inlined_as_list: true
+      RuleConditions:
+        name: RuleConditions
+        title: Rule conditions
+        multivalued: true
+        range: RuleCondition
+        inlined_as_list: true
+      RuleActions:
+        name: RuleActions
+        title: Rule actions
+        multivalued: true
+        range: RuleAction
+        inlined_as_list: true
+slots:
+  survey_id:
+    name: survey_id
+    title: Survey ID
+    range: WhitespaceMinimizedString
+    required: true
+    slot_group: key
+  title:
+    name: title
+    title: Title
+    range: WhitespaceMinimizedString
+    slot_group: content
+  version:
+    name: version
+    title: Version
+    range: WhitespaceMinimizedString
+    description: The survey version.
+    examples:
+      - value: 1.3.0
+    slot_group: content
+  description:
+    name: description
+    title: Description
+    range: string
+    slot_group: content
+  in_language:
+    name: in_language
+    title: Language
+    range: WhitespaceMinimizedString
+    description: The language of the survey text, as a language code.
+    examples:
+      - value: en
+    slot_group: content
+  status_choice_ids:
+    name: status_choice_ids
+    title: Status choices
+    range: WhitespaceMinimizedString
+    description: Choices the engine shows in a status bar, lit up while they are selected. Useful for outcomes that rules set, such as a recommended decision.
+    multivalued: true
+    pattern: ^[A-Za-z_][A-Za-z0-9_.\-]*$
+    slot_group: behaviour
+  start_message_id:
+    name: start_message_id
+    title: Start page
+    range: WhitespaceMinimizedString
+    description: A page message the engine shows first, before any section.
+    pattern: ^[A-Za-z_][A-Za-z0-9_.\-]*$
+    slot_group: behaviour
+  author_notes:
+    name: author_notes
+    title: Author notes
+    range: string
+    description: Notes for survey authors and developers. Not shown to respondents.
+    slot_group: mapping
+  section_id:
+    name: section_id
+    title: Section ID
+    range: WhitespaceMinimizedString
+    required: true
+    slot_group: key
+  order:
+    name: order
+    title: Order
+    range: integer
+    description: Position among sibling rows; rows are shown in ascending order, and rows with no order keep the order of the tab.
+    minimum_value: 0
+    slot_group: key
+  parent_section_id:
+    name: parent_section_id
+    title: Parent section
+    range: WhitespaceMinimizedString
+    description: A section that this section is shown inside, after the parent's own questions. Leave empty for a top-level section, which appears in the survey menu.
+    pattern: ^[A-Za-z_][A-Za-z0-9_.\-]*$
+    slot_group: key
+  section_type:
+    name: section_type
+    title: Section type
+    range: SectionTypeMenu
+    required: true
+    description: Questionnaire sections ask questions. Report sections are documents built from the statements rules show. Form sections are printable forms.
+    slot_group: behaviour
+  text:
+    name: text
+    title: Text
+    range: string
+    slot_group: content
+  initially:
+    name: initially
+    title: Initially
+    range: VisibilityMenu
+    description: 'How the item appears before any rule acts on it: visible (the default), hidden, or disabled (shown greyed out and cannot be answered).'
+    slot_group: behaviour
+  question_id:
+    name: question_id
+    title: Question ID
+    range: WhitespaceMinimizedString
+    required: true
+    slot_group: key
+  parent_choice_id:
+    name: parent_choice_id
+    title: Follows choice
+    range: WhitespaceMinimizedString
+    description: A choice that this question follows up. The question appears only while that choice is selected. Leave empty for a question at the top level of its section.
+    pattern: ^[A-Za-z_][A-Za-z0-9_.\-]*$
+    slot_group: key
+  input_type:
+    name: input_type
+    title: Input type
+    range: InputTypeMenu
+    required: true
+    description: 'How the question is answered: pick one, pick any, a text, number or date entry, or a statement (text only, no answer).'
+    slot_group: behaviour
+  required:
+    name: required
+    title: Required
+    range: boolean
+    description: The respondent must answer this question while it is shown.
+    slot_group: behaviour
+  minimum_value:
+    name: minimum_value
+    title: Minimum
+    range: decimal
+    description: Smallest number accepted by a number question.
+    slot_group: behaviour
+  maximum_value:
+    name: maximum_value
+    title: Maximum
+    range: decimal
+    description: Largest number accepted by a number question.
+    slot_group: behaviour
+  placeholder:
+    name: placeholder
+    title: Placeholder
+    range: WhitespaceMinimizedString
+    description: Hint text shown inside an empty text, number or date entry.
+    slot_group: content
+  help_message_ids:
+    name: help_message_ids
+    title: Help messages
+    range: WhitespaceMinimizedString
+    description: Messages that respondents can open from help icons beside this item. Document messages open as a page; help messages open in the help panel.
+    multivalued: true
+    pattern: ^[A-Za-z_][A-Za-z0-9_.\-]*$
+    slot_group: content
+  term_id:
+    name: term_id
+    title: Term
+    range: uriorcurie
+    examples:
+      - value: OBI:0000011
+    slot_group: mapping
+  choice_id:
+    name: choice_id
+    title: Choice ID
+    range: WhitespaceMinimizedString
+    required: true
+    description: A coding name for the choice, unique within the survey. Rules refer to choices by this ID.
+    identifier: true
+    pattern: ^[A-Za-z_][A-Za-z0-9_.\-]*$
+    comments:
+      - IDs of sections, questions, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are.
+    examples:
+      - value: s1_youth
+    slot_group: key
+  value:
+    name: value
+    title: Value
+    range: WhitespaceMinimizedString
+    slot_group: content
+  choice_type:
+    name: choice_type
+    title: Choice type
+    range: ChoiceTypeMenu
+    description: Leave empty to follow the question (pick one or pick any). Exclusive clears the question's other choices when picked, like "None of the above". Inclusive can be picked alongside others in a pick-one question. A button runs its rules when pressed. With text adds a text box, like "Other, please specify".
+    slot_group: behaviour
+  initially_selected:
+    name: initially_selected
+    title: Initially selected
+    range: boolean
+    description: The choice starts out selected.
+    slot_group: behaviour
+  message_id:
+    name: message_id
+    title: Message ID
+    range: WhitespaceMinimizedString
+    required: true
+    description: A coding name for the message, unique within the survey.
+    identifier: true
+    pattern: ^[A-Za-z_][A-Za-z0-9_.\-]*$
+    comments:
+      - IDs of sections, questions, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are.
+    examples:
+      - value: help_1
+    slot_group: key
+  message_type:
+    name: message_type
+    title: Message type
+    range: MessageTypeMenu
+    required: true
+    description: Help messages are short and appear in the help panel. Documents are longer and open in place of the survey, with a way back. Pages are stand-alone pages listed in the survey menu, such as an introduction.
+    slot_group: behaviour
+  rule_id:
+    name: rule_id
+    title: Rule ID
+    range: WhitespaceMinimizedString
+    required: true
+    slot_group: key
+  match:
+    name: match
+    title: Match
+    range: RuleMatchMenu
+    description: Whether all (the default), any, or none of the rule's conditions must hold.
+    slot_group: behaviour
+  trigger_ids:
+    name: trigger_ids
+    title: Triggers
+    range: WhitespaceMinimizedString
+    description: Items whose change makes the rule's advice, alert, info and document actions appear, for example a "Done" button. Leave empty to have them appear when the rule starts to hold. Show, hide, enable, disable, set and clear actions always follow the current answers.
+    multivalued: true
+    pattern: ^[A-Za-z_][A-Za-z0-9_.\-]*$
+    slot_group: behaviour
+  subject_id:
+    name: subject_id
+    title: Item
+    range: WhitespaceMinimizedString
+    required: true
+    description: The choice, question or rule being tested.
+    pattern: ^[A-Za-z_][A-Za-z0-9_.\-]*$
+    slot_group: content
+  operator:
+    name: operator
+    title: Test
+    range: ConditionOperatorMenu
+    description: The test made on the item. Is true (the default) means a choice is selected, a question is answered, or a rule holds. Comparisons apply to a question's answer; count tests apply to the number of choices selected in a question.
+    slot_group: content
+  branch:
+    name: branch
+    title: When
+    range: RuleBranchMenu
+    description: 'Then (the default): act while the rule holds. Else: act while it does not.'
+    slot_group: behaviour
+  action:
+    name: action
+    title: Action
+    range: ActionMenu
+    required: true
+    description: What to do to the target items.
+    slot_group: behaviour
+  target_ids:
+    name: target_ids
+    title: Targets
+    range: WhitespaceMinimizedString
+    required: true
+    description: The sections, questions, choices or messages the action applies to. Showing an item also shows the question and sections that hold it, except that a follow-up question still needs its choice selected. Show, hide, enable and disable take sections, questions and choices; set and clear take choices; advice, alert, info and document take messages.
+    multivalued: true
+    pattern: ^[A-Za-z_][A-Za-z0-9_.\-]*$
+    slot_group: content
+enums:
+  SectionTypeMenu:
+    name: SectionTypeMenu
+    title: Section type menu
+    permissible_values:
+      questionnaire:
+        text: questionnaire
+        title: questionnaire
+        description: Questions for respondents to answer.
+      report:
+        text: report
+        title: report
+        description: A document made of the statements that rules show.
+      form:
+        text: form
+        title: form
+        description: A printable form.
+  InputTypeMenu:
+    name: InputTypeMenu
+    title: Input type menu
+    permissible_values:
+      single:
+        text: single
+        title: single
+        description: Pick one choice.
+      multiple:
+        text: multiple
+        title: multiple
+        description: Pick any number of choices.
+      text:
+        text: text
+        title: text
+        description: A one-line text entry.
+      textarea:
+        text: textarea
+        title: textarea
+        description: A multi-line text entry.
+      number:
+        text: number
+        title: number
+        description: A number entry.
+      date:
+        text: date
+        title: date
+        description: A date entry.
+      statement:
+        text: statement
+        title: statement
+        description: Text only, with no answer.
+  ChoiceTypeMenu:
+    name: ChoiceTypeMenu
+    title: Choice type menu
+    permissible_values:
+      exclusive:
+        text: exclusive
+        title: exclusive
+        description: Picking it clears the question's other choices.
+      inclusive:
+        text: inclusive
+        title: inclusive
+        description: Can be picked together with other choices of a pick-one question.
+      button:
+        text: button
+        title: button
+        description: A button that runs rules when pressed.
+      with_text:
+        text: with_text
+        title: with_text
+        description: A choice with its own text entry.
+  VisibilityMenu:
+    name: VisibilityMenu
+    title: Visibility menu
+    permissible_values:
+      visible:
+        text: visible
+        title: visible
+        description: Shown and can be answered.
+      hidden:
+        text: hidden
+        title: hidden
+        description: Not shown.
+      disabled:
+        text: disabled
+        title: disabled
+        description: Shown greyed out and cannot be answered.
+  MessageTypeMenu:
+    name: MessageTypeMenu
+    title: Message type menu
+    permissible_values:
+      help:
+        text: help
+        title: help
+        description: Short text for the help panel.
+      document:
+        text: document
+        title: document
+        description: A longer document opened in place of the survey.
+      page:
+        text: page
+        title: page
+        description: A stand-alone page listed in the survey menu.
+  RuleMatchMenu:
+    name: RuleMatchMenu
+    title: Rule match menu
+    permissible_values:
+      all:
+        text: all
+        title: all
+        description: Every condition must hold.
+      any:
+        text: any
+        title: any
+        description: At least one condition must hold.
+      none:
+        text: none
+        title: none
+        description: No condition may hold.
+  RuleBranchMenu:
+    name: RuleBranchMenu
+    title: Rule branch menu
+    permissible_values:
+      then:
+        text: then
+        title: then
+        description: Act while the rule holds.
+      else:
+        text: else
+        title: else
+        description: Act while the rule does not hold.
+  ConditionOperatorMenu:
+    name: ConditionOperatorMenu
+    title: Condition test menu
+    permissible_values:
+      is_true:
+        text: is_true
+        title: is_true
+        description: The choice is selected, the question is answered, or the rule holds.
+      is_false:
+        text: is_false
+        title: is_false
+        description: The choice is not selected, the question is not answered, or the rule does not hold.
+      equals:
+        text: equals
+        title: equals
+        description: The answer equals the value.
+      not_equals:
+        text: not_equals
+        title: not_equals
+        description: The answer does not equal the value.
+      less_than:
+        text: less_than
+        title: less_than
+        description: The answer is less than the value.
+      at_most:
+        text: at_most
+        title: at_most
+        description: The answer is at most the value.
+      greater_than:
+        text: greater_than
+        title: greater_than
+        description: The answer is greater than the value.
+      at_least:
+        text: at_least
+        title: at_least
+        description: The answer is at least the value.
+      contains:
+        text: contains
+        title: contains
+        description: The answer contains the value as text.
+      matches:
+        text: matches
+        title: matches
+        description: The answer matches the value as a regular expression.
+      count_at_least:
+        text: count_at_least
+        title: count_at_least
+        description: At least this many of the question's choices are selected.
+      count_at_most:
+        text: count_at_most
+        title: count_at_most
+        description: At most this many of the question's choices are selected.
+  ActionMenu:
+    name: ActionMenu
+    title: Action menu
+    permissible_values:
+      show:
+        text: show
+        title: show
+        description: Show the targets, and the question and sections that hold them.
+      hide:
+        text: hide
+        title: hide
+        description: Hide the targets.
+      enable:
+        text: enable
+        title: enable
+        description: Let the targets be answered.
+      disable:
+        text: disable
+        title: disable
+        description: Grey out the targets so they cannot be answered.
+      set:
+        text: set
+        title: set
+        description: Select the target choices.
+      clear:
+        text: clear
+        title: clear
+        description: Clear the target choices.
+      advice:
+        text: advice
+        title: advice
+        description: Show the target messages as advice.
+      alert:
+        text: alert
+        title: alert
+        description: Show the target messages as an alert.
+      info:
+        text: info
+        title: info
+        description: Show the target messages as information.
+      document:
+        text: document
+        title: document
+        description: Open the target document.
+types:
+  WhitespaceMinimizedString:
+    name: WhitespaceMinimizedString
+    typeof: string
+    description: 'A string that has all whitespace trimmed off of beginning and end, and all internal whitespace segments reduced to single spaces. Whitespace includes #x9 (tab), #xA (linefeed), and #xD (carriage return).'
+    base: str
+    uri: xsd:token
+  Provenance:
+    name: Provenance
+    typeof: string
+    description: A field containing a DataHarmonizer versioning marker. It is issued by DataHarmonizer when validation is applied to a given row of data.
+    base: str
+    uri: xsd:token
+settings:
+  Title_Case: (((?<=\b)[^a-z\W]\w*?|[\W])+)
+  UPPER_CASE: '[A-Z\W\d_]*'
+  lower_case: '[a-z\W\d_]*'

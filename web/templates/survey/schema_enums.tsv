@@ -1,0 +1,57 @@
+name	title	text	menu_1	meaning	description
+SectionTypeMenu	Section type menu				
+		questionnaire	questionnaire		Questions for respondents to answer.
+		report	report		A document made of the statements that rules show.
+		form	form		A printable form.
+InputTypeMenu	Input type menu				
+		single	single		Pick one choice.
+		multiple	multiple		Pick any number of choices.
+		text	text		A one-line text entry.
+		textarea	textarea		A multi-line text entry.
+		number	number		A number entry.
+		date	date		A date entry.
+		statement	statement		Text only, with no answer.
+ChoiceTypeMenu	Choice type menu				
+		exclusive	exclusive		Picking it clears the question's other choices.
+		inclusive	inclusive		Can be picked together with other choices of a pick-one question.
+		button	button		A button that runs rules when pressed.
+		with_text	with_text		A choice with its own text entry.
+VisibilityMenu	Visibility menu				
+		visible	visible		Shown and can be answered.
+		hidden	hidden		Not shown.
+		disabled	disabled		Shown greyed out and cannot be answered.
+MessageTypeMenu	Message type menu				
+		help	help		Short text for the help panel.
+		document	document		A longer document opened in place of the survey.
+		page	page		A stand-alone page listed in the survey menu.
+RuleMatchMenu	Rule match menu				
+		all	all		Every condition must hold.
+		any	any		At least one condition must hold.
+		none	none		No condition may hold.
+RuleBranchMenu	Rule branch menu				
+		then	then		Act while the rule holds.
+		else	else		Act while the rule does not hold.
+ConditionOperatorMenu	Condition test menu				
+		is_true	is_true		The choice is selected, the question is answered, or the rule holds.
+		is_false	is_false		The choice is not selected, the question is not answered, or the rule does not hold.
+		equals	equals		The answer equals the value.
+		not_equals	not_equals		The answer does not equal the value.
+		less_than	less_than		The answer is less than the value.
+		at_most	at_most		The answer is at most the value.
+		greater_than	greater_than		The answer is greater than the value.
+		at_least	at_least		The answer is at least the value.
+		contains	contains		The answer contains the value as text.
+		matches	matches		The answer matches the value as a regular expression.
+		count_at_least	count_at_least		At least this many of the question's choices are selected.
+		count_at_most	count_at_most		At most this many of the question's choices are selected.
+ActionMenu	Action menu				
+		show	show		Show the targets, and the question and sections that hold them.
+		hide	hide		Hide the targets.
+		enable	enable		Let the targets be answered.
+		disable	disable		Grey out the targets so they cannot be answered.
+		set	set		Select the target choices.
+		clear	clear		Clear the target choices.
+		advice	advice		Show the target messages as advice.
+		alert	alert		Show the target messages as an alert.
+		info	info		Show the target messages as information.
+		document	document		Open the target document.

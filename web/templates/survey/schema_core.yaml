@@ -1,0 +1,175 @@
+id: https://example.com/Survey
+name: Survey
+title: Survey
+description: >-
+  A DataHarmonizer template for writing and managing surveys and questionnaires.
+  A survey is split over 1-many tabs: sections hold questions, questions hold
+  choices, and choices can hold follow-up questions. Messages hold help text,
+  longer documents and stand-alone pages. Three rule tabs (Rule, Rule condition,
+  Rule action) say what happens when respondents answer: show, hide, enable or
+  disable items, select or clear choices, and give advice, alerts or documents.
+  DataHarmonizer is used to author the survey; a separate survey engine reads
+  the saved JSON and presents the survey to respondents.
+version: 0.1.0
+in_language: en
+imports:
+- 'linkml:types'
+prefixes:
+  linkml: 'https://w3id.org/linkml/'
+  survey: 'https://example.com/Survey/'
+default_prefix: survey
+classes:
+  Survey:
+    name: Survey
+    title: Survey
+    description: One row per survey (questionnaire). A file can hold more than one survey; every other tab names the survey its rows belong to.
+    unique_keys:
+      survey_key:
+        description: A survey is identified by its survey ID.
+        unique_key_slots:
+        - survey_id
+  Section:
+    name: Section
+    title: Section
+    description: A section of a survey, shown as a page or menu entry by the survey engine. A questionnaire section asks questions; a report section is a document assembled from the statements that rules show; a form section is a printable form whose boxes respondents or rules tick.
+    unique_keys:
+      section_key:
+        description: A section is identified by its survey and section ID.
+        unique_key_slots:
+        - survey_id
+        - section_id
+  Question:
+    name: Question
+    title: Question
+    description: A question, or a statement (text with no input), inside a section. A question listed under a choice (parent choice ID) is a follow-up that appears only while that choice is selected.
+    unique_keys:
+      question_key:
+        description: A question is identified by its survey and question ID.
+        unique_key_slots:
+        - survey_id
+        - question_id
+  Choice:
+    name: Choice
+    title: Choice
+    description: An answer a respondent can pick for a question, or a button that runs rules when pressed.
+    unique_keys:
+      choice_key:
+        description: A choice is identified by its survey and choice ID.
+        unique_key_slots:
+        - survey_id
+        - choice_id
+  Message:
+    name: Message
+    title: Message
+    description: Help text, a longer document, or a stand-alone page. Rules show messages as advice, alerts or information, and questions and choices can link to them with help icons.
+    unique_keys:
+      message_key:
+        description: A message is identified by its survey and message ID.
+        unique_key_slots:
+        - survey_id
+        - message_id
+  Rule:
+    name: Rule
+    title: Rule
+    description: A rule tests its conditions (listed on the Rule condition tab) and, when they hold, carries out its "then" actions (Rule action tab); when they do not hold it carries out any "else" actions. Rules run in order; when two rules act on the same item, the later one wins.
+    unique_keys:
+      rule_key:
+        description: A rule is identified by its survey and rule ID.
+        unique_key_slots:
+        - survey_id
+        - rule_id
+  RuleCondition:
+    name: RuleCondition
+    title: Rule condition
+    description: One test that a rule makes on a choice, a question's answer, or another rule. The rule's match setting says whether all, any or none of its conditions must hold.
+    unique_keys:
+      rulecondition_key:
+        description: A rule condition is identified by its survey, rule and order.
+        unique_key_slots:
+        - survey_id
+        - rule_id
+        - order
+  RuleAction:
+    name: RuleAction
+    title: Rule action
+    description: One thing a rule does to one or more survey items when its conditions hold (then) or do not hold (else).
+    unique_keys:
+      ruleaction_key:
+        description: A rule action is identified by its survey, rule and order.
+        unique_key_slots:
+        - survey_id
+        - rule_id
+        - order
+  Container:
+    name: Container
+    title: Survey container
+    description: Holds the tables of one or more surveys.
+    tree_root: true
+    attributes:
+      Surveys:
+        name: Surveys
+        title: Surveys
+        multivalued: true
+        range: Survey
+        inlined_as_list: true
+      Sections:
+        name: Sections
+        title: Sections
+        multivalued: true
+        range: Section
+        inlined_as_list: true
+      Questions:
+        name: Questions
+        title: Questions
+        multivalued: true
+        range: Question
+        inlined_as_list: true
+      Choices:
+        name: Choices
+        title: Choices
+        multivalued: true
+        range: Choice
+        inlined_as_list: true
+      Messages:
+        name: Messages
+        title: Messages
+        multivalued: true
+        range: Message
+        inlined_as_list: true
+      Rules:
+        name: Rules
+        title: Rules
+        multivalued: true
+        range: Rule
+        inlined_as_list: true
+      RuleConditions:
+        name: RuleConditions
+        title: Rule conditions
+        multivalued: true
+        range: RuleCondition
+        inlined_as_list: true
+      RuleActions:
+        name: RuleActions
+        title: Rule actions
+        multivalued: true
+        range: RuleAction
+        inlined_as_list: true
+slots: {}
+enums: {}
+types:
+  WhitespaceMinimizedString:
+    name: 'WhitespaceMinimizedString'
+    typeof: string
+    description: 'A string that has all whitespace trimmed off of beginning and end, and all internal whitespace segments reduced to single spaces. Whitespace includes #x9 (tab), #xA (linefeed), and #xD (carriage return).'
+    base: str
+    uri: xsd:token
+  Provenance:
+    name: 'Provenance'
+    typeof: string
+    description: 'A field containing a DataHarmonizer versioning marker. It is issued by DataHarmonizer when validation is applied to a given row of data.'
+    base: str
+    uri: xsd:token
+settings:
+  Title_Case: "(((?<=\\b)[^a-z\\W]\\w*?|[\\W])+)"
+  UPPER_CASE: "[A-Z\\W\\d_]*"
+  lower_case: "[a-z\\W\\d_]*"

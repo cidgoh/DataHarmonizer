@@ -1,0 +1,3083 @@
+{
+  "id": "https://example.com/Survey",
+  "name": "Survey",
+  "description": "A DataHarmonizer template for writing and managing surveys and questionnaires. A survey is split over 1-many tabs: sections hold questions, questions hold choices, and choices can hold follow-up questions. Messages hold help text, longer documents and stand-alone pages. Three rule tabs (Rule, Rule condition, Rule action) say what happens when respondents answer: show, hide, enable or disable items, select or clear choices, and give advice, alerts or documents. DataHarmonizer is used to author the survey; a separate survey engine reads the saved JSON and presents the survey to respondents.",
+  "version": "0.1.0",
+  "in_language": "en",
+  "default_prefix": "survey",
+  "imports": [],
+  "prefixes": {
+    "linkml": {
+      "prefix_prefix": "linkml",
+      "prefix_reference": "https://w3id.org/linkml/"
+    },
+    "survey": {
+      "prefix_prefix": "survey",
+      "prefix_reference": "https://example.com/Survey/"
+    },
+    "xsd": {
+      "prefix_prefix": "xsd",
+      "prefix_reference": "http://www.w3.org/2001/XMLSchema#"
+    },
+    "shex": {
+      "prefix_prefix": "shex",
+      "prefix_reference": "http://www.w3.org/ns/shex#"
+    },
+    "schema": {
+      "prefix_prefix": "schema",
+      "prefix_reference": "http://schema.org/"
+    }
+  },
+  "classes": {
+    "Survey": {
+      "name": "Survey",
+      "description": "One row per survey (questionnaire). A file can hold more than one survey; every other tab names the survey its rows belong to.",
+      "title": "Survey",
+      "from_schema": "https://example.com/Survey",
+      "slot_usage": {
+        "survey_id": {
+          "name": "survey_id",
+          "description": "A short coding name for the survey, used to link the rows of every other tab to it.",
+          "comments": [
+            "IDs of sections, questions, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
+          ],
+          "examples": [
+            {
+              "value": "bail_options"
+            }
+          ],
+          "rank": 1,
+          "identifier": true,
+          "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]*$"
+        },
+        "title": {
+          "name": "title",
+          "description": "The survey title shown to respondents.",
+          "rank": 2,
+          "required": true
+        },
+        "version": {
+          "name": "version",
+          "rank": 3
+        },
+        "description": {
+          "name": "description",
+          "description": "What the survey is for. Markdown is allowed.",
+          "rank": 4
+        },
+        "in_language": {
+          "name": "in_language",
+          "rank": 5
+        },
+        "status_choice_ids": {
+          "name": "status_choice_ids",
+          "rank": 6
+        },
+        "start_message_id": {
+          "name": "start_message_id",
+          "rank": 7
+        },
+        "author_notes": {
+          "name": "author_notes",
+          "rank": 8
+        }
+      },
+      "attributes": {
+        "survey_id": {
+          "name": "survey_id",
+          "description": "A short coding name for the survey, used to link the rows of every other tab to it.",
+          "title": "Survey ID",
+          "comments": [
+            "IDs of sections, questions, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
+          ],
+          "examples": [
+            {
+              "value": "bail_options"
+            }
+          ],
+          "from_schema": "https://example.com/Survey",
+          "rank": 1,
+          "identifier": true,
+          "owner": "Survey",
+          "domain_of": [
+            "Survey",
+            "Section",
+            "Question",
+            "Choice",
+            "Message",
+            "Rule",
+            "RuleCondition",
+            "RuleAction"
+          ],
+          "slot_group": "key",
+          "range": "WhitespaceMinimizedString",
+          "required": true,
+          "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]*$"
+        },
+        "title": {
+          "name": "title",
+          "description": "The survey title shown to respondents.",
+          "title": "Title",
+          "from_schema": "https://example.com/Survey",
+          "rank": 2,
+          "owner": "Survey",
+          "domain_of": [
+            "Survey",
+            "Section",
+            "Message"
+          ],
+          "slot_group": "content",
+          "range": "WhitespaceMinimizedString",
+          "required": true
+        },
+        "version": {
+          "name": "version",
+          "description": "The survey version.",
+          "title": "Version",
+          "examples": [
+            {
+              "value": "1.3.0"
+            }
+          ],
+          "from_schema": "https://example.com/Survey",
+          "rank": 3,
+          "owner": "Survey",
+          "domain_of": [
+            "Survey"
+          ],
+          "slot_group": "content",
+          "range": "WhitespaceMinimizedString"
+        },
+        "description": {
+          "name": "description",
+          "description": "What the survey is for. Markdown is allowed.",
+          "title": "Description",
+          "from_schema": "https://example.com/Survey",
+          "rank": 4,
+          "owner": "Survey",
+          "domain_of": [
+            "Survey",
+            "Rule"
+          ],
+          "slot_group": "content",
+          "range": "string"
+        },
+        "in_language": {
+          "name": "in_language",
+          "description": "The language of the survey text, as a language code.",
+          "title": "Language",
+          "examples": [
+            {
+              "value": "en"
+            }
+          ],
+          "from_schema": "https://example.com/Survey",
+          "rank": 5,
+          "owner": "Survey",
+          "domain_of": [
+            "Survey"
+          ],
+          "slot_group": "content",
+          "range": "WhitespaceMinimizedString"
+        },
+        "status_choice_ids": {
+          "name": "status_choice_ids",
+          "description": "Choices the engine shows in a status bar, lit up while they are selected. Useful for outcomes that rules set, such as a recommended decision.",
+          "title": "Status choices",
+          "from_schema": "https://example.com/Survey",
+          "rank": 6,
+          "owner": "Survey",
+          "domain_of": [
+            "Survey"
+          ],
+          "slot_group": "behaviour",
+          "range": "WhitespaceMinimizedString",
+          "multivalued": true,
+          "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]*$"
+        },
+        "start_message_id": {
+          "name": "start_message_id",
+          "description": "A page message the engine shows first, before any section.",
+          "title": "Start page",
+          "from_schema": "https://example.com/Survey",
+          "rank": 7,
+          "owner": "Survey",
+          "domain_of": [
+            "Survey"
+          ],
+          "slot_group": "behaviour",
+          "range": "WhitespaceMinimizedString",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]*$"
+        },
+        "author_notes": {
+          "name": "author_notes",
+          "description": "Notes for survey authors and developers. Not shown to respondents.",
+          "title": "Author notes",
+          "from_schema": "https://example.com/Survey",
+          "rank": 8,
+          "owner": "Survey",
+          "domain_of": [
+            "Survey",
+            "Section",
+            "Question",
+            "Choice",
+            "Message",
+            "Rule"
+          ],
+          "slot_group": "mapping",
+          "range": "string"
+        }
+      },
+      "unique_keys": {
+        "survey_key": {
+          "unique_key_name": "survey_key",
+          "unique_key_slots": [
+            "survey_id"
+          ],
+          "description": "A survey is identified by its survey ID."
+        }
+      }
+    },
+    "Section": {
+      "name": "Section",
+      "description": "A section of a survey, shown as a page or menu entry by the survey engine. A questionnaire section asks questions; a report section is a document assembled from the statements that rules show; a form section is a printable form whose boxes respondents or rules tick.",
+      "title": "Section",
+      "from_schema": "https://example.com/Survey",
+      "slot_usage": {
+        "survey_id": {
+          "name": "survey_id",
+          "annotations": {
+            "foreign_key": {
+              "tag": "foreign_key",
+              "value": "Survey.survey_id"
+            }
+          },
+          "description": "The survey this row belongs to.",
+          "rank": 1
+        },
+        "section_id": {
+          "name": "section_id",
+          "description": "A coding name for the section, unique within the survey.",
+          "comments": [
+            "IDs of sections, questions, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
+          ],
+          "examples": [
+            {
+              "value": "section_1"
+            }
+          ],
+          "rank": 2,
+          "identifier": true,
+          "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]*$"
+        },
+        "order": {
+          "name": "order",
+          "rank": 3
+        },
+        "parent_section_id": {
+          "name": "parent_section_id",
+          "rank": 4
+        },
+        "title": {
+          "name": "title",
+          "description": "The section heading and menu label. A section inside another section can go without one.",
+          "rank": 5,
+          "recommended": true
+        },
+        "section_type": {
+          "name": "section_type",
+          "rank": 6
+        },
+        "text": {
+          "name": "text",
+          "description": "Introductory text shown under the heading. Markdown is allowed.",
+          "rank": 7
+        },
+        "initially": {
+          "name": "initially",
+          "rank": 8
+        },
+        "author_notes": {
+          "name": "author_notes",
+          "rank": 9
+        }
+      },
+      "attributes": {
+        "survey_id": {
+          "name": "survey_id",
+          "annotations": {
+            "foreign_key": {
+              "tag": "foreign_key",
+              "value": "Survey.survey_id"
+            }
+          },
+          "description": "The survey this row belongs to.",
+          "title": "Survey ID",
+          "from_schema": "https://example.com/Survey",
+          "rank": 1,
+          "owner": "Section",
+          "domain_of": [
+            "Survey",
+            "Section",
+            "Question",
+            "Choice",
+            "Message",
+            "Rule",
+            "RuleCondition",
+            "RuleAction"
+          ],
+          "slot_group": "key",
+          "range": "WhitespaceMinimizedString",
+          "required": true
+        },
+        "section_id": {
+          "name": "section_id",
+          "description": "A coding name for the section, unique within the survey.",
+          "title": "Section ID",
+          "comments": [
+            "IDs of sections, questions, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
+          ],
+          "examples": [
+            {
+              "value": "section_1"
+            }
+          ],
+          "from_schema": "https://example.com/Survey",
+          "rank": 2,
+          "identifier": true,
+          "owner": "Section",
+          "domain_of": [
+            "Section",
+            "Question"
+          ],
+          "slot_group": "key",
+          "range": "WhitespaceMinimizedString",
+          "required": true,
+          "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]*$"
+        },
+        "order": {
+          "name": "order",
+          "description": "Position among sibling rows; rows are shown in ascending order, and rows with no order keep the order of the tab.",
+          "title": "Order",
+          "from_schema": "https://example.com/Survey",
+          "rank": 3,
+          "owner": "Section",
+          "domain_of": [
+            "Section",
+            "Question",
+            "Choice",
+            "Message",
+            "Rule",
+            "RuleCondition",
+            "RuleAction"
+          ],
+          "slot_group": "key",
+          "range": "integer",
+          "minimum_value": 0
+        },
+        "parent_section_id": {
+          "name": "parent_section_id",
+          "description": "A section that this section is shown inside, after the parent's own questions. Leave empty for a top-level section, which appears in the survey menu.",
+          "title": "Parent section",
+          "from_schema": "https://example.com/Survey",
+          "rank": 4,
+          "owner": "Section",
+          "domain_of": [
+            "Section"
+          ],
+          "slot_group": "key",
+          "range": "WhitespaceMinimizedString",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]*$"
+        },
+        "title": {
+          "name": "title",
+          "description": "The section heading and menu label. A section inside another section can go without one.",
+          "title": "Title",
+          "from_schema": "https://example.com/Survey",
+          "rank": 5,
+          "owner": "Section",
+          "domain_of": [
+            "Survey",
+            "Section",
+            "Message"
+          ],
+          "slot_group": "content",
+          "range": "WhitespaceMinimizedString",
+          "recommended": true
+        },
+        "section_type": {
+          "name": "section_type",
+          "description": "Questionnaire sections ask questions. Report sections are documents built from the statements rules show. Form sections are printable forms.",
+          "title": "Section type",
+          "from_schema": "https://example.com/Survey",
+          "rank": 6,
+          "owner": "Section",
+          "domain_of": [
+            "Section"
+          ],
+          "slot_group": "behaviour",
+          "range": "SectionTypeMenu",
+          "required": true
+        },
+        "text": {
+          "name": "text",
+          "description": "Introductory text shown under the heading. Markdown is allowed.",
+          "title": "Text",
+          "from_schema": "https://example.com/Survey",
+          "rank": 7,
+          "owner": "Section",
+          "domain_of": [
+            "Section",
+            "Question",
+            "Choice",
+            "Message"
+          ],
+          "slot_group": "content",
+          "range": "string"
+        },
+        "initially": {
+          "name": "initially",
+          "description": "How the item appears before any rule acts on it: visible (the default), hidden, or disabled (shown greyed out and cannot be answered).",
+          "title": "Initially",
+          "from_schema": "https://example.com/Survey",
+          "rank": 8,
+          "owner": "Section",
+          "domain_of": [
+            "Section",
+            "Question",
+            "Choice"
+          ],
+          "slot_group": "behaviour",
+          "range": "VisibilityMenu"
+        },
+        "author_notes": {
+          "name": "author_notes",
+          "description": "Notes for survey authors and developers. Not shown to respondents.",
+          "title": "Author notes",
+          "from_schema": "https://example.com/Survey",
+          "rank": 9,
+          "owner": "Section",
+          "domain_of": [
+            "Survey",
+            "Section",
+            "Question",
+            "Choice",
+            "Message",
+            "Rule"
+          ],
+          "slot_group": "mapping",
+          "range": "string"
+        }
+      },
+      "unique_keys": {
+        "section_key": {
+          "unique_key_name": "section_key",
+          "unique_key_slots": [
+            "survey_id",
+            "section_id"
+          ],
+          "description": "A section is identified by its survey and section ID."
+        }
+      }
+    },
+    "Question": {
+      "name": "Question",
+      "description": "A question, or a statement (text with no input), inside a section. A question listed under a choice (parent choice ID) is a follow-up that appears only while that choice is selected.",
+      "title": "Question",
+      "from_schema": "https://example.com/Survey",
+      "slot_usage": {
+        "survey_id": {
+          "name": "survey_id",
+          "annotations": {
+            "foreign_key": {
+              "tag": "foreign_key",
+              "value": "Survey.survey_id"
+            }
+          },
+          "description": "The survey this row belongs to.",
+          "rank": 1
+        },
+        "question_id": {
+          "name": "question_id",
+          "description": "A coding name for the question, unique within the survey.",
+          "comments": [
+            "IDs of sections, questions, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
+          ],
+          "examples": [
+            {
+              "value": "s1_youth_question"
+            }
+          ],
+          "rank": 2,
+          "identifier": true,
+          "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]*$"
+        },
+        "section_id": {
+          "name": "section_id",
+          "annotations": {
+            "foreign_key": {
+              "tag": "foreign_key",
+              "value": "Section.section_id"
+            }
+          },
+          "description": "The section this question is in.",
+          "rank": 3
+        },
+        "parent_choice_id": {
+          "name": "parent_choice_id",
+          "rank": 4
+        },
+        "order": {
+          "name": "order",
+          "rank": 5
+        },
+        "text": {
+          "name": "text",
+          "description": "The question as respondents read it, or the text of a statement. Markdown is allowed.",
+          "rank": 6,
+          "required": true
+        },
+        "input_type": {
+          "name": "input_type",
+          "rank": 7
+        },
+        "initially": {
+          "name": "initially",
+          "rank": 8
+        },
+        "required": {
+          "name": "required",
+          "rank": 9
+        },
+        "minimum_value": {
+          "name": "minimum_value",
+          "rank": 10
+        },
+        "maximum_value": {
+          "name": "maximum_value",
+          "rank": 11
+        },
+        "placeholder": {
+          "name": "placeholder",
+          "rank": 12
+        },
+        "help_message_ids": {
+          "name": "help_message_ids",
+          "rank": 13
+        },
+        "term_id": {
+          "name": "term_id",
+          "description": "An ontology term (CURIE or URI) that this item stands for, so responses can be mapped to standard vocabulary.",
+          "rank": 14
+        },
+        "author_notes": {
+          "name": "author_notes",
+          "rank": 15
+        }
+      },
+      "attributes": {
+        "survey_id": {
+          "name": "survey_id",
+          "annotations": {
+            "foreign_key": {
+              "tag": "foreign_key",
+              "value": "Survey.survey_id"
+            }
+          },
+          "description": "The survey this row belongs to.",
+          "title": "Survey ID",
+          "from_schema": "https://example.com/Survey",
+          "rank": 1,
+          "owner": "Question",
+          "domain_of": [
+            "Survey",
+            "Section",
+            "Question",
+            "Choice",
+            "Message",
+            "Rule",
+            "RuleCondition",
+            "RuleAction"
+          ],
+          "slot_group": "key",
+          "range": "WhitespaceMinimizedString",
+          "required": true
+        },
+        "question_id": {
+          "name": "question_id",
+          "description": "A coding name for the question, unique within the survey.",
+          "title": "Question ID",
+          "comments": [
+            "IDs of sections, questions, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
+          ],
+          "examples": [
+            {
+              "value": "s1_youth_question"
+            }
+          ],
+          "from_schema": "https://example.com/Survey",
+          "rank": 2,
+          "identifier": true,
+          "owner": "Question",
+          "domain_of": [
+            "Question",
+            "Choice"
+          ],
+          "slot_group": "key",
+          "range": "WhitespaceMinimizedString",
+          "required": true,
+          "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]*$"
+        },
+        "section_id": {
+          "name": "section_id",
+          "annotations": {
+            "foreign_key": {
+              "tag": "foreign_key",
+              "value": "Section.section_id"
+            }
+          },
+          "description": "The section this question is in.",
+          "title": "Section ID",
+          "from_schema": "https://example.com/Survey",
+          "rank": 3,
+          "owner": "Question",
+          "domain_of": [
+            "Section",
+            "Question"
+          ],
+          "slot_group": "key",
+          "range": "WhitespaceMinimizedString",
+          "required": true
+        },
+        "parent_choice_id": {
+          "name": "parent_choice_id",
+          "description": "A choice that this question follows up. The question appears only while that choice is selected. Leave empty for a question at the top level of its section.",
+          "title": "Follows choice",
+          "from_schema": "https://example.com/Survey",
+          "rank": 4,
+          "owner": "Question",
+          "domain_of": [
+            "Question"
+          ],
+          "slot_group": "key",
+          "range": "WhitespaceMinimizedString",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]*$"
+        },
+        "order": {
+          "name": "order",
+          "description": "Position among sibling rows; rows are shown in ascending order, and rows with no order keep the order of the tab.",
+          "title": "Order",
+          "from_schema": "https://example.com/Survey",
+          "rank": 5,
+          "owner": "Question",
+          "domain_of": [
+            "Section",
+            "Question",
+            "Choice",
+            "Message",
+            "Rule",
+            "RuleCondition",
+            "RuleAction"
+          ],
+          "slot_group": "key",
+          "range": "integer",
+          "minimum_value": 0
+        },
+        "text": {
+          "name": "text",
+          "description": "The question as respondents read it, or the text of a statement. Markdown is allowed.",
+          "title": "Text",
+          "from_schema": "https://example.com/Survey",
+          "rank": 6,
+          "owner": "Question",
+          "domain_of": [
+            "Section",
+            "Question",
+            "Choice",
+            "Message"
+          ],
+          "slot_group": "content",
+          "range": "string",
+          "required": true
+        },
+        "input_type": {
+          "name": "input_type",
+          "description": "How the question is answered: pick one, pick any, a text, number or date entry, or a statement (text only, no answer).",
+          "title": "Input type",
+          "from_schema": "https://example.com/Survey",
+          "rank": 7,
+          "owner": "Question",
+          "domain_of": [
+            "Question"
+          ],
+          "slot_group": "behaviour",
+          "range": "InputTypeMenu",
+          "required": true
+        },
+        "initially": {
+          "name": "initially",
+          "description": "How the item appears before any rule acts on it: visible (the default), hidden, or disabled (shown greyed out and cannot be answered).",
+          "title": "Initially",
+          "from_schema": "https://example.com/Survey",
+          "rank": 8,
+          "owner": "Question",
+          "domain_of": [
+            "Section",
+            "Question",
+            "Choice"
+          ],
+          "slot_group": "behaviour",
+          "range": "VisibilityMenu"
+        },
+        "required": {
+          "name": "required",
+          "description": "The respondent must answer this question while it is shown.",
+          "title": "Required",
+          "from_schema": "https://example.com/Survey",
+          "rank": 9,
+          "owner": "Question",
+          "domain_of": [
+            "Question"
+          ],
+          "slot_group": "behaviour",
+          "range": "boolean"
+        },
+        "minimum_value": {
+          "name": "minimum_value",
+          "description": "Smallest number accepted by a number question.",
+          "title": "Minimum",
+          "from_schema": "https://example.com/Survey",
+          "rank": 10,
+          "owner": "Question",
+          "domain_of": [
+            "Question"
+          ],
+          "slot_group": "behaviour",
+          "range": "decimal"
+        },
+        "maximum_value": {
+          "name": "maximum_value",
+          "description": "Largest number accepted by a number question.",
+          "title": "Maximum",
+          "from_schema": "https://example.com/Survey",
+          "rank": 11,
+          "owner": "Question",
+          "domain_of": [
+            "Question"
+          ],
+          "slot_group": "behaviour",
+          "range": "decimal"
+        },
+        "placeholder": {
+          "name": "placeholder",
+          "description": "Hint text shown inside an empty text, number or date entry.",
+          "title": "Placeholder",
+          "from_schema": "https://example.com/Survey",
+          "rank": 12,
+          "owner": "Question",
+          "domain_of": [
+            "Question"
+          ],
+          "slot_group": "content",
+          "range": "WhitespaceMinimizedString"
+        },
+        "help_message_ids": {
+          "name": "help_message_ids",
+          "description": "Messages that respondents can open from help icons beside this item. Document messages open as a page; help messages open in the help panel.",
+          "title": "Help messages",
+          "from_schema": "https://example.com/Survey",
+          "rank": 13,
+          "owner": "Question",
+          "domain_of": [
+            "Question",
+            "Choice"
+          ],
+          "slot_group": "content",
+          "range": "WhitespaceMinimizedString",
+          "multivalued": true,
+          "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]*$"
+        },
+        "term_id": {
+          "name": "term_id",
+          "description": "An ontology term (CURIE or URI) that this item stands for, so responses can be mapped to standard vocabulary.",
+          "title": "Term",
+          "examples": [
+            {
+              "value": "OBI:0000011"
+            }
+          ],
+          "from_schema": "https://example.com/Survey",
+          "rank": 14,
+          "owner": "Question",
+          "domain_of": [
+            "Question",
+            "Choice"
+          ],
+          "slot_group": "mapping",
+          "range": "uriorcurie"
+        },
+        "author_notes": {
+          "name": "author_notes",
+          "description": "Notes for survey authors and developers. Not shown to respondents.",
+          "title": "Author notes",
+          "from_schema": "https://example.com/Survey",
+          "rank": 15,
+          "owner": "Question",
+          "domain_of": [
+            "Survey",
+            "Section",
+            "Question",
+            "Choice",
+            "Message",
+            "Rule"
+          ],
+          "slot_group": "mapping",
+          "range": "string"
+        }
+      },
+      "unique_keys": {
+        "question_key": {
+          "unique_key_name": "question_key",
+          "unique_key_slots": [
+            "survey_id",
+            "question_id"
+          ],
+          "description": "A question is identified by its survey and question ID."
+        }
+      }
+    },
+    "Choice": {
+      "name": "Choice",
+      "description": "An answer a respondent can pick for a question, or a button that runs rules when pressed.",
+      "title": "Choice",
+      "from_schema": "https://example.com/Survey",
+      "slot_usage": {
+        "survey_id": {
+          "name": "survey_id",
+          "annotations": {
+            "foreign_key": {
+              "tag": "foreign_key",
+              "value": "Survey.survey_id"
+            }
+          },
+          "description": "The survey this row belongs to.",
+          "rank": 1
+        },
+        "choice_id": {
+          "name": "choice_id",
+          "rank": 2
+        },
+        "question_id": {
+          "name": "question_id",
+          "annotations": {
+            "foreign_key": {
+              "tag": "foreign_key",
+              "value": "Question.question_id"
+            }
+          },
+          "description": "The question this choice belongs to.",
+          "rank": 3
+        },
+        "order": {
+          "name": "order",
+          "rank": 4
+        },
+        "text": {
+          "name": "text",
+          "description": "The choice as respondents read it. Markdown is allowed.",
+          "rank": 5,
+          "required": true
+        },
+        "value": {
+          "name": "value",
+          "description": "The value stored in responses when this choice is selected; the choice ID is used when empty. For a button, its label.",
+          "rank": 6
+        },
+        "choice_type": {
+          "name": "choice_type",
+          "rank": 7
+        },
+        "initially": {
+          "name": "initially",
+          "rank": 8
+        },
+        "initially_selected": {
+          "name": "initially_selected",
+          "rank": 9
+        },
+        "help_message_ids": {
+          "name": "help_message_ids",
+          "rank": 10
+        },
+        "term_id": {
+          "name": "term_id",
+          "description": "An ontology term (CURIE or URI) that this choice stands for.",
+          "rank": 11
+        },
+        "author_notes": {
+          "name": "author_notes",
+          "rank": 12
+        }
+      },
+      "attributes": {
+        "survey_id": {
+          "name": "survey_id",
+          "annotations": {
+            "foreign_key": {
+              "tag": "foreign_key",
+              "value": "Survey.survey_id"
+            }
+          },
+          "description": "The survey this row belongs to.",
+          "title": "Survey ID",
+          "from_schema": "https://example.com/Survey",
+          "rank": 1,
+          "owner": "Choice",
+          "domain_of": [
+            "Survey",
+            "Section",
+            "Question",
+            "Choice",
+            "Message",
+            "Rule",
+            "RuleCondition",
+            "RuleAction"
+          ],
+          "slot_group": "key",
+          "range": "WhitespaceMinimizedString",
+          "required": true
+        },
+        "choice_id": {
+          "name": "choice_id",
+          "description": "A coding name for the choice, unique within the survey. Rules refer to choices by this ID.",
+          "title": "Choice ID",
+          "comments": [
+            "IDs of sections, questions, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
+          ],
+          "examples": [
+            {
+              "value": "s1_youth"
+            }
+          ],
+          "from_schema": "https://example.com/Survey",
+          "rank": 2,
+          "identifier": true,
+          "owner": "Choice",
+          "domain_of": [
+            "Choice"
+          ],
+          "slot_group": "key",
+          "range": "WhitespaceMinimizedString",
+          "required": true,
+          "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]*$"
+        },
+        "question_id": {
+          "name": "question_id",
+          "annotations": {
+            "foreign_key": {
+              "tag": "foreign_key",
+              "value": "Question.question_id"
+            }
+          },
+          "description": "The question this choice belongs to.",
+          "title": "Question ID",
+          "from_schema": "https://example.com/Survey",
+          "rank": 3,
+          "owner": "Choice",
+          "domain_of": [
+            "Question",
+            "Choice"
+          ],
+          "slot_group": "key",
+          "range": "WhitespaceMinimizedString",
+          "required": true
+        },
+        "order": {
+          "name": "order",
+          "description": "Position among sibling rows; rows are shown in ascending order, and rows with no order keep the order of the tab.",
+          "title": "Order",
+          "from_schema": "https://example.com/Survey",
+          "rank": 4,
+          "owner": "Choice",
+          "domain_of": [
+            "Section",
+            "Question",
+            "Choice",
+            "Message",
+            "Rule",
+            "RuleCondition",
+            "RuleAction"
+          ],
+          "slot_group": "key",
+          "range": "integer",
+          "minimum_value": 0
+        },
+        "text": {
+          "name": "text",
+          "description": "The choice as respondents read it. Markdown is allowed.",
+          "title": "Text",
+          "from_schema": "https://example.com/Survey",
+          "rank": 5,
+          "owner": "Choice",
+          "domain_of": [
+            "Section",
+            "Question",
+            "Choice",
+            "Message"
+          ],
+          "slot_group": "content",
+          "range": "string",
+          "required": true
+        },
+        "value": {
+          "name": "value",
+          "description": "The value stored in responses when this choice is selected; the choice ID is used when empty. For a button, its label.",
+          "title": "Value",
+          "from_schema": "https://example.com/Survey",
+          "rank": 6,
+          "owner": "Choice",
+          "domain_of": [
+            "Choice",
+            "RuleCondition"
+          ],
+          "slot_group": "content",
+          "range": "WhitespaceMinimizedString"
+        },
+        "choice_type": {
+          "name": "choice_type",
+          "description": "Leave empty to follow the question (pick one or pick any). Exclusive clears the question's other choices when picked, like \"None of the above\". Inclusive can be picked alongside others in a pick-one question. A button runs its rules when pressed. With text adds a text box, like \"Other, please specify\".",
+          "title": "Choice type",
+          "from_schema": "https://example.com/Survey",
+          "rank": 7,
+          "owner": "Choice",
+          "domain_of": [
+            "Choice"
+          ],
+          "slot_group": "behaviour",
+          "range": "ChoiceTypeMenu"
+        },
+        "initially": {
+          "name": "initially",
+          "description": "How the item appears before any rule acts on it: visible (the default), hidden, or disabled (shown greyed out and cannot be answered).",
+          "title": "Initially",
+          "from_schema": "https://example.com/Survey",
+          "rank": 8,
+          "owner": "Choice",
+          "domain_of": [
+            "Section",
+            "Question",
+            "Choice"
+          ],
+          "slot_group": "behaviour",
+          "range": "VisibilityMenu"
+        },
+        "initially_selected": {
+          "name": "initially_selected",
+          "description": "The choice starts out selected.",
+          "title": "Initially selected",
+          "from_schema": "https://example.com/Survey",
+          "rank": 9,
+          "owner": "Choice",
+          "domain_of": [
+            "Choice"
+          ],
+          "slot_group": "behaviour",
+          "range": "boolean"
+        },
+        "help_message_ids": {
+          "name": "help_message_ids",
+          "description": "Messages that respondents can open from help icons beside this item. Document messages open as a page; help messages open in the help panel.",
+          "title": "Help messages",
+          "from_schema": "https://example.com/Survey",
+          "rank": 10,
+          "owner": "Choice",
+          "domain_of": [
+            "Question",
+            "Choice"
+          ],
+          "slot_group": "content",
+          "range": "WhitespaceMinimizedString",
+          "multivalued": true,
+          "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]*$"
+        },
+        "term_id": {
+          "name": "term_id",
+          "description": "An ontology term (CURIE or URI) that this choice stands for.",
+          "title": "Term",
+          "examples": [
+            {
+              "value": "OBI:0000011"
+            }
+          ],
+          "from_schema": "https://example.com/Survey",
+          "rank": 11,
+          "owner": "Choice",
+          "domain_of": [
+            "Question",
+            "Choice"
+          ],
+          "slot_group": "mapping",
+          "range": "uriorcurie"
+        },
+        "author_notes": {
+          "name": "author_notes",
+          "description": "Notes for survey authors and developers. Not shown to respondents.",
+          "title": "Author notes",
+          "from_schema": "https://example.com/Survey",
+          "rank": 12,
+          "owner": "Choice",
+          "domain_of": [
+            "Survey",
+            "Section",
+            "Question",
+            "Choice",
+            "Message",
+            "Rule"
+          ],
+          "slot_group": "mapping",
+          "range": "string"
+        }
+      },
+      "unique_keys": {
+        "choice_key": {
+          "unique_key_name": "choice_key",
+          "unique_key_slots": [
+            "survey_id",
+            "choice_id"
+          ],
+          "description": "A choice is identified by its survey and choice ID."
+        }
+      }
+    },
+    "Message": {
+      "name": "Message",
+      "description": "Help text, a longer document, or a stand-alone page. Rules show messages as advice, alerts or information, and questions and choices can link to them with help icons.",
+      "title": "Message",
+      "from_schema": "https://example.com/Survey",
+      "slot_usage": {
+        "survey_id": {
+          "name": "survey_id",
+          "annotations": {
+            "foreign_key": {
+              "tag": "foreign_key",
+              "value": "Survey.survey_id"
+            }
+          },
+          "description": "The survey this row belongs to.",
+          "rank": 1
+        },
+        "message_id": {
+          "name": "message_id",
+          "rank": 2
+        },
+        "message_type": {
+          "name": "message_type",
+          "rank": 3
+        },
+        "order": {
+          "name": "order",
+          "rank": 4
+        },
+        "title": {
+          "name": "title",
+          "description": "The message heading; a page's menu label.",
+          "rank": 5
+        },
+        "text": {
+          "name": "text",
+          "description": "The message. Markdown is allowed.",
+          "rank": 6,
+          "required": true
+        },
+        "author_notes": {
+          "name": "author_notes",
+          "rank": 7
+        }
+      },
+      "attributes": {
+        "survey_id": {
+          "name": "survey_id",
+          "annotations": {
+            "foreign_key": {
+              "tag": "foreign_key",
+              "value": "Survey.survey_id"
+            }
+          },
+          "description": "The survey this row belongs to.",
+          "title": "Survey ID",
+          "from_schema": "https://example.com/Survey",
+          "rank": 1,
+          "owner": "Message",
+          "domain_of": [
+            "Survey",
+            "Section",
+            "Question",
+            "Choice",
+            "Message",
+            "Rule",
+            "RuleCondition",
+            "RuleAction"
+          ],
+          "slot_group": "key",
+          "range": "WhitespaceMinimizedString",
+          "required": true
+        },
+        "message_id": {
+          "name": "message_id",
+          "description": "A coding name for the message, unique within the survey.",
+          "title": "Message ID",
+          "comments": [
+            "IDs of sections, questions, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
+          ],
+          "examples": [
+            {
+              "value": "help_1"
+            }
+          ],
+          "from_schema": "https://example.com/Survey",
+          "rank": 2,
+          "identifier": true,
+          "owner": "Message",
+          "domain_of": [
+            "Message"
+          ],
+          "slot_group": "key",
+          "range": "WhitespaceMinimizedString",
+          "required": true,
+          "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]*$"
+        },
+        "message_type": {
+          "name": "message_type",
+          "description": "Help messages are short and appear in the help panel. Documents are longer and open in place of the survey, with a way back. Pages are stand-alone pages listed in the survey menu, such as an introduction.",
+          "title": "Message type",
+          "from_schema": "https://example.com/Survey",
+          "rank": 3,
+          "owner": "Message",
+          "domain_of": [
+            "Message"
+          ],
+          "slot_group": "behaviour",
+          "range": "MessageTypeMenu",
+          "required": true
+        },
+        "order": {
+          "name": "order",
+          "description": "Position among sibling rows; rows are shown in ascending order, and rows with no order keep the order of the tab.",
+          "title": "Order",
+          "from_schema": "https://example.com/Survey",
+          "rank": 4,
+          "owner": "Message",
+          "domain_of": [
+            "Section",
+            "Question",
+            "Choice",
+            "Message",
+            "Rule",
+            "RuleCondition",
+            "RuleAction"
+          ],
+          "slot_group": "key",
+          "range": "integer",
+          "minimum_value": 0
+        },
+        "title": {
+          "name": "title",
+          "description": "The message heading; a page's menu label.",
+          "title": "Title",
+          "from_schema": "https://example.com/Survey",
+          "rank": 5,
+          "owner": "Message",
+          "domain_of": [
+            "Survey",
+            "Section",
+            "Message"
+          ],
+          "slot_group": "content",
+          "range": "WhitespaceMinimizedString"
+        },
+        "text": {
+          "name": "text",
+          "description": "The message. Markdown is allowed.",
+          "title": "Text",
+          "from_schema": "https://example.com/Survey",
+          "rank": 6,
+          "owner": "Message",
+          "domain_of": [
+            "Section",
+            "Question",
+            "Choice",
+            "Message"
+          ],
+          "slot_group": "content",
+          "range": "string",
+          "required": true
+        },
+        "author_notes": {
+          "name": "author_notes",
+          "description": "Notes for survey authors and developers. Not shown to respondents.",
+          "title": "Author notes",
+          "from_schema": "https://example.com/Survey",
+          "rank": 7,
+          "owner": "Message",
+          "domain_of": [
+            "Survey",
+            "Section",
+            "Question",
+            "Choice",
+            "Message",
+            "Rule"
+          ],
+          "slot_group": "mapping",
+          "range": "string"
+        }
+      },
+      "unique_keys": {
+        "message_key": {
+          "unique_key_name": "message_key",
+          "unique_key_slots": [
+            "survey_id",
+            "message_id"
+          ],
+          "description": "A message is identified by its survey and message ID."
+        }
+      }
+    },
+    "Rule": {
+      "name": "Rule",
+      "description": "A rule tests its conditions (listed on the Rule condition tab) and, when they hold, carries out its \"then\" actions (Rule action tab); when they do not hold it carries out any \"else\" actions. Rules run in order; when two rules act on the same item, the later one wins.",
+      "title": "Rule",
+      "from_schema": "https://example.com/Survey",
+      "slot_usage": {
+        "survey_id": {
+          "name": "survey_id",
+          "annotations": {
+            "foreign_key": {
+              "tag": "foreign_key",
+              "value": "Survey.survey_id"
+            }
+          },
+          "description": "The survey this row belongs to.",
+          "rank": 1
+        },
+        "rule_id": {
+          "name": "rule_id",
+          "description": "A coding name for the rule, unique within the survey. Other rules can test this rule by its ID.",
+          "comments": [
+            "IDs of sections, questions, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
+          ],
+          "examples": [
+            {
+              "value": "r_youth"
+            }
+          ],
+          "rank": 2,
+          "identifier": true,
+          "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]*$"
+        },
+        "order": {
+          "name": "order",
+          "rank": 3
+        },
+        "description": {
+          "name": "description",
+          "description": "What the rule is for, in words.",
+          "rank": 4
+        },
+        "match": {
+          "name": "match",
+          "rank": 5
+        },
+        "trigger_ids": {
+          "name": "trigger_ids",
+          "rank": 6
+        },
+        "author_notes": {
+          "name": "author_notes",
+          "rank": 7
+        }
+      },
+      "attributes": {
+        "survey_id": {
+          "name": "survey_id",
+          "annotations": {
+            "foreign_key": {
+              "tag": "foreign_key",
+              "value": "Survey.survey_id"
+            }
+          },
+          "description": "The survey this row belongs to.",
+          "title": "Survey ID",
+          "from_schema": "https://example.com/Survey",
+          "rank": 1,
+          "owner": "Rule",
+          "domain_of": [
+            "Survey",
+            "Section",
+            "Question",
+            "Choice",
+            "Message",
+            "Rule",
+            "RuleCondition",
+            "RuleAction"
+          ],
+          "slot_group": "key",
+          "range": "WhitespaceMinimizedString",
+          "required": true
+        },
+        "rule_id": {
+          "name": "rule_id",
+          "description": "A coding name for the rule, unique within the survey. Other rules can test this rule by its ID.",
+          "title": "Rule ID",
+          "comments": [
+            "IDs of sections, questions, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
+          ],
+          "examples": [
+            {
+              "value": "r_youth"
+            }
+          ],
+          "from_schema": "https://example.com/Survey",
+          "rank": 2,
+          "identifier": true,
+          "owner": "Rule",
+          "domain_of": [
+            "Rule",
+            "RuleCondition",
+            "RuleAction"
+          ],
+          "slot_group": "key",
+          "range": "WhitespaceMinimizedString",
+          "required": true,
+          "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]*$"
+        },
+        "order": {
+          "name": "order",
+          "description": "Position among sibling rows; rows are shown in ascending order, and rows with no order keep the order of the tab.",
+          "title": "Order",
+          "from_schema": "https://example.com/Survey",
+          "rank": 3,
+          "owner": "Rule",
+          "domain_of": [
+            "Section",
+            "Question",
+            "Choice",
+            "Message",
+            "Rule",
+            "RuleCondition",
+            "RuleAction"
+          ],
+          "slot_group": "key",
+          "range": "integer",
+          "minimum_value": 0
+        },
+        "description": {
+          "name": "description",
+          "description": "What the rule is for, in words.",
+          "title": "Description",
+          "from_schema": "https://example.com/Survey",
+          "rank": 4,
+          "owner": "Rule",
+          "domain_of": [
+            "Survey",
+            "Rule"
+          ],
+          "slot_group": "content",
+          "range": "string"
+        },
+        "match": {
+          "name": "match",
+          "description": "Whether all (the default), any, or none of the rule's conditions must hold.",
+          "title": "Match",
+          "from_schema": "https://example.com/Survey",
+          "rank": 5,
+          "owner": "Rule",
+          "domain_of": [
+            "Rule"
+          ],
+          "slot_group": "behaviour",
+          "range": "RuleMatchMenu"
+        },
+        "trigger_ids": {
+          "name": "trigger_ids",
+          "description": "Items whose change makes the rule's advice, alert, info and document actions appear, for example a \"Done\" button. Leave empty to have them appear when the rule starts to hold. Show, hide, enable, disable, set and clear actions always follow the current answers.",
+          "title": "Triggers",
+          "from_schema": "https://example.com/Survey",
+          "rank": 6,
+          "owner": "Rule",
+          "domain_of": [
+            "Rule"
+          ],
+          "slot_group": "behaviour",
+          "range": "WhitespaceMinimizedString",
+          "multivalued": true,
+          "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]*$"
+        },
+        "author_notes": {
+          "name": "author_notes",
+          "description": "Notes for survey authors and developers. Not shown to respondents.",
+          "title": "Author notes",
+          "from_schema": "https://example.com/Survey",
+          "rank": 7,
+          "owner": "Rule",
+          "domain_of": [
+            "Survey",
+            "Section",
+            "Question",
+            "Choice",
+            "Message",
+            "Rule"
+          ],
+          "slot_group": "mapping",
+          "range": "string"
+        }
+      },
+      "unique_keys": {
+        "rule_key": {
+          "unique_key_name": "rule_key",
+          "unique_key_slots": [
+            "survey_id",
+            "rule_id"
+          ],
+          "description": "A rule is identified by its survey and rule ID."
+        }
+      }
+    },
+    "RuleCondition": {
+      "name": "RuleCondition",
+      "description": "One test that a rule makes on a choice, a question's answer, or another rule. The rule's match setting says whether all, any or none of its conditions must hold.",
+      "title": "Rule condition",
+      "from_schema": "https://example.com/Survey",
+      "slot_usage": {
+        "survey_id": {
+          "name": "survey_id",
+          "annotations": {
+            "foreign_key": {
+              "tag": "foreign_key",
+              "value": "Survey.survey_id"
+            }
+          },
+          "description": "The survey this row belongs to.",
+          "rank": 1
+        },
+        "rule_id": {
+          "name": "rule_id",
+          "annotations": {
+            "foreign_key": {
+              "tag": "foreign_key",
+              "value": "Rule.rule_id"
+            }
+          },
+          "description": "The rule this condition belongs to.",
+          "rank": 2
+        },
+        "order": {
+          "name": "order",
+          "rank": 3,
+          "required": true
+        },
+        "subject_id": {
+          "name": "subject_id",
+          "rank": 4
+        },
+        "operator": {
+          "name": "operator",
+          "rank": 5
+        },
+        "value": {
+          "name": "value",
+          "description": "The value a comparison or count test uses.",
+          "rank": 6
+        }
+      },
+      "attributes": {
+        "survey_id": {
+          "name": "survey_id",
+          "annotations": {
+            "foreign_key": {
+              "tag": "foreign_key",
+              "value": "Survey.survey_id"
+            }
+          },
+          "description": "The survey this row belongs to.",
+          "title": "Survey ID",
+          "from_schema": "https://example.com/Survey",
+          "rank": 1,
+          "owner": "RuleCondition",
+          "domain_of": [
+            "Survey",
+            "Section",
+            "Question",
+            "Choice",
+            "Message",
+            "Rule",
+            "RuleCondition",
+            "RuleAction"
+          ],
+          "slot_group": "key",
+          "range": "WhitespaceMinimizedString",
+          "required": true
+        },
+        "rule_id": {
+          "name": "rule_id",
+          "annotations": {
+            "foreign_key": {
+              "tag": "foreign_key",
+              "value": "Rule.rule_id"
+            }
+          },
+          "description": "The rule this condition belongs to.",
+          "title": "Rule ID",
+          "from_schema": "https://example.com/Survey",
+          "rank": 2,
+          "owner": "RuleCondition",
+          "domain_of": [
+            "Rule",
+            "RuleCondition",
+            "RuleAction"
+          ],
+          "slot_group": "key",
+          "range": "WhitespaceMinimizedString",
+          "required": true
+        },
+        "order": {
+          "name": "order",
+          "description": "Position among sibling rows; rows are shown in ascending order, and rows with no order keep the order of the tab.",
+          "title": "Order",
+          "from_schema": "https://example.com/Survey",
+          "rank": 3,
+          "owner": "RuleCondition",
+          "domain_of": [
+            "Section",
+            "Question",
+            "Choice",
+            "Message",
+            "Rule",
+            "RuleCondition",
+            "RuleAction"
+          ],
+          "slot_group": "key",
+          "range": "integer",
+          "required": true,
+          "minimum_value": 0
+        },
+        "subject_id": {
+          "name": "subject_id",
+          "description": "The choice, question or rule being tested.",
+          "title": "Item",
+          "from_schema": "https://example.com/Survey",
+          "rank": 4,
+          "owner": "RuleCondition",
+          "domain_of": [
+            "RuleCondition"
+          ],
+          "slot_group": "content",
+          "range": "WhitespaceMinimizedString",
+          "required": true,
+          "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]*$"
+        },
+        "operator": {
+          "name": "operator",
+          "description": "The test made on the item. Is true (the default) means a choice is selected, a question is answered, or a rule holds. Comparisons apply to a question's answer; count tests apply to the number of choices selected in a question.",
+          "title": "Test",
+          "from_schema": "https://example.com/Survey",
+          "rank": 5,
+          "owner": "RuleCondition",
+          "domain_of": [
+            "RuleCondition"
+          ],
+          "slot_group": "content",
+          "range": "ConditionOperatorMenu"
+        },
+        "value": {
+          "name": "value",
+          "description": "The value a comparison or count test uses.",
+          "title": "Value",
+          "from_schema": "https://example.com/Survey",
+          "rank": 6,
+          "owner": "RuleCondition",
+          "domain_of": [
+            "Choice",
+            "RuleCondition"
+          ],
+          "slot_group": "content",
+          "range": "WhitespaceMinimizedString"
+        }
+      },
+      "unique_keys": {
+        "rulecondition_key": {
+          "unique_key_name": "rulecondition_key",
+          "unique_key_slots": [
+            "survey_id",
+            "rule_id",
+            "order"
+          ],
+          "description": "A rule condition is identified by its survey, rule and order."
+        }
+      }
+    },
+    "RuleAction": {
+      "name": "RuleAction",
+      "description": "One thing a rule does to one or more survey items when its conditions hold (then) or do not hold (else).",
+      "title": "Rule action",
+      "from_schema": "https://example.com/Survey",
+      "slot_usage": {
+        "survey_id": {
+          "name": "survey_id",
+          "annotations": {
+            "foreign_key": {
+              "tag": "foreign_key",
+              "value": "Survey.survey_id"
+            }
+          },
+          "description": "The survey this row belongs to.",
+          "rank": 1
+        },
+        "rule_id": {
+          "name": "rule_id",
+          "annotations": {
+            "foreign_key": {
+              "tag": "foreign_key",
+              "value": "Rule.rule_id"
+            }
+          },
+          "description": "The rule this action belongs to.",
+          "rank": 2
+        },
+        "order": {
+          "name": "order",
+          "rank": 3,
+          "required": true
+        },
+        "branch": {
+          "name": "branch",
+          "rank": 4
+        },
+        "action": {
+          "name": "action",
+          "rank": 5
+        },
+        "target_ids": {
+          "name": "target_ids",
+          "rank": 6
+        }
+      },
+      "attributes": {
+        "survey_id": {
+          "name": "survey_id",
+          "annotations": {
+            "foreign_key": {
+              "tag": "foreign_key",
+              "value": "Survey.survey_id"
+            }
+          },
+          "description": "The survey this row belongs to.",
+          "title": "Survey ID",
+          "from_schema": "https://example.com/Survey",
+          "rank": 1,
+          "owner": "RuleAction",
+          "domain_of": [
+            "Survey",
+            "Section",
+            "Question",
+            "Choice",
+            "Message",
+            "Rule",
+            "RuleCondition",
+            "RuleAction"
+          ],
+          "slot_group": "key",
+          "range": "WhitespaceMinimizedString",
+          "required": true
+        },
+        "rule_id": {
+          "name": "rule_id",
+          "annotations": {
+            "foreign_key": {
+              "tag": "foreign_key",
+              "value": "Rule.rule_id"
+            }
+          },
+          "description": "The rule this action belongs to.",
+          "title": "Rule ID",
+          "from_schema": "https://example.com/Survey",
+          "rank": 2,
+          "owner": "RuleAction",
+          "domain_of": [
+            "Rule",
+            "RuleCondition",
+            "RuleAction"
+          ],
+          "slot_group": "key",
+          "range": "WhitespaceMinimizedString",
+          "required": true
+        },
+        "order": {
+          "name": "order",
+          "description": "Position among sibling rows; rows are shown in ascending order, and rows with no order keep the order of the tab.",
+          "title": "Order",
+          "from_schema": "https://example.com/Survey",
+          "rank": 3,
+          "owner": "RuleAction",
+          "domain_of": [
+            "Section",
+            "Question",
+            "Choice",
+            "Message",
+            "Rule",
+            "RuleCondition",
+            "RuleAction"
+          ],
+          "slot_group": "key",
+          "range": "integer",
+          "required": true,
+          "minimum_value": 0
+        },
+        "branch": {
+          "name": "branch",
+          "description": "Then (the default): act while the rule holds. Else: act while it does not.",
+          "title": "When",
+          "from_schema": "https://example.com/Survey",
+          "rank": 4,
+          "owner": "RuleAction",
+          "domain_of": [
+            "RuleAction"
+          ],
+          "slot_group": "behaviour",
+          "range": "RuleBranchMenu"
+        },
+        "action": {
+          "name": "action",
+          "description": "What to do to the target items.",
+          "title": "Action",
+          "from_schema": "https://example.com/Survey",
+          "rank": 5,
+          "owner": "RuleAction",
+          "domain_of": [
+            "RuleAction"
+          ],
+          "slot_group": "behaviour",
+          "range": "ActionMenu",
+          "required": true
+        },
+        "target_ids": {
+          "name": "target_ids",
+          "description": "The sections, questions, choices or messages the action applies to. Showing an item also shows the question and sections that hold it, except that a follow-up question still needs its choice selected. Show, hide, enable and disable take sections, questions and choices; set and clear take choices; advice, alert, info and document take messages.",
+          "title": "Targets",
+          "from_schema": "https://example.com/Survey",
+          "rank": 6,
+          "owner": "RuleAction",
+          "domain_of": [
+            "RuleAction"
+          ],
+          "slot_group": "content",
+          "range": "WhitespaceMinimizedString",
+          "required": true,
+          "multivalued": true,
+          "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]*$"
+        }
+      },
+      "unique_keys": {
+        "ruleaction_key": {
+          "unique_key_name": "ruleaction_key",
+          "unique_key_slots": [
+            "survey_id",
+            "rule_id",
+            "order"
+          ],
+          "description": "A rule action is identified by its survey, rule and order."
+        }
+      }
+    },
+    "Container": {
+      "name": "Container",
+      "description": "Holds the tables of one or more surveys.",
+      "title": "Survey container",
+      "from_schema": "https://example.com/Survey",
+      "attributes": {
+        "Surveys": {
+          "name": "Surveys",
+          "title": "Surveys",
+          "from_schema": "https://example.com/Survey",
+          "owner": "Container",
+          "domain_of": [
+            "Container"
+          ],
+          "range": "Survey",
+          "multivalued": true,
+          "inlined": true,
+          "inlined_as_list": true
+        },
+        "Sections": {
+          "name": "Sections",
+          "title": "Sections",
+          "from_schema": "https://example.com/Survey",
+          "owner": "Container",
+          "domain_of": [
+            "Container"
+          ],
+          "range": "Section",
+          "multivalued": true,
+          "inlined": true,
+          "inlined_as_list": true
+        },
+        "Questions": {
+          "name": "Questions",
+          "title": "Questions",
+          "from_schema": "https://example.com/Survey",
+          "owner": "Container",
+          "domain_of": [
+            "Container"
+          ],
+          "range": "Question",
+          "multivalued": true,
+          "inlined": true,
+          "inlined_as_list": true
+        },
+        "Choices": {
+          "name": "Choices",
+          "title": "Choices",
+          "from_schema": "https://example.com/Survey",
+          "owner": "Container",
+          "domain_of": [
+            "Container"
+          ],
+          "range": "Choice",
+          "multivalued": true,
+          "inlined": true,
+          "inlined_as_list": true
+        },
+        "Messages": {
+          "name": "Messages",
+          "title": "Messages",
+          "from_schema": "https://example.com/Survey",
+          "owner": "Container",
+          "domain_of": [
+            "Container"
+          ],
+          "range": "Message",
+          "multivalued": true,
+          "inlined": true,
+          "inlined_as_list": true
+        },
+        "Rules": {
+          "name": "Rules",
+          "title": "Rules",
+          "from_schema": "https://example.com/Survey",
+          "owner": "Container",
+          "domain_of": [
+            "Container"
+          ],
+          "range": "Rule",
+          "multivalued": true,
+          "inlined": true,
+          "inlined_as_list": true
+        },
+        "RuleConditions": {
+          "name": "RuleConditions",
+          "title": "Rule conditions",
+          "from_schema": "https://example.com/Survey",
+          "owner": "Container",
+          "domain_of": [
+            "Container"
+          ],
+          "range": "RuleCondition",
+          "multivalued": true,
+          "inlined": true,
+          "inlined_as_list": true
+        },
+        "RuleActions": {
+          "name": "RuleActions",
+          "title": "Rule actions",
+          "from_schema": "https://example.com/Survey",
+          "owner": "Container",
+          "domain_of": [
+            "Container"
+          ],
+          "range": "RuleAction",
+          "multivalued": true,
+          "inlined": true,
+          "inlined_as_list": true
+        }
+      },
+      "tree_root": true
+    }
+  },
+  "slots": {
+    "survey_id": {
+      "name": "survey_id",
+      "title": "Survey ID",
+      "from_schema": "https://example.com/Survey",
+      "domain_of": [
+        "Survey",
+        "Section",
+        "Question",
+        "Choice",
+        "Message",
+        "Rule",
+        "RuleCondition",
+        "RuleAction"
+      ],
+      "slot_group": "key",
+      "range": "WhitespaceMinimizedString",
+      "required": true
+    },
+    "title": {
+      "name": "title",
+      "title": "Title",
+      "from_schema": "https://example.com/Survey",
+      "domain_of": [
+        "Survey",
+        "Section",
+        "Message"
+      ],
+      "slot_group": "content",
+      "range": "WhitespaceMinimizedString"
+    },
+    "version": {
+      "name": "version",
+      "description": "The survey version.",
+      "title": "Version",
+      "examples": [
+        {
+          "value": "1.3.0"
+        }
+      ],
+      "from_schema": "https://example.com/Survey",
+      "domain_of": [
+        "Survey"
+      ],
+      "slot_group": "content",
+      "range": "WhitespaceMinimizedString"
+    },
+    "description": {
+      "name": "description",
+      "title": "Description",
+      "from_schema": "https://example.com/Survey",
+      "domain_of": [
+        "Survey",
+        "Rule"
+      ],
+      "slot_group": "content",
+      "range": "string"
+    },
+    "in_language": {
+      "name": "in_language",
+      "description": "The language of the survey text, as a language code.",
+      "title": "Language",
+      "examples": [
+        {
+          "value": "en"
+        }
+      ],
+      "from_schema": "https://example.com/Survey",
+      "domain_of": [
+        "Survey"
+      ],
+      "slot_group": "content",
+      "range": "WhitespaceMinimizedString"
+    },
+    "status_choice_ids": {
+      "name": "status_choice_ids",
+      "description": "Choices the engine shows in a status bar, lit up while they are selected. Useful for outcomes that rules set, such as a recommended decision.",
+      "title": "Status choices",
+      "from_schema": "https://example.com/Survey",
+      "domain_of": [
+        "Survey"
+      ],
+      "slot_group": "behaviour",
+      "range": "WhitespaceMinimizedString",
+      "multivalued": true,
+      "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]*$"
+    },
+    "start_message_id": {
+      "name": "start_message_id",
+      "description": "A page message the engine shows first, before any section.",
+      "title": "Start page",
+      "from_schema": "https://example.com/Survey",
+      "domain_of": [
+        "Survey"
+      ],
+      "slot_group": "behaviour",
+      "range": "WhitespaceMinimizedString",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]*$"
+    },
+    "author_notes": {
+      "name": "author_notes",
+      "description": "Notes for survey authors and developers. Not shown to respondents.",
+      "title": "Author notes",
+      "from_schema": "https://example.com/Survey",
+      "domain_of": [
+        "Survey",
+        "Section",
+        "Question",
+        "Choice",
+        "Message",
+        "Rule"
+      ],
+      "slot_group": "mapping",
+      "range": "string"
+    },
+    "section_id": {
+      "name": "section_id",
+      "title": "Section ID",
+      "from_schema": "https://example.com/Survey",
+      "domain_of": [
+        "Section",
+        "Question"
+      ],
+      "slot_group": "key",
+      "range": "WhitespaceMinimizedString",
+      "required": true
+    },
+    "order": {
+      "name": "order",
+      "description": "Position among sibling rows; rows are shown in ascending order, and rows with no order keep the order of the tab.",
+      "title": "Order",
+      "from_schema": "https://example.com/Survey",
+      "domain_of": [
+        "Section",
+        "Question",
+        "Choice",
+        "Message",
+        "Rule",
+        "RuleCondition",
+        "RuleAction"
+      ],
+      "slot_group": "key",
+      "range": "integer",
+      "minimum_value": 0
+    },
+    "parent_section_id": {
+      "name": "parent_section_id",
+      "description": "A section that this section is shown inside, after the parent's own questions. Leave empty for a top-level section, which appears in the survey menu.",
+      "title": "Parent section",
+      "from_schema": "https://example.com/Survey",
+      "domain_of": [
+        "Section"
+      ],
+      "slot_group": "key",
+      "range": "WhitespaceMinimizedString",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]*$"
+    },
+    "section_type": {
+      "name": "section_type",
+      "description": "Questionnaire sections ask questions. Report sections are documents built from the statements rules show. Form sections are printable forms.",
+      "title": "Section type",
+      "from_schema": "https://example.com/Survey",
+      "domain_of": [
+        "Section"
+      ],
+      "slot_group": "behaviour",
+      "range": "SectionTypeMenu",
+      "required": true
+    },
+    "text": {
+      "name": "text",
+      "title": "Text",
+      "from_schema": "https://example.com/Survey",
+      "domain_of": [
+        "Section",
+        "Question",
+        "Choice",
+        "Message"
+      ],
+      "slot_group": "content",
+      "range": "string"
+    },
+    "initially": {
+      "name": "initially",
+      "description": "How the item appears before any rule acts on it: visible (the default), hidden, or disabled (shown greyed out and cannot be answered).",
+      "title": "Initially",
+      "from_schema": "https://example.com/Survey",
+      "domain_of": [
+        "Section",
+        "Question",
+        "Choice"
+      ],
+      "slot_group": "behaviour",
+      "range": "VisibilityMenu"
+    },
+    "question_id": {
+      "name": "question_id",
+      "title": "Question ID",
+      "from_schema": "https://example.com/Survey",
+      "domain_of": [
+        "Question",
+        "Choice"
+      ],
+      "slot_group": "key",
+      "range": "WhitespaceMinimizedString",
+      "required": true
+    },
+    "parent_choice_id": {
+      "name": "parent_choice_id",
+      "description": "A choice that this question follows up. The question appears only while that choice is selected. Leave empty for a question at the top level of its section.",
+      "title": "Follows choice",
+      "from_schema": "https://example.com/Survey",
+      "domain_of": [
+        "Question"
+      ],
+      "slot_group": "key",
+      "range": "WhitespaceMinimizedString",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]*$"
+    },
+    "input_type": {
+      "name": "input_type",
+      "description": "How the question is answered: pick one, pick any, a text, number or date entry, or a statement (text only, no answer).",
+      "title": "Input type",
+      "from_schema": "https://example.com/Survey",
+      "domain_of": [
+        "Question"
+      ],
+      "slot_group": "behaviour",
+      "range": "InputTypeMenu",
+      "required": true
+    },
+    "required": {
+      "name": "required",
+      "description": "The respondent must answer this question while it is shown.",
+      "title": "Required",
+      "from_schema": "https://example.com/Survey",
+      "domain_of": [
+        "Question"
+      ],
+      "slot_group": "behaviour",
+      "range": "boolean"
+    },
+    "minimum_value": {
+      "name": "minimum_value",
+      "description": "Smallest number accepted by a number question.",
+      "title": "Minimum",
+      "from_schema": "https://example.com/Survey",
+      "domain_of": [
+        "Question"
+      ],
+      "slot_group": "behaviour",
+      "range": "decimal"
+    },
+    "maximum_value": {
+      "name": "maximum_value",
+      "description": "Largest number accepted by a number question.",
+      "title": "Maximum",
+      "from_schema": "https://example.com/Survey",
+      "domain_of": [
+        "Question"
+      ],
+      "slot_group": "behaviour",
+      "range": "decimal"
+    },
+    "placeholder": {
+      "name": "placeholder",
+      "description": "Hint text shown inside an empty text, number or date entry.",
+      "title": "Placeholder",
+      "from_schema": "https://example.com/Survey",
+      "domain_of": [
+        "Question"
+      ],
+      "slot_group": "content",
+      "range": "WhitespaceMinimizedString"
+    },
+    "help_message_ids": {
+      "name": "help_message_ids",
+      "description": "Messages that respondents can open from help icons beside this item. Document messages open as a page; help messages open in the help panel.",
+      "title": "Help messages",
+      "from_schema": "https://example.com/Survey",
+      "domain_of": [
+        "Question",
+        "Choice"
+      ],
+      "slot_group": "content",
+      "range": "WhitespaceMinimizedString",
+      "multivalued": true,
+      "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]*$"
+    },
+    "term_id": {
+      "name": "term_id",
+      "title": "Term",
+      "examples": [
+        {
+          "value": "OBI:0000011"
+        }
+      ],
+      "from_schema": "https://example.com/Survey",
+      "domain_of": [
+        "Question",
+        "Choice"
+      ],
+      "slot_group": "mapping",
+      "range": "uriorcurie"
+    },
+    "choice_id": {
+      "name": "choice_id",
+      "description": "A coding name for the choice, unique within the survey. Rules refer to choices by this ID.",
+      "title": "Choice ID",
+      "comments": [
+        "IDs of sections, questions, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
+      ],
+      "examples": [
+        {
+          "value": "s1_youth"
+        }
+      ],
+      "from_schema": "https://example.com/Survey",
+      "identifier": true,
+      "domain_of": [
+        "Choice"
+      ],
+      "slot_group": "key",
+      "range": "WhitespaceMinimizedString",
+      "required": true,
+      "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]*$"
+    },
+    "value": {
+      "name": "value",
+      "title": "Value",
+      "from_schema": "https://example.com/Survey",
+      "domain_of": [
+        "Choice",
+        "RuleCondition"
+      ],
+      "slot_group": "content",
+      "range": "WhitespaceMinimizedString"
+    },
+    "choice_type": {
+      "name": "choice_type",
+      "description": "Leave empty to follow the question (pick one or pick any). Exclusive clears the question's other choices when picked, like \"None of the above\". Inclusive can be picked alongside others in a pick-one question. A button runs its rules when pressed. With text adds a text box, like \"Other, please specify\".",
+      "title": "Choice type",
+      "from_schema": "https://example.com/Survey",
+      "domain_of": [
+        "Choice"
+      ],
+      "slot_group": "behaviour",
+      "range": "ChoiceTypeMenu"
+    },
+    "initially_selected": {
+      "name": "initially_selected",
+      "description": "The choice starts out selected.",
+      "title": "Initially selected",
+      "from_schema": "https://example.com/Survey",
+      "domain_of": [
+        "Choice"
+      ],
+      "slot_group": "behaviour",
+      "range": "boolean"
+    },
+    "message_id": {
+      "name": "message_id",
+      "description": "A coding name for the message, unique within the survey.",
+      "title": "Message ID",
+      "comments": [
+        "IDs of sections, questions, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
+      ],
+      "examples": [
+        {
+          "value": "help_1"
+        }
+      ],
+      "from_schema": "https://example.com/Survey",
+      "identifier": true,
+      "domain_of": [
+        "Message"
+      ],
+      "slot_group": "key",
+      "range": "WhitespaceMinimizedString",
+      "required": true,
+      "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]*$"
+    },
+    "message_type": {
+      "name": "message_type",
+      "description": "Help messages are short and appear in the help panel. Documents are longer and open in place of the survey, with a way back. Pages are stand-alone pages listed in the survey menu, such as an introduction.",
+      "title": "Message type",
+      "from_schema": "https://example.com/Survey",
+      "domain_of": [
+        "Message"
+      ],
+      "slot_group": "behaviour",
+      "range": "MessageTypeMenu",
+      "required": true
+    },
+    "rule_id": {
+      "name": "rule_id",
+      "title": "Rule ID",
+      "from_schema": "https://example.com/Survey",
+      "domain_of": [
+        "Rule",
+        "RuleCondition",
+        "RuleAction"
+      ],
+      "slot_group": "key",
+      "range": "WhitespaceMinimizedString",
+      "required": true
+    },
+    "match": {
+      "name": "match",
+      "description": "Whether all (the default), any, or none of the rule's conditions must hold.",
+      "title": "Match",
+      "from_schema": "https://example.com/Survey",
+      "domain_of": [
+        "Rule"
+      ],
+      "slot_group": "behaviour",
+      "range": "RuleMatchMenu"
+    },
+    "trigger_ids": {
+      "name": "trigger_ids",
+      "description": "Items whose change makes the rule's advice, alert, info and document actions appear, for example a \"Done\" button. Leave empty to have them appear when the rule starts to hold. Show, hide, enable, disable, set and clear actions always follow the current answers.",
+      "title": "Triggers",
+      "from_schema": "https://example.com/Survey",
+      "domain_of": [
+        "Rule"
+      ],
+      "slot_group": "behaviour",
+      "range": "WhitespaceMinimizedString",
+      "multivalued": true,
+      "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]*$"
+    },
+    "subject_id": {
+      "name": "subject_id",
+      "description": "The choice, question or rule being tested.",
+      "title": "Item",
+      "from_schema": "https://example.com/Survey",
+      "domain_of": [
+        "RuleCondition"
+      ],
+      "slot_group": "content",
+      "range": "WhitespaceMinimizedString",
+      "required": true,
+      "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]*$"
+    },
+    "operator": {
+      "name": "operator",
+      "description": "The test made on the item. Is true (the default) means a choice is selected, a question is answered, or a rule holds. Comparisons apply to a question's answer; count tests apply to the number of choices selected in a question.",
+      "title": "Test",
+      "from_schema": "https://example.com/Survey",
+      "domain_of": [
+        "RuleCondition"
+      ],
+      "slot_group": "content",
+      "range": "ConditionOperatorMenu"
+    },
+    "branch": {
+      "name": "branch",
+      "description": "Then (the default): act while the rule holds. Else: act while it does not.",
+      "title": "When",
+      "from_schema": "https://example.com/Survey",
+      "domain_of": [
+        "RuleAction"
+      ],
+      "slot_group": "behaviour",
+      "range": "RuleBranchMenu"
+    },
+    "action": {
+      "name": "action",
+      "description": "What to do to the target items.",
+      "title": "Action",
+      "from_schema": "https://example.com/Survey",
+      "domain_of": [
+        "RuleAction"
+      ],
+      "slot_group": "behaviour",
+      "range": "ActionMenu",
+      "required": true
+    },
+    "target_ids": {
+      "name": "target_ids",
+      "description": "The sections, questions, choices or messages the action applies to. Showing an item also shows the question and sections that hold it, except that a follow-up question still needs its choice selected. Show, hide, enable and disable take sections, questions and choices; set and clear take choices; advice, alert, info and document take messages.",
+      "title": "Targets",
+      "from_schema": "https://example.com/Survey",
+      "domain_of": [
+        "RuleAction"
+      ],
+      "slot_group": "content",
+      "range": "WhitespaceMinimizedString",
+      "required": true,
+      "multivalued": true,
+      "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]*$"
+    }
+  },
+  "enums": {
+    "SectionTypeMenu": {
+      "name": "SectionTypeMenu",
+      "title": "Section type menu",
+      "from_schema": "https://example.com/Survey",
+      "permissible_values": {
+        "questionnaire": {
+          "text": "questionnaire",
+          "description": "Questions for respondents to answer.",
+          "title": "questionnaire"
+        },
+        "report": {
+          "text": "report",
+          "description": "A document made of the statements that rules show.",
+          "title": "report"
+        },
+        "form": {
+          "text": "form",
+          "description": "A printable form.",
+          "title": "form"
+        }
+      }
+    },
+    "InputTypeMenu": {
+      "name": "InputTypeMenu",
+      "title": "Input type menu",
+      "from_schema": "https://example.com/Survey",
+      "permissible_values": {
+        "single": {
+          "text": "single",
+          "description": "Pick one choice.",
+          "title": "single"
+        },
+        "multiple": {
+          "text": "multiple",
+          "description": "Pick any number of choices.",
+          "title": "multiple"
+        },
+        "text": {
+          "text": "text",
+          "description": "A one-line text entry.",
+          "title": "text"
+        },
+        "textarea": {
+          "text": "textarea",
+          "description": "A multi-line text entry.",
+          "title": "textarea"
+        },
+        "number": {
+          "text": "number",
+          "description": "A number entry.",
+          "title": "number"
+        },
+        "date": {
+          "text": "date",
+          "description": "A date entry.",
+          "title": "date"
+        },
+        "statement": {
+          "text": "statement",
+          "description": "Text only, with no answer.",
+          "title": "statement"
+        }
+      }
+    },
+    "ChoiceTypeMenu": {
+      "name": "ChoiceTypeMenu",
+      "title": "Choice type menu",
+      "from_schema": "https://example.com/Survey",
+      "permissible_values": {
+        "exclusive": {
+          "text": "exclusive",
+          "description": "Picking it clears the question's other choices.",
+          "title": "exclusive"
+        },
+        "inclusive": {
+          "text": "inclusive",
+          "description": "Can be picked together with other choices of a pick-one question.",
+          "title": "inclusive"
+        },
+        "button": {
+          "text": "button",
+          "description": "A button that runs rules when pressed.",
+          "title": "button"
+        },
+        "with_text": {
+          "text": "with_text",
+          "description": "A choice with its own text entry.",
+          "title": "with_text"
+        }
+      }
+    },
+    "VisibilityMenu": {
+      "name": "VisibilityMenu",
+      "title": "Visibility menu",
+      "from_schema": "https://example.com/Survey",
+      "permissible_values": {
+        "visible": {
+          "text": "visible",
+          "description": "Shown and can be answered.",
+          "title": "visible"
+        },
+        "hidden": {
+          "text": "hidden",
+          "description": "Not shown.",
+          "title": "hidden"
+        },
+        "disabled": {
+          "text": "disabled",
+          "description": "Shown greyed out and cannot be answered.",
+          "title": "disabled"
+        }
+      }
+    },
+    "MessageTypeMenu": {
+      "name": "MessageTypeMenu",
+      "title": "Message type menu",
+      "from_schema": "https://example.com/Survey",
+      "permissible_values": {
+        "help": {
+          "text": "help",
+          "description": "Short text for the help panel.",
+          "title": "help"
+        },
+        "document": {
+          "text": "document",
+          "description": "A longer document opened in place of the survey.",
+          "title": "document"
+        },
+        "page": {
+          "text": "page",
+          "description": "A stand-alone page listed in the survey menu.",
+          "title": "page"
+        }
+      }
+    },
+    "RuleMatchMenu": {
+      "name": "RuleMatchMenu",
+      "title": "Rule match menu",
+      "from_schema": "https://example.com/Survey",
+      "permissible_values": {
+        "all": {
+          "text": "all",
+          "description": "Every condition must hold.",
+          "title": "all"
+        },
+        "any": {
+          "text": "any",
+          "description": "At least one condition must hold.",
+          "title": "any"
+        },
+        "none": {
+          "text": "none",
+          "description": "No condition may hold.",
+          "title": "none"
+        }
+      }
+    },
+    "RuleBranchMenu": {
+      "name": "RuleBranchMenu",
+      "title": "Rule branch menu",
+      "from_schema": "https://example.com/Survey",
+      "permissible_values": {
+        "then": {
+          "text": "then",
+          "description": "Act while the rule holds.",
+          "title": "then"
+        },
+        "else": {
+          "text": "else",
+          "description": "Act while the rule does not hold.",
+          "title": "else"
+        }
+      }
+    },
+    "ConditionOperatorMenu": {
+      "name": "ConditionOperatorMenu",
+      "title": "Condition test menu",
+      "from_schema": "https://example.com/Survey",
+      "permissible_values": {
+        "is_true": {
+          "text": "is_true",
+          "description": "The choice is selected, the question is answered, or the rule holds.",
+          "title": "is_true"
+        },
+        "is_false": {
+          "text": "is_false",
+          "description": "The choice is not selected, the question is not answered, or the rule does not hold.",
+          "title": "is_false"
+        },
+        "equals": {
+          "text": "equals",
+          "description": "The answer equals the value.",
+          "title": "equals"
+        },
+        "not_equals": {
+          "text": "not_equals",
+          "description": "The answer does not equal the value.",
+          "title": "not_equals"
+        },
+        "less_than": {
+          "text": "less_than",
+          "description": "The answer is less than the value.",
+          "title": "less_than"
+        },
+        "at_most": {
+          "text": "at_most",
+          "description": "The answer is at most the value.",
+          "title": "at_most"
+        },
+        "greater_than": {
+          "text": "greater_than",
+          "description": "The answer is greater than the value.",
+          "title": "greater_than"
+        },
+        "at_least": {
+          "text": "at_least",
+          "description": "The answer is at least the value.",
+          "title": "at_least"
+        },
+        "contains": {
+          "text": "contains",
+          "description": "The answer contains the value as text.",
+          "title": "contains"
+        },
+        "matches": {
+          "text": "matches",
+          "description": "The answer matches the value as a regular expression.",
+          "title": "matches"
+        },
+        "count_at_least": {
+          "text": "count_at_least",
+          "description": "At least this many of the question's choices are selected.",
+          "title": "count_at_least"
+        },
+        "count_at_most": {
+          "text": "count_at_most",
+          "description": "At most this many of the question's choices are selected.",
+          "title": "count_at_most"
+        }
+      }
+    },
+    "ActionMenu": {
+      "name": "ActionMenu",
+      "title": "Action menu",
+      "from_schema": "https://example.com/Survey",
+      "permissible_values": {
+        "show": {
+          "text": "show",
+          "description": "Show the targets, and the question and sections that hold them.",
+          "title": "show"
+        },
+        "hide": {
+          "text": "hide",
+          "description": "Hide the targets.",
+          "title": "hide"
+        },
+        "enable": {
+          "text": "enable",
+          "description": "Let the targets be answered.",
+          "title": "enable"
+        },
+        "disable": {
+          "text": "disable",
+          "description": "Grey out the targets so they cannot be answered.",
+          "title": "disable"
+        },
+        "set": {
+          "text": "set",
+          "description": "Select the target choices.",
+          "title": "set"
+        },
+        "clear": {
+          "text": "clear",
+          "description": "Clear the target choices.",
+          "title": "clear"
+        },
+        "advice": {
+          "text": "advice",
+          "description": "Show the target messages as advice.",
+          "title": "advice"
+        },
+        "alert": {
+          "text": "alert",
+          "description": "Show the target messages as an alert.",
+          "title": "alert"
+        },
+        "info": {
+          "text": "info",
+          "description": "Show the target messages as information.",
+          "title": "info"
+        },
+        "document": {
+          "text": "document",
+          "description": "Open the target document.",
+          "title": "document"
+        }
+      }
+    }
+  },
+  "types": {
+    "WhitespaceMinimizedString": {
+      "name": "WhitespaceMinimizedString",
+      "description": "A string that has all whitespace trimmed off of beginning and end, and all internal whitespace segments reduced to single spaces. Whitespace includes #x9 (tab), #xA (linefeed), and #xD (carriage return).",
+      "from_schema": "https://example.com/Survey",
+      "typeof": "string",
+      "base": "str",
+      "uri": "xsd:token"
+    },
+    "Provenance": {
+      "name": "Provenance",
+      "description": "A field containing a DataHarmonizer versioning marker. It is issued by DataHarmonizer when validation is applied to a given row of data.",
+      "from_schema": "https://example.com/Survey",
+      "typeof": "string",
+      "base": "str",
+      "uri": "xsd:token"
+    },
+    "string": {
+      "name": "string",
+      "description": "A character string",
+      "notes": [
+        "In RDF serializations, a slot with range of string is treated as a literal or type xsd:string. If you are authoring schemas in LinkML YAML, the type is referenced with the lower case \"string\"."
+      ],
+      "from_schema": "https://example.com/Survey",
+      "exact_mappings": [
+        "schema:Text"
+      ],
+      "base": "str",
+      "uri": "xsd:string"
+    },
+    "integer": {
+      "name": "integer",
+      "description": "An integer",
+      "notes": [
+        "If you are authoring schemas in LinkML YAML, the type is referenced with the lower case \"integer\"."
+      ],
+      "from_schema": "https://example.com/Survey",
+      "exact_mappings": [
+        "schema:Integer"
+      ],
+      "base": "int",
+      "uri": "xsd:integer"
+    },
+    "boolean": {
+      "name": "boolean",
+      "description": "A binary (true or false) value",
+      "notes": [
+        "If you are authoring schemas in LinkML YAML, the type is referenced with the lower case \"boolean\"."
+      ],
+      "from_schema": "https://example.com/Survey",
+      "exact_mappings": [
+        "schema:Boolean"
+      ],
+      "base": "Bool",
+      "uri": "xsd:boolean",
+      "repr": "bool"
+    },
+    "float": {
+      "name": "float",
+      "description": "A real number that conforms to the xsd:float specification",
+      "notes": [
+        "If you are authoring schemas in LinkML YAML, the type is referenced with the lower case \"float\"."
+      ],
+      "from_schema": "https://example.com/Survey",
+      "exact_mappings": [
+        "schema:Float"
+      ],
+      "base": "float",
+      "uri": "xsd:float"
+    },
+    "double": {
+      "name": "double",
+      "description": "A real number that conforms to the xsd:double specification",
+      "notes": [
+        "If you are authoring schemas in LinkML YAML, the type is referenced with the lower case \"double\"."
+      ],
+      "from_schema": "https://example.com/Survey",
+      "close_mappings": [
+        "schema:Float"
+      ],
+      "base": "float",
+      "uri": "xsd:double"
+    },
+    "decimal": {
+      "name": "decimal",
+      "description": "A real number with arbitrary precision that conforms to the xsd:decimal specification",
+      "notes": [
+        "If you are authoring schemas in LinkML YAML, the type is referenced with the lower case \"decimal\"."
+      ],
+      "from_schema": "https://example.com/Survey",
+      "broad_mappings": [
+        "schema:Number"
+      ],
+      "base": "Decimal",
+      "uri": "xsd:decimal"
+    },
+    "time": {
+      "name": "time",
+      "description": "A time object represents a (local) time of day, independent of any particular day",
+      "notes": [
+        "URI is dateTime because OWL reasoners do not work with straight date or time",
+        "If you are authoring schemas in LinkML YAML, the type is referenced with the lower case \"time\"."
+      ],
+      "from_schema": "https://example.com/Survey",
+      "exact_mappings": [
+        "schema:Time"
+      ],
+      "base": "XSDTime",
+      "uri": "xsd:time",
+      "repr": "str"
+    },
+    "date": {
+      "name": "date",
+      "description": "a date (year, month and day) in an idealized calendar",
+      "notes": [
+        "URI is dateTime because OWL reasoners don't work with straight date or time",
+        "If you are authoring schemas in LinkML YAML, the type is referenced with the lower case \"date\"."
+      ],
+      "from_schema": "https://example.com/Survey",
+      "exact_mappings": [
+        "schema:Date"
+      ],
+      "base": "XSDDate",
+      "uri": "xsd:date",
+      "repr": "str"
+    },
+    "datetime": {
+      "name": "datetime",
+      "description": "The combination of a date and time",
+      "notes": [
+        "If you are authoring schemas in LinkML YAML, the type is referenced with the lower case \"datetime\"."
+      ],
+      "from_schema": "https://example.com/Survey",
+      "exact_mappings": [
+        "schema:DateTime"
+      ],
+      "base": "XSDDateTime",
+      "uri": "xsd:dateTime",
+      "repr": "str"
+    },
+    "date_or_datetime": {
+      "name": "date_or_datetime",
+      "description": "Either a date or a datetime",
+      "notes": [
+        "If you are authoring schemas in LinkML YAML, the type is referenced with the lower case \"date_or_datetime\"."
+      ],
+      "from_schema": "https://example.com/Survey",
+      "base": "str",
+      "uri": "linkml:DateOrDatetime",
+      "repr": "str"
+    },
+    "uriorcurie": {
+      "name": "uriorcurie",
+      "description": "a URI or a CURIE",
+      "notes": [
+        "If you are authoring schemas in LinkML YAML, the type is referenced with the lower case \"uriorcurie\"."
+      ],
+      "from_schema": "https://example.com/Survey",
+      "base": "URIorCURIE",
+      "uri": "xsd:anyURI",
+      "repr": "str"
+    },
+    "curie": {
+      "name": "curie",
+      "conforms_to": "https://www.w3.org/TR/curie/",
+      "description": "a compact URI",
+      "notes": [
+        "If you are authoring schemas in LinkML YAML, the type is referenced with the lower case \"curie\"."
+      ],
+      "comments": [
+        "in RDF serializations this MUST be expanded to a URI",
+        "in non-RDF serializations MAY be serialized as the compact representation"
+      ],
+      "from_schema": "https://example.com/Survey",
+      "base": "Curie",
+      "uri": "xsd:string",
+      "repr": "str"
+    },
+    "uri": {
+      "name": "uri",
+      "conforms_to": "https://www.ietf.org/rfc/rfc3987.txt",
+      "description": "a complete URI",
+      "notes": [
+        "If you are authoring schemas in LinkML YAML, the type is referenced with the lower case \"uri\"."
+      ],
+      "comments": [
+        "in RDF serializations a slot with range of uri is treated as a literal or type xsd:anyURI unless it is an identifier or a reference to an identifier, in which case it is translated directly to a node"
+      ],
+      "from_schema": "https://example.com/Survey",
+      "close_mappings": [
+        "schema:URL"
+      ],
+      "base": "URI",
+      "uri": "xsd:anyURI",
+      "repr": "str"
+    },
+    "ncname": {
+      "name": "ncname",
+      "description": "Prefix part of CURIE",
+      "notes": [
+        "If you are authoring schemas in LinkML YAML, the type is referenced with the lower case \"ncname\"."
+      ],
+      "from_schema": "https://example.com/Survey",
+      "base": "NCName",
+      "uri": "xsd:string",
+      "repr": "str"
+    },
+    "objectidentifier": {
+      "name": "objectidentifier",
+      "description": "A URI or CURIE that represents an object in the model.",
+      "notes": [
+        "If you are authoring schemas in LinkML YAML, the type is referenced with the lower case \"objectidentifier\"."
+      ],
+      "comments": [
+        "Used for inheritance and type checking"
+      ],
+      "from_schema": "https://example.com/Survey",
+      "base": "ElementIdentifier",
+      "uri": "shex:iri",
+      "repr": "str"
+    },
+    "nodeidentifier": {
+      "name": "nodeidentifier",
+      "description": "A URI, CURIE or BNODE that represents a node in a model.",
+      "notes": [
+        "If you are authoring schemas in LinkML YAML, the type is referenced with the lower case \"nodeidentifier\"."
+      ],
+      "from_schema": "https://example.com/Survey",
+      "base": "NodeIdentifier",
+      "uri": "shex:nonLiteral",
+      "repr": "str"
+    },
+    "jsonpointer": {
+      "name": "jsonpointer",
+      "conforms_to": "https://datatracker.ietf.org/doc/html/rfc6901",
+      "description": "A string encoding a JSON Pointer. The value of the string MUST conform to JSON Point syntax and SHOULD dereference to a valid object within the current instance document when encoded in tree form.",
+      "notes": [
+        "If you are authoring schemas in LinkML YAML, the type is referenced with the lower case \"jsonpointer\"."
+      ],
+      "from_schema": "https://example.com/Survey",
+      "base": "str",
+      "uri": "xsd:string",
+      "repr": "str"
+    },
+    "jsonpath": {
+      "name": "jsonpath",
+      "conforms_to": "https://www.ietf.org/archive/id/draft-goessner-dispatch-jsonpath-00.html",
+      "description": "A string encoding a JSON Path. The value of the string MUST conform to JSON Point syntax and SHOULD dereference to zero or more valid objects within the current instance document when encoded in tree form.",
+      "notes": [
+        "If you are authoring schemas in LinkML YAML, the type is referenced with the lower case \"jsonpath\"."
+      ],
+      "from_schema": "https://example.com/Survey",
+      "base": "str",
+      "uri": "xsd:string",
+      "repr": "str"
+    },
+    "sparqlpath": {
+      "name": "sparqlpath",
+      "conforms_to": "https://www.w3.org/TR/sparql11-query/#propertypaths",
+      "description": "A string encoding a SPARQL Property Path. The value of the string MUST conform to SPARQL syntax and SHOULD dereference to zero or more valid objects within the current instance document when encoded as RDF.",
+      "notes": [
+        "If you are authoring schemas in LinkML YAML, the type is referenced with the lower case \"sparqlpath\"."
+      ],
+      "from_schema": "https://example.com/Survey",
+      "base": "str",
+      "uri": "xsd:string",
+      "repr": "str"
+    }
+  },
+  "settings": {
+    "Title_Case": {
+      "setting_key": "Title_Case",
+      "setting_value": "(((?<=\\b)[^a-z\\W]\\w*?|[\\W])+)"
+    },
+    "UPPER_CASE": {
+      "setting_key": "UPPER_CASE",
+      "setting_value": "[A-Z\\W\\d_]*"
+    },
+    "lower_case": {
+      "setting_key": "lower_case",
+      "setting_value": "[a-z\\W\\d_]*"
+    }
+  },
+  "extensions": {},
+  "@type": "OrderedDict"
+}
