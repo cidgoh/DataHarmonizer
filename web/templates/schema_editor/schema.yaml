@@ -1500,9 +1500,9 @@ enums:
       en:
         text: en
         title: English (en)
-      en-BR:
-        text: en-BR
-        title: English (Brazil) (en-BR)
+      en-GB:
+        text: en-GB
+        title: English (United Kingdom) (en-GB)
       eo:
         text: eo
         title: Esperanto (eo)
