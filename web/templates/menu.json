@@ -369,13 +369,13 @@
       }
     }
   },
-  "Survey": {
-    "folder": "survey",
-    "id": "https://example.com/Survey",
-    "version": "0.2.0",
+  "Form": {
+    "folder": "form",
+    "id": "https://example.com/Form",
+    "version": "0.3.0",
     "templates": {
-      "Survey": {
-        "name": "Survey",
+      "Form": {
+        "name": "Form",
         "display": true
       },
       "Section": {

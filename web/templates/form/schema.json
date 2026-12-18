@@ -1,19 +1,19 @@
 {
-  "id": "https://example.com/Survey",
-  "name": "Survey",
-  "description": "A DataHarmonizer template for writing surveys, questionnaires and forms. A survey is split over 1-many tabs. Sections (an introduction, instructions, the form and its parts, a reference list) hold elements; an element is a question, a block of text or a reference. Questions hold choices, and choices can hold follow-up elements. Messages hold help text and documents. Three rule tabs (Rule, Rule condition, Rule action) say what happens when respondents answer: show, hide, enable or disable items, select or clear choices, and give advice, alerts or documents. DataHarmonizer is used to author the survey; the survey engine (a stand-alone web page) reads the saved JSON, presents the survey and collects the answers.",
-  "version": "0.2.0",
+  "id": "https://example.com/Form",
+  "name": "Form",
+  "description": "A DataHarmonizer template for writing forms, surveys and questionnaires. A form is split over 1-many tabs. Sections (an introduction, instructions, the questionnaire and its parts, a reference list) hold elements; an element is a question, a block of text or a reference. Questions hold choices, and choices can hold follow-up elements. Messages hold help text and documents. Three rule tabs (Rule, Rule condition, Rule action) say what happens when respondents answer: show, hide, enable or disable items, select or clear choices, and give advice, alerts or documents. DataHarmonizer is used to author the form; the form engine (a stand-alone web page) reads the saved JSON, presents the form and collects the answers.",
+  "version": "0.3.0",
   "in_language": "en",
-  "default_prefix": "survey",
+  "default_prefix": "form",
   "imports": [],
   "prefixes": {
     "linkml": {
       "prefix_prefix": "linkml",
       "prefix_reference": "https://w3id.org/linkml/"
     },
-    "survey": {
-      "prefix_prefix": "survey",
-      "prefix_reference": "https://example.com/Survey/"
+    "form": {
+      "prefix_prefix": "form",
+      "prefix_reference": "https://example.com/Form/"
     },
     "xsd": {
       "prefix_prefix": "xsd",
@@ -29,17 +29,17 @@
     }
   },
   "classes": {
-    "Survey": {
-      "name": "Survey",
-      "description": "One row per survey (questionnaire). A file can hold more than one survey; every other tab names the survey its rows belong to.",
-      "title": "Survey",
-      "from_schema": "https://example.com/Survey",
+    "Form": {
+      "name": "Form",
+      "description": "One row per form (questionnaire). A file can hold more than one form; every other tab names the form its rows belong to.",
+      "title": "Form",
+      "from_schema": "https://example.com/Form",
       "slot_usage": {
-        "survey_id": {
-          "name": "survey_id",
-          "description": "A short coding name for the survey or form, used to link the rows of every other tab to it.",
+        "form_id": {
+          "name": "form_id",
+          "description": "A short coding name for the form, used to link the rows of every other tab to it.",
           "comments": [
-            "IDs of sections, elements, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
+            "IDs of sections, elements, choices, messages and rules share one namespace within a form, because rules refer to them without saying what kind of item they are."
           ],
           "examples": [
             {
@@ -52,7 +52,7 @@
         },
         "title": {
           "name": "title",
-          "description": "The survey or form title shown to respondents.",
+          "description": "The form title shown to respondents.",
           "rank": 2,
           "required": true
         },
@@ -62,7 +62,7 @@
         },
         "description": {
           "name": "description",
-          "description": "What the survey is for.",
+          "description": "What the form is for.",
           "comments": [
             "HTML (bold, italics, lists, links, tables). Plain text works too: blank lines separate paragraphs."
           ],
@@ -83,24 +83,24 @@
         }
       },
       "attributes": {
-        "survey_id": {
-          "name": "survey_id",
-          "description": "A short coding name for the survey or form, used to link the rows of every other tab to it.",
-          "title": "Survey ID",
+        "form_id": {
+          "name": "form_id",
+          "description": "A short coding name for the form, used to link the rows of every other tab to it.",
+          "title": "Form ID",
           "comments": [
-            "IDs of sections, elements, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
+            "IDs of sections, elements, choices, messages and rules share one namespace within a form, because rules refer to them without saying what kind of item they are."
           ],
           "examples": [
             {
               "value": "bail_options"
             }
           ],
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 1,
           "identifier": true,
-          "owner": "Survey",
+          "owner": "Form",
           "domain_of": [
-            "Survey",
+            "Form",
             "Section",
             "Element",
             "Choice",
@@ -116,13 +116,13 @@
         },
         "title": {
           "name": "title",
-          "description": "The survey or form title shown to respondents.",
+          "description": "The form title shown to respondents.",
           "title": "Title",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 2,
-          "owner": "Survey",
+          "owner": "Form",
           "domain_of": [
-            "Survey",
+            "Form",
             "Section",
             "Message"
           ],
@@ -132,34 +132,34 @@
         },
         "version": {
           "name": "version",
-          "description": "The survey version, recorded with every set of collected answers.",
+          "description": "The form version, recorded with every set of collected answers.",
           "title": "Version",
           "examples": [
             {
               "value": "1.3.0"
             }
           ],
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 3,
-          "owner": "Survey",
+          "owner": "Form",
           "domain_of": [
-            "Survey"
+            "Form"
           ],
           "slot_group": "content",
           "range": "WhitespaceMinimizedString"
         },
         "description": {
           "name": "description",
-          "description": "What the survey is for.",
+          "description": "What the form is for.",
           "title": "Description",
           "comments": [
             "HTML (bold, italics, lists, links, tables). Plain text works too: blank lines separate paragraphs."
           ],
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 4,
-          "owner": "Survey",
+          "owner": "Form",
           "domain_of": [
-            "Survey",
+            "Form",
             "Section",
             "Element",
             "Choice",
@@ -171,18 +171,18 @@
         },
         "in_language": {
           "name": "in_language",
-          "description": "The language of the survey text, as a language code.",
+          "description": "The language of the form text, as a language code.",
           "title": "Language",
           "examples": [
             {
               "value": "en"
             }
           ],
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 5,
-          "owner": "Survey",
+          "owner": "Form",
           "domain_of": [
-            "Survey"
+            "Form"
           ],
           "slot_group": "content",
           "range": "WhitespaceMinimizedString"
@@ -191,11 +191,11 @@
           "name": "status_choice_ids",
           "description": "Choices shown in a status bar, lit up while they are selected. Useful for outcomes that rules set, such as a recommended decision.",
           "title": "Status choices",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 6,
-          "owner": "Survey",
+          "owner": "Form",
           "domain_of": [
-            "Survey"
+            "Form"
           ],
           "slot_group": "behaviour",
           "range": "WhitespaceMinimizedString",
@@ -204,13 +204,13 @@
         },
         "author_notes": {
           "name": "author_notes",
-          "description": "Notes for survey authors and developers. Not shown to respondents.",
+          "description": "Notes for form authors and developers. Not shown to respondents.",
           "title": "Author notes",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 7,
-          "owner": "Survey",
+          "owner": "Form",
           "domain_of": [
-            "Survey",
+            "Form",
             "Section",
             "Element",
             "Choice",
@@ -222,37 +222,37 @@
         }
       },
       "unique_keys": {
-        "survey_key": {
-          "unique_key_name": "survey_key",
+        "form_key": {
+          "unique_key_name": "form_key",
           "unique_key_slots": [
-            "survey_id"
+            "form_id"
           ],
-          "description": "A survey is identified by its survey ID."
+          "description": "A form is identified by its form ID."
         }
       }
     },
     "Section": {
       "name": "Section",
-      "description": "A section of a survey, shown as a page or menu entry by the survey engine, with a title, a description and its elements. Content sections hold text and references (an introduction, instructions, a reference list). Questionnaire sections ask questions and can be split into parts (child sections). Report sections are documents assembled from the text blocks that rules show. Printable form sections are forms laid out for printing.",
+      "description": "A section of a form, shown as a page or menu entry by the form engine, with a title, a description and its elements. Content sections hold text and references (an introduction, instructions, a reference list). Questionnaire sections ask questions and can be split into parts (child sections). Report sections are documents assembled from the text blocks that rules show. Printable form sections are forms laid out for printing.",
       "title": "Section",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "slot_usage": {
-        "survey_id": {
-          "name": "survey_id",
+        "form_id": {
+          "name": "form_id",
           "annotations": {
             "foreign_key": {
               "tag": "foreign_key",
-              "value": "Survey.survey_id"
+              "value": "Form.form_id"
             }
           },
-          "description": "The survey this row belongs to.",
+          "description": "The form this row belongs to.",
           "rank": 1
         },
         "section_id": {
           "name": "section_id",
-          "description": "A coding name for the section, unique within the survey.",
+          "description": "A coding name for the section, unique within the form.",
           "comments": [
-            "IDs of sections, elements, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
+            "IDs of sections, elements, choices, messages and rules share one namespace within a form, because rules refer to them without saying what kind of item they are."
           ],
           "examples": [
             {
@@ -304,21 +304,21 @@
         }
       },
       "attributes": {
-        "survey_id": {
-          "name": "survey_id",
+        "form_id": {
+          "name": "form_id",
           "annotations": {
             "foreign_key": {
               "tag": "foreign_key",
-              "value": "Survey.survey_id"
+              "value": "Form.form_id"
             }
           },
-          "description": "The survey this row belongs to.",
-          "title": "Survey ID",
-          "from_schema": "https://example.com/Survey",
+          "description": "The form this row belongs to.",
+          "title": "Form ID",
+          "from_schema": "https://example.com/Form",
           "rank": 1,
           "owner": "Section",
           "domain_of": [
-            "Survey",
+            "Form",
             "Section",
             "Element",
             "Choice",
@@ -333,17 +333,17 @@
         },
         "section_id": {
           "name": "section_id",
-          "description": "A coding name for the section, unique within the survey.",
+          "description": "A coding name for the section, unique within the form.",
           "title": "Section ID",
           "comments": [
-            "IDs of sections, elements, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
+            "IDs of sections, elements, choices, messages and rules share one namespace within a form, because rules refer to them without saying what kind of item they are."
           ],
           "examples": [
             {
               "value": "introduction"
             }
           ],
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 2,
           "identifier": true,
           "owner": "Section",
@@ -360,7 +360,7 @@
           "name": "order",
           "description": "Position among sibling rows; rows are shown in ascending order, and rows with no order keep the order of the tab.",
           "title": "Order",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 3,
           "owner": "Section",
           "domain_of": [
@@ -377,9 +377,9 @@
         },
         "parent_section_id": {
           "name": "parent_section_id",
-          "description": "A section that this section is a part of. Leave empty for a top-level section, which appears in the survey menu.",
+          "description": "A section that this section is a part of. Leave empty for a top-level section, which appears in the form menu.",
           "title": "Parent section",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 4,
           "owner": "Section",
           "domain_of": [
@@ -393,11 +393,11 @@
           "name": "title",
           "description": "The section heading and menu label. A part of another section can go without one.",
           "title": "Title",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 5,
           "owner": "Section",
           "domain_of": [
-            "Survey",
+            "Form",
             "Section",
             "Message"
           ],
@@ -409,7 +409,7 @@
           "name": "section_type",
           "description": "Content sections hold text and references, such as an introduction, instructions or a reference list. Questionnaire sections ask questions. Report sections are documents built from the text blocks that rules show. Printable form sections are forms laid out for printing.",
           "title": "Section type",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 6,
           "owner": "Section",
           "domain_of": [
@@ -426,11 +426,11 @@
           "comments": [
             "HTML (bold, italics, lists, links, tables). Plain text works too: blank lines separate paragraphs."
           ],
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 7,
           "owner": "Section",
           "domain_of": [
-            "Survey",
+            "Form",
             "Section",
             "Element",
             "Choice",
@@ -444,7 +444,7 @@
           "name": "parts_as_pages",
           "description": "Show each part (child section) of this section as its own page, with Back and Next, and list the parts in the menu. Otherwise the parts are shown one after another on this section's page.",
           "title": "Parts as pages",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 8,
           "owner": "Section",
           "domain_of": [
@@ -457,7 +457,7 @@
           "name": "initially",
           "description": "How the item appears before any rule acts on it: visible (the default), hidden, or disabled (shown greyed out and cannot be answered).",
           "title": "Initially",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 9,
           "owner": "Section",
           "domain_of": [
@@ -470,13 +470,13 @@
         },
         "author_notes": {
           "name": "author_notes",
-          "description": "Notes for survey authors and developers. Not shown to respondents.",
+          "description": "Notes for form authors and developers. Not shown to respondents.",
           "title": "Author notes",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 10,
           "owner": "Section",
           "domain_of": [
-            "Survey",
+            "Form",
             "Section",
             "Element",
             "Choice",
@@ -491,10 +491,10 @@
         "section_key": {
           "unique_key_name": "section_key",
           "unique_key_slots": [
-            "survey_id",
+            "form_id",
             "section_id"
           ],
-          "description": "A section is identified by its survey and section ID."
+          "description": "A section is identified by its form and section ID."
         }
       }
     },
@@ -502,24 +502,24 @@
       "name": "Element",
       "description": "One thing in a section, in order. An element is a question, a block of text, or a reference (name, description and see-also link). An element listed under a choice (parent choice ID) is a follow-up that appears only while that choice is selected.",
       "title": "Element",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "slot_usage": {
-        "survey_id": {
-          "name": "survey_id",
+        "form_id": {
+          "name": "form_id",
           "annotations": {
             "foreign_key": {
               "tag": "foreign_key",
-              "value": "Survey.survey_id"
+              "value": "Form.form_id"
             }
           },
-          "description": "The survey this row belongs to.",
+          "description": "The form this row belongs to.",
           "rank": 1
         },
         "element_id": {
           "name": "element_id",
-          "description": "A coding name for the element, unique within the survey. Collected answers are keyed by it.",
+          "description": "A coding name for the element, unique within the form. Collected answers are keyed by it.",
           "comments": [
-            "IDs of sections, elements, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
+            "IDs of sections, elements, choices, messages and rules share one namespace within a form, because rules refer to them without saying what kind of item they are."
           ],
           "examples": [
             {
@@ -605,21 +605,21 @@
         }
       },
       "attributes": {
-        "survey_id": {
-          "name": "survey_id",
+        "form_id": {
+          "name": "form_id",
           "annotations": {
             "foreign_key": {
               "tag": "foreign_key",
-              "value": "Survey.survey_id"
+              "value": "Form.form_id"
             }
           },
-          "description": "The survey this row belongs to.",
-          "title": "Survey ID",
-          "from_schema": "https://example.com/Survey",
+          "description": "The form this row belongs to.",
+          "title": "Form ID",
+          "from_schema": "https://example.com/Form",
           "rank": 1,
           "owner": "Element",
           "domain_of": [
-            "Survey",
+            "Form",
             "Section",
             "Element",
             "Choice",
@@ -634,17 +634,17 @@
         },
         "element_id": {
           "name": "element_id",
-          "description": "A coding name for the element, unique within the survey. Collected answers are keyed by it.",
+          "description": "A coding name for the element, unique within the form. Collected answers are keyed by it.",
           "title": "Element ID",
           "comments": [
-            "IDs of sections, elements, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
+            "IDs of sections, elements, choices, messages and rules share one namespace within a form, because rules refer to them without saying what kind of item they are."
           ],
           "examples": [
             {
               "value": "age"
             }
           ],
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 2,
           "identifier": true,
           "owner": "Element",
@@ -667,7 +667,7 @@
           },
           "description": "The section this element is in.",
           "title": "Section ID",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 3,
           "owner": "Element",
           "domain_of": [
@@ -682,7 +682,7 @@
           "name": "parent_choice_id",
           "description": "A choice that this element follows up. The element appears only while that choice is selected. Leave empty for an element at the top level of its section.",
           "title": "Follows choice",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 4,
           "owner": "Element",
           "domain_of": [
@@ -696,7 +696,7 @@
           "name": "order",
           "description": "Position among sibling rows; rows are shown in ascending order, and rows with no order keep the order of the tab.",
           "title": "Order",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 5,
           "owner": "Element",
           "domain_of": [
@@ -715,7 +715,7 @@
           "name": "element_type",
           "description": "A question (single, multiple, text, textarea, number or date), a block of text, or a reference.",
           "title": "Element type",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 6,
           "owner": "Element",
           "domain_of": [
@@ -729,7 +729,7 @@
           "name": "name",
           "description": "A short name: a reference's title, a heading for a block of text, or a short label for a question used in collected answers and reports.",
           "title": "Name",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 7,
           "owner": "Element",
           "domain_of": [
@@ -745,11 +745,11 @@
           "comments": [
             "HTML (bold, italics, lists, links, tables). Plain text works too: blank lines separate paragraphs."
           ],
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 8,
           "owner": "Element",
           "domain_of": [
-            "Survey",
+            "Form",
             "Section",
             "Element",
             "Choice",
@@ -768,7 +768,7 @@
               "value": "https://laws-lois.justice.gc.ca/eng/acts/c-46/"
             }
           ],
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 9,
           "owner": "Element",
           "domain_of": [
@@ -781,7 +781,7 @@
           "name": "initially",
           "description": "How the item appears before any rule acts on it: visible (the default), hidden, or disabled (shown greyed out and cannot be answered).",
           "title": "Initially",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 10,
           "owner": "Element",
           "domain_of": [
@@ -796,7 +796,7 @@
           "name": "required",
           "description": "The respondent must answer this question while it is shown.",
           "title": "Required",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 11,
           "owner": "Element",
           "domain_of": [
@@ -809,7 +809,7 @@
           "name": "minimum_value",
           "description": "Smallest number accepted by a number question.",
           "title": "Minimum",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 12,
           "owner": "Element",
           "domain_of": [
@@ -822,7 +822,7 @@
           "name": "maximum_value",
           "description": "Largest number accepted by a number question.",
           "title": "Maximum",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 13,
           "owner": "Element",
           "domain_of": [
@@ -835,7 +835,7 @@
           "name": "placeholder",
           "description": "Hint text shown inside an empty text, number or date entry.",
           "title": "Placeholder",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 14,
           "owner": "Element",
           "domain_of": [
@@ -848,7 +848,7 @@
           "name": "help_message_ids",
           "description": "Messages that respondents can open from help icons beside this item. Documents open in a dialog; help messages open in the help panel.",
           "title": "Help messages",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 15,
           "owner": "Element",
           "domain_of": [
@@ -869,7 +869,7 @@
               "value": "OBI:0000011"
             }
           ],
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 16,
           "owner": "Element",
           "domain_of": [
@@ -881,13 +881,13 @@
         },
         "author_notes": {
           "name": "author_notes",
-          "description": "Notes for survey authors and developers. Not shown to respondents.",
+          "description": "Notes for form authors and developers. Not shown to respondents.",
           "title": "Author notes",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 17,
           "owner": "Element",
           "domain_of": [
-            "Survey",
+            "Form",
             "Section",
             "Element",
             "Choice",
@@ -902,10 +902,10 @@
         "element_key": {
           "unique_key_name": "element_key",
           "unique_key_slots": [
-            "survey_id",
+            "form_id",
             "element_id"
           ],
-          "description": "An element is identified by its survey and element ID."
+          "description": "An element is identified by its form and element ID."
         }
       }
     },
@@ -913,17 +913,17 @@
       "name": "Choice",
       "description": "An answer a respondent can pick for a question element, or a button that runs rules when pressed.",
       "title": "Choice",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "slot_usage": {
-        "survey_id": {
-          "name": "survey_id",
+        "form_id": {
+          "name": "form_id",
           "annotations": {
             "foreign_key": {
               "tag": "foreign_key",
-              "value": "Survey.survey_id"
+              "value": "Form.form_id"
             }
           },
-          "description": "The survey this row belongs to.",
+          "description": "The form this row belongs to.",
           "rank": 1
         },
         "choice_id": {
@@ -987,21 +987,21 @@
         }
       },
       "attributes": {
-        "survey_id": {
-          "name": "survey_id",
+        "form_id": {
+          "name": "form_id",
           "annotations": {
             "foreign_key": {
               "tag": "foreign_key",
-              "value": "Survey.survey_id"
+              "value": "Form.form_id"
             }
           },
-          "description": "The survey this row belongs to.",
-          "title": "Survey ID",
-          "from_schema": "https://example.com/Survey",
+          "description": "The form this row belongs to.",
+          "title": "Form ID",
+          "from_schema": "https://example.com/Form",
           "rank": 1,
           "owner": "Choice",
           "domain_of": [
-            "Survey",
+            "Form",
             "Section",
             "Element",
             "Choice",
@@ -1016,17 +1016,17 @@
         },
         "choice_id": {
           "name": "choice_id",
-          "description": "A coding name for the choice, unique within the survey. Rules refer to choices by this ID.",
+          "description": "A coding name for the choice, unique within the form. Rules refer to choices by this ID.",
           "title": "Choice ID",
           "comments": [
-            "IDs of sections, elements, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
+            "IDs of sections, elements, choices, messages and rules share one namespace within a form, because rules refer to them without saying what kind of item they are."
           ],
           "examples": [
             {
               "value": "s1_youth"
             }
           ],
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 2,
           "identifier": true,
           "owner": "Choice",
@@ -1048,7 +1048,7 @@
           },
           "description": "The question this choice belongs to.",
           "title": "Element ID",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 3,
           "owner": "Choice",
           "domain_of": [
@@ -1063,7 +1063,7 @@
           "name": "order",
           "description": "Position among sibling rows; rows are shown in ascending order, and rows with no order keep the order of the tab.",
           "title": "Order",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 4,
           "owner": "Choice",
           "domain_of": [
@@ -1085,11 +1085,11 @@
           "comments": [
             "HTML (bold, italics, lists, links, tables). Plain text works too: blank lines separate paragraphs."
           ],
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 5,
           "owner": "Choice",
           "domain_of": [
-            "Survey",
+            "Form",
             "Section",
             "Element",
             "Choice",
@@ -1104,7 +1104,7 @@
           "name": "value",
           "description": "The value stored in collected answers when this choice is selected; the choice ID is used when empty. For a button, its label.",
           "title": "Value",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 6,
           "owner": "Choice",
           "domain_of": [
@@ -1118,7 +1118,7 @@
           "name": "choice_type",
           "description": "Leave empty to follow the question (single or multiple). Exclusive clears the question's other choices when picked, like \"None of the above\". Inclusive can be picked alongside others in a single-choice question. A button runs its rules when pressed. With text adds a text box, like \"Other, please specify\".",
           "title": "Choice type",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 7,
           "owner": "Choice",
           "domain_of": [
@@ -1131,7 +1131,7 @@
           "name": "initially",
           "description": "How the item appears before any rule acts on it: visible (the default), hidden, or disabled (shown greyed out and cannot be answered).",
           "title": "Initially",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 8,
           "owner": "Choice",
           "domain_of": [
@@ -1146,7 +1146,7 @@
           "name": "initially_selected",
           "description": "The choice starts out selected.",
           "title": "Initially selected",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 9,
           "owner": "Choice",
           "domain_of": [
@@ -1159,7 +1159,7 @@
           "name": "help_message_ids",
           "description": "Messages that respondents can open from help icons beside this item. Documents open in a dialog; help messages open in the help panel.",
           "title": "Help messages",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 10,
           "owner": "Choice",
           "domain_of": [
@@ -1180,7 +1180,7 @@
               "value": "OBI:0000011"
             }
           ],
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 11,
           "owner": "Choice",
           "domain_of": [
@@ -1192,13 +1192,13 @@
         },
         "author_notes": {
           "name": "author_notes",
-          "description": "Notes for survey authors and developers. Not shown to respondents.",
+          "description": "Notes for form authors and developers. Not shown to respondents.",
           "title": "Author notes",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 12,
           "owner": "Choice",
           "domain_of": [
-            "Survey",
+            "Form",
             "Section",
             "Element",
             "Choice",
@@ -1213,10 +1213,10 @@
         "choice_key": {
           "unique_key_name": "choice_key",
           "unique_key_slots": [
-            "survey_id",
+            "form_id",
             "choice_id"
           ],
-          "description": "A choice is identified by its survey and choice ID."
+          "description": "A choice is identified by its form and choice ID."
         }
       }
     },
@@ -1224,17 +1224,17 @@
       "name": "Message",
       "description": "Help text or a longer document. Rules show messages as advice, alerts or information, and elements and choices can link to them with help icons.",
       "title": "Message",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "slot_usage": {
-        "survey_id": {
-          "name": "survey_id",
+        "form_id": {
+          "name": "form_id",
           "annotations": {
             "foreign_key": {
               "tag": "foreign_key",
-              "value": "Survey.survey_id"
+              "value": "Form.form_id"
             }
           },
-          "description": "The survey this row belongs to.",
+          "description": "The form this row belongs to.",
           "rank": 1
         },
         "message_id": {
@@ -1266,21 +1266,21 @@
         }
       },
       "attributes": {
-        "survey_id": {
-          "name": "survey_id",
+        "form_id": {
+          "name": "form_id",
           "annotations": {
             "foreign_key": {
               "tag": "foreign_key",
-              "value": "Survey.survey_id"
+              "value": "Form.form_id"
             }
           },
-          "description": "The survey this row belongs to.",
-          "title": "Survey ID",
-          "from_schema": "https://example.com/Survey",
+          "description": "The form this row belongs to.",
+          "title": "Form ID",
+          "from_schema": "https://example.com/Form",
           "rank": 1,
           "owner": "Message",
           "domain_of": [
-            "Survey",
+            "Form",
             "Section",
             "Element",
             "Choice",
@@ -1295,17 +1295,17 @@
         },
         "message_id": {
           "name": "message_id",
-          "description": "A coding name for the message, unique within the survey.",
+          "description": "A coding name for the message, unique within the form.",
           "title": "Message ID",
           "comments": [
-            "IDs of sections, elements, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
+            "IDs of sections, elements, choices, messages and rules share one namespace within a form, because rules refer to them without saying what kind of item they are."
           ],
           "examples": [
             {
               "value": "help_1"
             }
           ],
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 2,
           "identifier": true,
           "owner": "Message",
@@ -1319,9 +1319,9 @@
         },
         "message_type": {
           "name": "message_type",
-          "description": "Help messages are short and appear in the help panel. Documents are longer and open in a dialog over the survey.",
+          "description": "Help messages are short and appear in the help panel. Documents are longer and open in a dialog over the form.",
           "title": "Message type",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 3,
           "owner": "Message",
           "domain_of": [
@@ -1335,11 +1335,11 @@
           "name": "title",
           "description": "The message heading.",
           "title": "Title",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 4,
           "owner": "Message",
           "domain_of": [
-            "Survey",
+            "Form",
             "Section",
             "Message"
           ],
@@ -1353,11 +1353,11 @@
           "comments": [
             "HTML (bold, italics, lists, links, tables). Plain text works too: blank lines separate paragraphs."
           ],
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 5,
           "owner": "Message",
           "domain_of": [
-            "Survey",
+            "Form",
             "Section",
             "Element",
             "Choice",
@@ -1370,13 +1370,13 @@
         },
         "author_notes": {
           "name": "author_notes",
-          "description": "Notes for survey authors and developers. Not shown to respondents.",
+          "description": "Notes for form authors and developers. Not shown to respondents.",
           "title": "Author notes",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 6,
           "owner": "Message",
           "domain_of": [
-            "Survey",
+            "Form",
             "Section",
             "Element",
             "Choice",
@@ -1391,10 +1391,10 @@
         "message_key": {
           "unique_key_name": "message_key",
           "unique_key_slots": [
-            "survey_id",
+            "form_id",
             "message_id"
           ],
-          "description": "A message is identified by its survey and message ID."
+          "description": "A message is identified by its form and message ID."
         }
       }
     },
@@ -1402,24 +1402,24 @@
       "name": "Rule",
       "description": "A rule tests its conditions (listed on the Rule condition tab) and, when they hold, carries out its \"then\" actions (Rule action tab); when they do not hold it carries out any \"else\" actions. Rules run in order; when two rules act on the same item, the later one wins.",
       "title": "Rule",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "slot_usage": {
-        "survey_id": {
-          "name": "survey_id",
+        "form_id": {
+          "name": "form_id",
           "annotations": {
             "foreign_key": {
               "tag": "foreign_key",
-              "value": "Survey.survey_id"
+              "value": "Form.form_id"
             }
           },
-          "description": "The survey this row belongs to.",
+          "description": "The form this row belongs to.",
           "rank": 1
         },
         "rule_id": {
           "name": "rule_id",
-          "description": "A coding name for the rule, unique within the survey. Other rules can test this rule by its ID.",
+          "description": "A coding name for the rule, unique within the form. Other rules can test this rule by its ID.",
           "comments": [
-            "IDs of sections, elements, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
+            "IDs of sections, elements, choices, messages and rules share one namespace within a form, because rules refer to them without saying what kind of item they are."
           ],
           "examples": [
             {
@@ -1454,21 +1454,21 @@
         }
       },
       "attributes": {
-        "survey_id": {
-          "name": "survey_id",
+        "form_id": {
+          "name": "form_id",
           "annotations": {
             "foreign_key": {
               "tag": "foreign_key",
-              "value": "Survey.survey_id"
+              "value": "Form.form_id"
             }
           },
-          "description": "The survey this row belongs to.",
-          "title": "Survey ID",
-          "from_schema": "https://example.com/Survey",
+          "description": "The form this row belongs to.",
+          "title": "Form ID",
+          "from_schema": "https://example.com/Form",
           "rank": 1,
           "owner": "Rule",
           "domain_of": [
-            "Survey",
+            "Form",
             "Section",
             "Element",
             "Choice",
@@ -1483,17 +1483,17 @@
         },
         "rule_id": {
           "name": "rule_id",
-          "description": "A coding name for the rule, unique within the survey. Other rules can test this rule by its ID.",
+          "description": "A coding name for the rule, unique within the form. Other rules can test this rule by its ID.",
           "title": "Rule ID",
           "comments": [
-            "IDs of sections, elements, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
+            "IDs of sections, elements, choices, messages and rules share one namespace within a form, because rules refer to them without saying what kind of item they are."
           ],
           "examples": [
             {
               "value": "r_youth"
             }
           ],
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 2,
           "identifier": true,
           "owner": "Rule",
@@ -1511,7 +1511,7 @@
           "name": "order",
           "description": "Position among sibling rows; rows are shown in ascending order, and rows with no order keep the order of the tab.",
           "title": "Order",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 3,
           "owner": "Rule",
           "domain_of": [
@@ -1530,11 +1530,11 @@
           "name": "description",
           "description": "What the rule is for, in words.",
           "title": "Description",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 4,
           "owner": "Rule",
           "domain_of": [
-            "Survey",
+            "Form",
             "Section",
             "Element",
             "Choice",
@@ -1548,7 +1548,7 @@
           "name": "match",
           "description": "Whether all (the default), any, or none of the rule's conditions must hold.",
           "title": "Match",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 5,
           "owner": "Rule",
           "domain_of": [
@@ -1561,7 +1561,7 @@
           "name": "trigger_ids",
           "description": "Items whose change makes the rule's advice, alert, info and document actions appear, for example a \"Done\" button. Leave empty to have them appear when the rule starts to hold. Show, hide, enable, disable, set and clear actions always follow the current answers.",
           "title": "Triggers",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 6,
           "owner": "Rule",
           "domain_of": [
@@ -1574,13 +1574,13 @@
         },
         "author_notes": {
           "name": "author_notes",
-          "description": "Notes for survey authors and developers. Not shown to respondents.",
+          "description": "Notes for form authors and developers. Not shown to respondents.",
           "title": "Author notes",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 7,
           "owner": "Rule",
           "domain_of": [
-            "Survey",
+            "Form",
             "Section",
             "Element",
             "Choice",
@@ -1595,10 +1595,10 @@
         "rule_key": {
           "unique_key_name": "rule_key",
           "unique_key_slots": [
-            "survey_id",
+            "form_id",
             "rule_id"
           ],
-          "description": "A rule is identified by its survey and rule ID."
+          "description": "A rule is identified by its form and rule ID."
         }
       }
     },
@@ -1606,17 +1606,17 @@
       "name": "RuleCondition",
       "description": "One test that a rule makes on a choice, a question's answer, or another rule. The rule's match setting says whether all, any or none of its conditions must hold.",
       "title": "Rule condition",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "slot_usage": {
-        "survey_id": {
-          "name": "survey_id",
+        "form_id": {
+          "name": "form_id",
           "annotations": {
             "foreign_key": {
               "tag": "foreign_key",
-              "value": "Survey.survey_id"
+              "value": "Form.form_id"
             }
           },
-          "description": "The survey this row belongs to.",
+          "description": "The form this row belongs to.",
           "rank": 1
         },
         "rule_id": {
@@ -1650,21 +1650,21 @@
         }
       },
       "attributes": {
-        "survey_id": {
-          "name": "survey_id",
+        "form_id": {
+          "name": "form_id",
           "annotations": {
             "foreign_key": {
               "tag": "foreign_key",
-              "value": "Survey.survey_id"
+              "value": "Form.form_id"
             }
           },
-          "description": "The survey this row belongs to.",
-          "title": "Survey ID",
-          "from_schema": "https://example.com/Survey",
+          "description": "The form this row belongs to.",
+          "title": "Form ID",
+          "from_schema": "https://example.com/Form",
           "rank": 1,
           "owner": "RuleCondition",
           "domain_of": [
-            "Survey",
+            "Form",
             "Section",
             "Element",
             "Choice",
@@ -1687,7 +1687,7 @@
           },
           "description": "The rule this condition belongs to.",
           "title": "Rule ID",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 2,
           "owner": "RuleCondition",
           "domain_of": [
@@ -1703,7 +1703,7 @@
           "name": "order",
           "description": "Position among sibling rows; rows are shown in ascending order, and rows with no order keep the order of the tab.",
           "title": "Order",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 3,
           "owner": "RuleCondition",
           "domain_of": [
@@ -1723,7 +1723,7 @@
           "name": "subject_id",
           "description": "The choice, question element, section or rule being tested.",
           "title": "Item",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 4,
           "owner": "RuleCondition",
           "domain_of": [
@@ -1738,7 +1738,7 @@
           "name": "operator",
           "description": "The test made on the item. Is true (the default) means a choice is selected, a question is answered, a section is shown, or a rule holds. Comparisons apply to a question's answer; count tests apply to the number of choices selected in a question.",
           "title": "Test",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 5,
           "owner": "RuleCondition",
           "domain_of": [
@@ -1751,7 +1751,7 @@
           "name": "value",
           "description": "The value a comparison or count test uses.",
           "title": "Value",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 6,
           "owner": "RuleCondition",
           "domain_of": [
@@ -1766,29 +1766,29 @@
         "rulecondition_key": {
           "unique_key_name": "rulecondition_key",
           "unique_key_slots": [
-            "survey_id",
+            "form_id",
             "rule_id",
             "order"
           ],
-          "description": "A rule condition is identified by its survey, rule and order."
+          "description": "A rule condition is identified by its form, rule and order."
         }
       }
     },
     "RuleAction": {
       "name": "RuleAction",
-      "description": "One thing a rule does to one or more survey items when its conditions hold (then) or do not hold (else).",
+      "description": "One thing a rule does to one or more form items when its conditions hold (then) or do not hold (else).",
       "title": "Rule action",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "slot_usage": {
-        "survey_id": {
-          "name": "survey_id",
+        "form_id": {
+          "name": "form_id",
           "annotations": {
             "foreign_key": {
               "tag": "foreign_key",
-              "value": "Survey.survey_id"
+              "value": "Form.form_id"
             }
           },
-          "description": "The survey this row belongs to.",
+          "description": "The form this row belongs to.",
           "rank": 1
         },
         "rule_id": {
@@ -1821,21 +1821,21 @@
         }
       },
       "attributes": {
-        "survey_id": {
-          "name": "survey_id",
+        "form_id": {
+          "name": "form_id",
           "annotations": {
             "foreign_key": {
               "tag": "foreign_key",
-              "value": "Survey.survey_id"
+              "value": "Form.form_id"
             }
           },
-          "description": "The survey this row belongs to.",
-          "title": "Survey ID",
-          "from_schema": "https://example.com/Survey",
+          "description": "The form this row belongs to.",
+          "title": "Form ID",
+          "from_schema": "https://example.com/Form",
           "rank": 1,
           "owner": "RuleAction",
           "domain_of": [
-            "Survey",
+            "Form",
             "Section",
             "Element",
             "Choice",
@@ -1858,7 +1858,7 @@
           },
           "description": "The rule this action belongs to.",
           "title": "Rule ID",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 2,
           "owner": "RuleAction",
           "domain_of": [
@@ -1874,7 +1874,7 @@
           "name": "order",
           "description": "Position among sibling rows; rows are shown in ascending order, and rows with no order keep the order of the tab.",
           "title": "Order",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 3,
           "owner": "RuleAction",
           "domain_of": [
@@ -1894,7 +1894,7 @@
           "name": "branch",
           "description": "Then (the default): act while the rule holds. Else: act while it does not.",
           "title": "When",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 4,
           "owner": "RuleAction",
           "domain_of": [
@@ -1907,7 +1907,7 @@
           "name": "action",
           "description": "What to do to the target items.",
           "title": "Action",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 5,
           "owner": "RuleAction",
           "domain_of": [
@@ -1921,7 +1921,7 @@
           "name": "target_ids",
           "description": "The sections, elements, choices or messages the action applies to. Showing an item also shows the question and sections that hold it, except that a follow-up element still needs its choice selected. Show, hide, enable and disable take sections, elements and choices; set and clear take choices; advice, alert, info and document take messages.",
           "title": "Targets",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "rank": 6,
           "owner": "RuleAction",
           "domain_of": [
@@ -1938,29 +1938,29 @@
         "ruleaction_key": {
           "unique_key_name": "ruleaction_key",
           "unique_key_slots": [
-            "survey_id",
+            "form_id",
             "rule_id",
             "order"
           ],
-          "description": "A rule action is identified by its survey, rule and order."
+          "description": "A rule action is identified by its form, rule and order."
         }
       }
     },
     "Container": {
       "name": "Container",
-      "description": "Holds the tables of one or more surveys.",
-      "title": "Survey container",
-      "from_schema": "https://example.com/Survey",
+      "description": "Holds the tables of one or more forms.",
+      "title": "Form container",
+      "from_schema": "https://example.com/Form",
       "attributes": {
-        "Surveys": {
-          "name": "Surveys",
-          "title": "Surveys",
-          "from_schema": "https://example.com/Survey",
+        "Forms": {
+          "name": "Forms",
+          "title": "Forms",
+          "from_schema": "https://example.com/Form",
           "owner": "Container",
           "domain_of": [
             "Container"
           ],
-          "range": "Survey",
+          "range": "Form",
           "multivalued": true,
           "inlined": true,
           "inlined_as_list": true
@@ -1968,7 +1968,7 @@
         "Sections": {
           "name": "Sections",
           "title": "Sections",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "owner": "Container",
           "domain_of": [
             "Container"
@@ -1981,7 +1981,7 @@
         "Elements": {
           "name": "Elements",
           "title": "Elements",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "owner": "Container",
           "domain_of": [
             "Container"
@@ -1994,7 +1994,7 @@
         "Choices": {
           "name": "Choices",
           "title": "Choices",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "owner": "Container",
           "domain_of": [
             "Container"
@@ -2007,7 +2007,7 @@
         "Messages": {
           "name": "Messages",
           "title": "Messages",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "owner": "Container",
           "domain_of": [
             "Container"
@@ -2020,7 +2020,7 @@
         "Rules": {
           "name": "Rules",
           "title": "Rules",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "owner": "Container",
           "domain_of": [
             "Container"
@@ -2033,7 +2033,7 @@
         "RuleConditions": {
           "name": "RuleConditions",
           "title": "Rule conditions",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "owner": "Container",
           "domain_of": [
             "Container"
@@ -2046,7 +2046,7 @@
         "RuleActions": {
           "name": "RuleActions",
           "title": "Rule actions",
-          "from_schema": "https://example.com/Survey",
+          "from_schema": "https://example.com/Form",
           "owner": "Container",
           "domain_of": [
             "Container"
@@ -2061,12 +2061,12 @@
     }
   },
   "slots": {
-    "survey_id": {
-      "name": "survey_id",
-      "title": "Survey ID",
-      "from_schema": "https://example.com/Survey",
+    "form_id": {
+      "name": "form_id",
+      "title": "Form ID",
+      "from_schema": "https://example.com/Form",
       "domain_of": [
-        "Survey",
+        "Form",
         "Section",
         "Element",
         "Choice",
@@ -2082,9 +2082,9 @@
     "title": {
       "name": "title",
       "title": "Title",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "domain_of": [
-        "Survey",
+        "Form",
         "Section",
         "Message"
       ],
@@ -2093,16 +2093,16 @@
     },
     "version": {
       "name": "version",
-      "description": "The survey version, recorded with every set of collected answers.",
+      "description": "The form version, recorded with every set of collected answers.",
       "title": "Version",
       "examples": [
         {
           "value": "1.3.0"
         }
       ],
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "domain_of": [
-        "Survey"
+        "Form"
       ],
       "slot_group": "content",
       "range": "WhitespaceMinimizedString"
@@ -2110,9 +2110,9 @@
     "description": {
       "name": "description",
       "title": "Description",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "domain_of": [
-        "Survey",
+        "Form",
         "Section",
         "Element",
         "Choice",
@@ -2123,16 +2123,16 @@
     },
     "in_language": {
       "name": "in_language",
-      "description": "The language of the survey text, as a language code.",
+      "description": "The language of the form text, as a language code.",
       "title": "Language",
       "examples": [
         {
           "value": "en"
         }
       ],
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "domain_of": [
-        "Survey"
+        "Form"
       ],
       "slot_group": "content",
       "range": "WhitespaceMinimizedString"
@@ -2141,9 +2141,9 @@
       "name": "status_choice_ids",
       "description": "Choices shown in a status bar, lit up while they are selected. Useful for outcomes that rules set, such as a recommended decision.",
       "title": "Status choices",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "domain_of": [
-        "Survey"
+        "Form"
       ],
       "slot_group": "behaviour",
       "range": "WhitespaceMinimizedString",
@@ -2152,11 +2152,11 @@
     },
     "author_notes": {
       "name": "author_notes",
-      "description": "Notes for survey authors and developers. Not shown to respondents.",
+      "description": "Notes for form authors and developers. Not shown to respondents.",
       "title": "Author notes",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "domain_of": [
-        "Survey",
+        "Form",
         "Section",
         "Element",
         "Choice",
@@ -2169,7 +2169,7 @@
     "section_id": {
       "name": "section_id",
       "title": "Section ID",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "domain_of": [
         "Section",
         "Element"
@@ -2182,7 +2182,7 @@
       "name": "order",
       "description": "Position among sibling rows; rows are shown in ascending order, and rows with no order keep the order of the tab.",
       "title": "Order",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "domain_of": [
         "Section",
         "Element",
@@ -2197,9 +2197,9 @@
     },
     "parent_section_id": {
       "name": "parent_section_id",
-      "description": "A section that this section is a part of. Leave empty for a top-level section, which appears in the survey menu.",
+      "description": "A section that this section is a part of. Leave empty for a top-level section, which appears in the form menu.",
       "title": "Parent section",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "domain_of": [
         "Section"
       ],
@@ -2211,7 +2211,7 @@
       "name": "section_type",
       "description": "Content sections hold text and references, such as an introduction, instructions or a reference list. Questionnaire sections ask questions. Report sections are documents built from the text blocks that rules show. Printable form sections are forms laid out for printing.",
       "title": "Section type",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "domain_of": [
         "Section"
       ],
@@ -2223,7 +2223,7 @@
       "name": "parts_as_pages",
       "description": "Show each part (child section) of this section as its own page, with Back and Next, and list the parts in the menu. Otherwise the parts are shown one after another on this section's page.",
       "title": "Parts as pages",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "domain_of": [
         "Section"
       ],
@@ -2234,7 +2234,7 @@
       "name": "initially",
       "description": "How the item appears before any rule acts on it: visible (the default), hidden, or disabled (shown greyed out and cannot be answered).",
       "title": "Initially",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "domain_of": [
         "Section",
         "Element",
@@ -2246,7 +2246,7 @@
     "element_id": {
       "name": "element_id",
       "title": "Element ID",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "domain_of": [
         "Element",
         "Choice"
@@ -2259,7 +2259,7 @@
       "name": "parent_choice_id",
       "description": "A choice that this element follows up. The element appears only while that choice is selected. Leave empty for an element at the top level of its section.",
       "title": "Follows choice",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "domain_of": [
         "Element"
       ],
@@ -2271,7 +2271,7 @@
       "name": "element_type",
       "description": "A question (single, multiple, text, textarea, number or date), a block of text, or a reference.",
       "title": "Element type",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "domain_of": [
         "Element"
       ],
@@ -2283,7 +2283,7 @@
       "name": "name",
       "description": "A short name: a reference's title, a heading for a block of text, or a short label for a question used in collected answers and reports.",
       "title": "Name",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "domain_of": [
         "Element"
       ],
@@ -2299,7 +2299,7 @@
           "value": "https://laws-lois.justice.gc.ca/eng/acts/c-46/"
         }
       ],
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "domain_of": [
         "Element"
       ],
@@ -2310,7 +2310,7 @@
       "name": "required",
       "description": "The respondent must answer this question while it is shown.",
       "title": "Required",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "domain_of": [
         "Element"
       ],
@@ -2321,7 +2321,7 @@
       "name": "minimum_value",
       "description": "Smallest number accepted by a number question.",
       "title": "Minimum",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "domain_of": [
         "Element"
       ],
@@ -2332,7 +2332,7 @@
       "name": "maximum_value",
       "description": "Largest number accepted by a number question.",
       "title": "Maximum",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "domain_of": [
         "Element"
       ],
@@ -2343,7 +2343,7 @@
       "name": "placeholder",
       "description": "Hint text shown inside an empty text, number or date entry.",
       "title": "Placeholder",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "domain_of": [
         "Element"
       ],
@@ -2354,7 +2354,7 @@
       "name": "help_message_ids",
       "description": "Messages that respondents can open from help icons beside this item. Documents open in a dialog; help messages open in the help panel.",
       "title": "Help messages",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "domain_of": [
         "Element",
         "Choice"
@@ -2372,7 +2372,7 @@
           "value": "OBI:0000011"
         }
       ],
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "domain_of": [
         "Element",
         "Choice"
@@ -2382,17 +2382,17 @@
     },
     "choice_id": {
       "name": "choice_id",
-      "description": "A coding name for the choice, unique within the survey. Rules refer to choices by this ID.",
+      "description": "A coding name for the choice, unique within the form. Rules refer to choices by this ID.",
       "title": "Choice ID",
       "comments": [
-        "IDs of sections, elements, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
+        "IDs of sections, elements, choices, messages and rules share one namespace within a form, because rules refer to them without saying what kind of item they are."
       ],
       "examples": [
         {
           "value": "s1_youth"
         }
       ],
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "identifier": true,
       "domain_of": [
         "Choice"
@@ -2405,7 +2405,7 @@
     "value": {
       "name": "value",
       "title": "Value",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "domain_of": [
         "Choice",
         "RuleCondition"
@@ -2417,7 +2417,7 @@
       "name": "choice_type",
       "description": "Leave empty to follow the question (single or multiple). Exclusive clears the question's other choices when picked, like \"None of the above\". Inclusive can be picked alongside others in a single-choice question. A button runs its rules when pressed. With text adds a text box, like \"Other, please specify\".",
       "title": "Choice type",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "domain_of": [
         "Choice"
       ],
@@ -2428,7 +2428,7 @@
       "name": "initially_selected",
       "description": "The choice starts out selected.",
       "title": "Initially selected",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "domain_of": [
         "Choice"
       ],
@@ -2437,17 +2437,17 @@
     },
     "message_id": {
       "name": "message_id",
-      "description": "A coding name for the message, unique within the survey.",
+      "description": "A coding name for the message, unique within the form.",
       "title": "Message ID",
       "comments": [
-        "IDs of sections, elements, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
+        "IDs of sections, elements, choices, messages and rules share one namespace within a form, because rules refer to them without saying what kind of item they are."
       ],
       "examples": [
         {
           "value": "help_1"
         }
       ],
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "identifier": true,
       "domain_of": [
         "Message"
@@ -2459,9 +2459,9 @@
     },
     "message_type": {
       "name": "message_type",
-      "description": "Help messages are short and appear in the help panel. Documents are longer and open in a dialog over the survey.",
+      "description": "Help messages are short and appear in the help panel. Documents are longer and open in a dialog over the form.",
       "title": "Message type",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "domain_of": [
         "Message"
       ],
@@ -2472,7 +2472,7 @@
     "rule_id": {
       "name": "rule_id",
       "title": "Rule ID",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "domain_of": [
         "Rule",
         "RuleCondition",
@@ -2486,7 +2486,7 @@
       "name": "match",
       "description": "Whether all (the default), any, or none of the rule's conditions must hold.",
       "title": "Match",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "domain_of": [
         "Rule"
       ],
@@ -2497,7 +2497,7 @@
       "name": "trigger_ids",
       "description": "Items whose change makes the rule's advice, alert, info and document actions appear, for example a \"Done\" button. Leave empty to have them appear when the rule starts to hold. Show, hide, enable, disable, set and clear actions always follow the current answers.",
       "title": "Triggers",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "domain_of": [
         "Rule"
       ],
@@ -2510,7 +2510,7 @@
       "name": "subject_id",
       "description": "The choice, question element, section or rule being tested.",
       "title": "Item",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "domain_of": [
         "RuleCondition"
       ],
@@ -2523,7 +2523,7 @@
       "name": "operator",
       "description": "The test made on the item. Is true (the default) means a choice is selected, a question is answered, a section is shown, or a rule holds. Comparisons apply to a question's answer; count tests apply to the number of choices selected in a question.",
       "title": "Test",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "domain_of": [
         "RuleCondition"
       ],
@@ -2534,7 +2534,7 @@
       "name": "branch",
       "description": "Then (the default): act while the rule holds. Else: act while it does not.",
       "title": "When",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "domain_of": [
         "RuleAction"
       ],
@@ -2545,7 +2545,7 @@
       "name": "action",
       "description": "What to do to the target items.",
       "title": "Action",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "domain_of": [
         "RuleAction"
       ],
@@ -2557,7 +2557,7 @@
       "name": "target_ids",
       "description": "The sections, elements, choices or messages the action applies to. Showing an item also shows the question and sections that hold it, except that a follow-up element still needs its choice selected. Show, hide, enable and disable take sections, elements and choices; set and clear take choices; advice, alert, info and document take messages.",
       "title": "Targets",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "domain_of": [
         "RuleAction"
       ],
@@ -2572,7 +2572,7 @@
     "SectionTypeMenu": {
       "name": "SectionTypeMenu",
       "title": "Section type menu",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "permissible_values": {
         "content": {
           "text": "content",
@@ -2599,7 +2599,7 @@
     "ElementTypeMenu": {
       "name": "ElementTypeMenu",
       "title": "Element type menu",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "permissible_values": {
         "single": {
           "text": "single",
@@ -2646,7 +2646,7 @@
     "ChoiceTypeMenu": {
       "name": "ChoiceTypeMenu",
       "title": "Choice type menu",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "permissible_values": {
         "exclusive": {
           "text": "exclusive",
@@ -2673,7 +2673,7 @@
     "VisibilityMenu": {
       "name": "VisibilityMenu",
       "title": "Visibility menu",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "permissible_values": {
         "visible": {
           "text": "visible",
@@ -2695,7 +2695,7 @@
     "MessageTypeMenu": {
       "name": "MessageTypeMenu",
       "title": "Message type menu",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "permissible_values": {
         "help": {
           "text": "help",
@@ -2712,7 +2712,7 @@
     "RuleMatchMenu": {
       "name": "RuleMatchMenu",
       "title": "Rule match menu",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "permissible_values": {
         "all": {
           "text": "all",
@@ -2734,7 +2734,7 @@
     "RuleBranchMenu": {
       "name": "RuleBranchMenu",
       "title": "Rule branch menu",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "permissible_values": {
         "then": {
           "text": "then",
@@ -2751,7 +2751,7 @@
     "ConditionOperatorMenu": {
       "name": "ConditionOperatorMenu",
       "title": "Condition test menu",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "permissible_values": {
         "is_true": {
           "text": "is_true",
@@ -2818,7 +2818,7 @@
     "ActionMenu": {
       "name": "ActionMenu",
       "title": "Action menu",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "permissible_values": {
         "show": {
           "text": "show",
@@ -2876,8 +2876,8 @@
   "types": {
     "html": {
       "name": "html",
-      "description": "HTML content: paragraphs, bold, italics, lists, links and tables. The survey engine shows only those parts and drops any other markup, scripts and styles. Plain text works too; blank lines separate paragraphs. DataHarmonizer is to offer a WYSIWYG editor for this type.",
-      "from_schema": "https://example.com/Survey",
+      "description": "HTML content: paragraphs, bold, italics, lists, links and tables. The form engine shows only those parts and drops any other markup, scripts and styles. Plain text works too; blank lines separate paragraphs. DataHarmonizer is to offer a WYSIWYG editor for this type.",
+      "from_schema": "https://example.com/Form",
       "typeof": "string",
       "base": "str",
       "uri": "xsd:string"
@@ -2885,7 +2885,7 @@
     "WhitespaceMinimizedString": {
       "name": "WhitespaceMinimizedString",
       "description": "A string that has all whitespace trimmed off of beginning and end, and all internal whitespace segments reduced to single spaces. Whitespace includes #x9 (tab), #xA (linefeed), and #xD (carriage return).",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "typeof": "string",
       "base": "str",
       "uri": "xsd:token"
@@ -2893,7 +2893,7 @@
     "Provenance": {
       "name": "Provenance",
       "description": "A field containing a DataHarmonizer versioning marker. It is issued by DataHarmonizer when validation is applied to a given row of data.",
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "typeof": "string",
       "base": "str",
       "uri": "xsd:token"
@@ -2904,7 +2904,7 @@
       "notes": [
         "In RDF serializations, a slot with range of string is treated as a literal or type xsd:string. If you are authoring schemas in LinkML YAML, the type is referenced with the lower case \"string\"."
       ],
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "exact_mappings": [
         "schema:Text"
       ],
@@ -2917,7 +2917,7 @@
       "notes": [
         "If you are authoring schemas in LinkML YAML, the type is referenced with the lower case \"integer\"."
       ],
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "exact_mappings": [
         "schema:Integer"
       ],
@@ -2930,7 +2930,7 @@
       "notes": [
         "If you are authoring schemas in LinkML YAML, the type is referenced with the lower case \"boolean\"."
       ],
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "exact_mappings": [
         "schema:Boolean"
       ],
@@ -2944,7 +2944,7 @@
       "notes": [
         "If you are authoring schemas in LinkML YAML, the type is referenced with the lower case \"float\"."
       ],
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "exact_mappings": [
         "schema:Float"
       ],
@@ -2957,7 +2957,7 @@
       "notes": [
         "If you are authoring schemas in LinkML YAML, the type is referenced with the lower case \"double\"."
       ],
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "close_mappings": [
         "schema:Float"
       ],
@@ -2970,7 +2970,7 @@
       "notes": [
         "If you are authoring schemas in LinkML YAML, the type is referenced with the lower case \"decimal\"."
       ],
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "broad_mappings": [
         "schema:Number"
       ],
@@ -2984,7 +2984,7 @@
         "URI is dateTime because OWL reasoners do not work with straight date or time",
         "If you are authoring schemas in LinkML YAML, the type is referenced with the lower case \"time\"."
       ],
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "exact_mappings": [
         "schema:Time"
       ],
@@ -2999,7 +2999,7 @@
         "URI is dateTime because OWL reasoners don't work with straight date or time",
         "If you are authoring schemas in LinkML YAML, the type is referenced with the lower case \"date\"."
       ],
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "exact_mappings": [
         "schema:Date"
       ],
@@ -3013,7 +3013,7 @@
       "notes": [
         "If you are authoring schemas in LinkML YAML, the type is referenced with the lower case \"datetime\"."
       ],
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "exact_mappings": [
         "schema:DateTime"
       ],
@@ -3027,7 +3027,7 @@
       "notes": [
         "If you are authoring schemas in LinkML YAML, the type is referenced with the lower case \"date_or_datetime\"."
       ],
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "base": "str",
       "uri": "linkml:DateOrDatetime",
       "repr": "str"
@@ -3038,7 +3038,7 @@
       "notes": [
         "If you are authoring schemas in LinkML YAML, the type is referenced with the lower case \"uriorcurie\"."
       ],
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "base": "URIorCURIE",
       "uri": "xsd:anyURI",
       "repr": "str"
@@ -3054,7 +3054,7 @@
         "in RDF serializations this MUST be expanded to a URI",
         "in non-RDF serializations MAY be serialized as the compact representation"
       ],
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "base": "Curie",
       "uri": "xsd:string",
       "repr": "str"
@@ -3069,7 +3069,7 @@
       "comments": [
         "in RDF serializations a slot with range of uri is treated as a literal or type xsd:anyURI unless it is an identifier or a reference to an identifier, in which case it is translated directly to a node"
       ],
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "close_mappings": [
         "schema:URL"
       ],
@@ -3083,7 +3083,7 @@
       "notes": [
         "If you are authoring schemas in LinkML YAML, the type is referenced with the lower case \"ncname\"."
       ],
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "base": "NCName",
       "uri": "xsd:string",
       "repr": "str"
@@ -3097,7 +3097,7 @@
       "comments": [
         "Used for inheritance and type checking"
       ],
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "base": "ElementIdentifier",
       "uri": "shex:iri",
       "repr": "str"
@@ -3108,7 +3108,7 @@
       "notes": [
         "If you are authoring schemas in LinkML YAML, the type is referenced with the lower case \"nodeidentifier\"."
       ],
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "base": "NodeIdentifier",
       "uri": "shex:nonLiteral",
       "repr": "str"
@@ -3120,7 +3120,7 @@
       "notes": [
         "If you are authoring schemas in LinkML YAML, the type is referenced with the lower case \"jsonpointer\"."
       ],
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "base": "str",
       "uri": "xsd:string",
       "repr": "str"
@@ -3132,7 +3132,7 @@
       "notes": [
         "If you are authoring schemas in LinkML YAML, the type is referenced with the lower case \"jsonpath\"."
       ],
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "base": "str",
       "uri": "xsd:string",
       "repr": "str"
@@ -3144,7 +3144,7 @@
       "notes": [
         "If you are authoring schemas in LinkML YAML, the type is referenced with the lower case \"sparqlpath\"."
       ],
-      "from_schema": "https://example.com/Survey",
+      "from_schema": "https://example.com/Form",
       "base": "str",
       "uri": "xsd:string",
       "repr": "str"

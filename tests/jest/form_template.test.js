@@ -1,25 +1,25 @@
-// The Survey template (web/templates/survey) and its example, the Bail Options
-// survey converted from the legacy XML version, validate with DH's Validator.
+// The Form template (web/templates/form) and its example, the Bail Options
+// form converted from the legacy XML version, validate with DH's Validator.
 import fs from 'node:fs';
 import path from 'node:path';
 import Validator from '../../lib/Validator';
 
-const dir = path.resolve(__dirname, '../../web/templates/survey');
+const dir = path.resolve(__dirname, '../../web/templates/form');
 const schema = JSON.parse(fs.readFileSync(path.join(dir, 'schema.json'), 'utf8'));
 const example = JSON.parse(fs.readFileSync(path.join(dir, 'exampleInput/bail_options.json'), 'utf8'));
 
 const tabs = Object.values(schema.classes.Container.attributes);
 
-describe('Survey template', () => {
-  it('has one Container table for each survey tab', () => {
+describe('Form template', () => {
+  it('has one Container table for each form tab', () => {
     expect(tabs.map((t) => t.range)).toEqual([
-      'Survey', 'Section', 'Element', 'Choice', 'Message', 'Rule', 'RuleCondition', 'RuleAction',
+      'Form', 'Section', 'Element', 'Choice', 'Message', 'Rule', 'RuleCondition', 'RuleAction',
     ]);
   });
 
   it('links the tabs with foreign keys', () => {
     const fk = (cls, slot) => schema.classes[cls].attributes[slot].annotations?.foreign_key?.value;
-    expect(fk('Section', 'survey_id')).toBe('Survey.survey_id');
+    expect(fk('Section', 'form_id')).toBe('Form.form_id');
     expect(fk('Element', 'section_id')).toBe('Section.section_id');
     expect(fk('Choice', 'element_id')).toBe('Element.element_id');
     expect(fk('RuleCondition', 'rule_id')).toBe('Rule.rule_id');
@@ -54,7 +54,7 @@ describe('Survey template', () => {
     for (const [row, cols] of Object.entries(results)) {
       for (const [col, msg] of Object.entries(cols)) problems.push(`${header[col]}=${JSON.stringify(data[row][col])}: ${msg}`);
     }
-    // The legacy survey referred to a few IDs with spaces in them
+    // The legacy form referred to a few IDs with spaces in them
     // ("like s4_breakandenter"); DH flags those, and nothing else.
     const unexpected = problems.filter((p) => !/^target_ids=.*like s4_/.test(p));
     expect(unexpected).toEqual([]);

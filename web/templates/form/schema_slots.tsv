@@ -1,23 +1,23 @@
 class_name	slot_group	name	title	range	identifier	multivalued	required	recommended	minimum_value	maximum_value	pattern	annotations	description	comments	examples
-Survey	key	survey_id	Survey ID	WhitespaceMinimizedString	TRUE		TRUE				^[A-Za-z_][A-Za-z0-9_.\-]*$		A short coding name for the survey or form, used to link the rows of every other tab to it.	IDs of sections, elements, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are.	bail_options
-	content	title	Title	WhitespaceMinimizedString			TRUE						The survey or form title shown to respondents.		
-	content	version	Version	WhitespaceMinimizedString									The survey version, recorded with every set of collected answers.		1.3.0
-	content	description	Description	html									What the survey is for.	HTML (bold, italics, lists, links, tables). Plain text works too: blank lines separate paragraphs.	
-	content	in_language	Language	WhitespaceMinimizedString									The language of the survey text, as a language code.		en
+Form	key	form_id	Form ID	WhitespaceMinimizedString	TRUE		TRUE				^[A-Za-z_][A-Za-z0-9_.\-]*$		A short coding name for the form, used to link the rows of every other tab to it.	IDs of sections, elements, choices, messages and rules share one namespace within a form, because rules refer to them without saying what kind of item they are.	bail_options
+	content	title	Title	WhitespaceMinimizedString			TRUE						The form title shown to respondents.		
+	content	version	Version	WhitespaceMinimizedString									The form version, recorded with every set of collected answers.		1.3.0
+	content	description	Description	html									What the form is for.	HTML (bold, italics, lists, links, tables). Plain text works too: blank lines separate paragraphs.	
+	content	in_language	Language	WhitespaceMinimizedString									The language of the form text, as a language code.		en
 	behaviour	status_choice_ids	Status choices	WhitespaceMinimizedString		TRUE					^[A-Za-z_][A-Za-z0-9_.\-]*$		Choices shown in a status bar, lit up while they are selected. Useful for outcomes that rules set, such as a recommended decision.		
-	mapping	author_notes	Author notes	string									Notes for survey authors and developers. Not shown to respondents.		
-Section	key	survey_id	Survey ID	WhitespaceMinimizedString			TRUE					foreign_key:Survey.survey_id	The survey this row belongs to.		
-	key	section_id	Section ID	WhitespaceMinimizedString	TRUE		TRUE				^[A-Za-z_][A-Za-z0-9_.\-]*$		A coding name for the section, unique within the survey.	IDs of sections, elements, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are.	introduction
+	mapping	author_notes	Author notes	string									Notes for form authors and developers. Not shown to respondents.		
+Section	key	form_id	Form ID	WhitespaceMinimizedString			TRUE					foreign_key:Form.form_id	The form this row belongs to.		
+	key	section_id	Section ID	WhitespaceMinimizedString	TRUE		TRUE				^[A-Za-z_][A-Za-z0-9_.\-]*$		A coding name for the section, unique within the form.	IDs of sections, elements, choices, messages and rules share one namespace within a form, because rules refer to them without saying what kind of item they are.	introduction
 	key	order	Order	integer					0				Position among sibling rows; rows are shown in ascending order, and rows with no order keep the order of the tab.		
-	key	parent_section_id	Parent section	WhitespaceMinimizedString							^[A-Za-z_][A-Za-z0-9_.\-]*$		A section that this section is a part of. Leave empty for a top-level section, which appears in the survey menu.		
+	key	parent_section_id	Parent section	WhitespaceMinimizedString							^[A-Za-z_][A-Za-z0-9_.\-]*$		A section that this section is a part of. Leave empty for a top-level section, which appears in the form menu.		
 	content	title	Title	WhitespaceMinimizedString				TRUE					The section heading and menu label. A part of another section can go without one.		
 	behaviour	section_type	Section type	SectionTypeMenu			TRUE						Content sections hold text and references, such as an introduction, instructions or a reference list. Questionnaire sections ask questions. Report sections are documents built from the text blocks that rules show. Printable form sections are forms laid out for printing.		
 	content	description	Description	html									Text shown under the section heading.	HTML (bold, italics, lists, links, tables). Plain text works too: blank lines separate paragraphs.	
 	behaviour	parts_as_pages	Parts as pages	boolean									Show each part (child section) of this section as its own page, with Back and Next, and list the parts in the menu. Otherwise the parts are shown one after another on this section's page.		
 	behaviour	initially	Initially	VisibilityMenu									How the item appears before any rule acts on it: visible (the default), hidden, or disabled (shown greyed out and cannot be answered).		
-	mapping	author_notes	Author notes	string									Notes for survey authors and developers. Not shown to respondents.		
-Element	key	survey_id	Survey ID	WhitespaceMinimizedString			TRUE					foreign_key:Survey.survey_id	The survey this row belongs to.		
-	key	element_id	Element ID	WhitespaceMinimizedString	TRUE		TRUE				^[A-Za-z_][A-Za-z0-9_.\-]*$		A coding name for the element, unique within the survey. Collected answers are keyed by it.	IDs of sections, elements, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are.	age
+	mapping	author_notes	Author notes	string									Notes for form authors and developers. Not shown to respondents.		
+Element	key	form_id	Form ID	WhitespaceMinimizedString			TRUE					foreign_key:Form.form_id	The form this row belongs to.		
+	key	element_id	Element ID	WhitespaceMinimizedString	TRUE		TRUE				^[A-Za-z_][A-Za-z0-9_.\-]*$		A coding name for the element, unique within the form. Collected answers are keyed by it.	IDs of sections, elements, choices, messages and rules share one namespace within a form, because rules refer to them without saying what kind of item they are.	age
 	key	section_id	Section ID	WhitespaceMinimizedString			TRUE					foreign_key:Section.section_id	The section this element is in.		
 	key	parent_choice_id	Follows choice	WhitespaceMinimizedString							^[A-Za-z_][A-Za-z0-9_.\-]*$		A choice that this element follows up. The element appears only while that choice is selected. Leave empty for an element at the top level of its section.		
 	key	order	Order	integer					0				Position among sibling rows; rows are shown in ascending order, and rows with no order keep the order of the tab.		
@@ -32,9 +32,9 @@ Element	key	survey_id	Survey ID	WhitespaceMinimizedString			TRUE					foreign_key
 	content	placeholder	Placeholder	WhitespaceMinimizedString									Hint text shown inside an empty text, number or date entry.		
 	content	help_message_ids	Help messages	WhitespaceMinimizedString		TRUE					^[A-Za-z_][A-Za-z0-9_.\-]*$		Messages that respondents can open from help icons beside this item. Documents open in a dialog; help messages open in the help panel.		
 	mapping	term_id	Term	uriorcurie									An ontology term (CURIE or URI) that this item stands for, so collected answers can be mapped to standard vocabulary.		OBI:0000011
-	mapping	author_notes	Author notes	string									Notes for survey authors and developers. Not shown to respondents.		
-Choice	key	survey_id	Survey ID	WhitespaceMinimizedString			TRUE					foreign_key:Survey.survey_id	The survey this row belongs to.		
-	key	choice_id	Choice ID	WhitespaceMinimizedString	TRUE		TRUE				^[A-Za-z_][A-Za-z0-9_.\-]*$		A coding name for the choice, unique within the survey. Rules refer to choices by this ID.	IDs of sections, elements, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are.	s1_youth
+	mapping	author_notes	Author notes	string									Notes for form authors and developers. Not shown to respondents.		
+Choice	key	form_id	Form ID	WhitespaceMinimizedString			TRUE					foreign_key:Form.form_id	The form this row belongs to.		
+	key	choice_id	Choice ID	WhitespaceMinimizedString	TRUE		TRUE				^[A-Za-z_][A-Za-z0-9_.\-]*$		A coding name for the choice, unique within the form. Rules refer to choices by this ID.	IDs of sections, elements, choices, messages and rules share one namespace within a form, because rules refer to them without saying what kind of item they are.	s1_youth
 	key	element_id	Element ID	WhitespaceMinimizedString			TRUE					foreign_key:Element.element_id	The question this choice belongs to.		
 	key	order	Order	integer					0				Position among sibling rows; rows are shown in ascending order, and rows with no order keep the order of the tab.		
 	content	description	Description	html			TRUE						The choice as respondents read it.	HTML (bold, italics, lists, links, tables). Plain text works too: blank lines separate paragraphs.	
@@ -44,27 +44,27 @@ Choice	key	survey_id	Survey ID	WhitespaceMinimizedString			TRUE					foreign_key:
 	behaviour	initially_selected	Initially selected	boolean									The choice starts out selected.		
 	content	help_message_ids	Help messages	WhitespaceMinimizedString		TRUE					^[A-Za-z_][A-Za-z0-9_.\-]*$		Messages that respondents can open from help icons beside this item. Documents open in a dialog; help messages open in the help panel.		
 	mapping	term_id	Term	uriorcurie									An ontology term (CURIE or URI) that this choice stands for.		OBI:0000011
-	mapping	author_notes	Author notes	string									Notes for survey authors and developers. Not shown to respondents.		
-Message	key	survey_id	Survey ID	WhitespaceMinimizedString			TRUE					foreign_key:Survey.survey_id	The survey this row belongs to.		
-	key	message_id	Message ID	WhitespaceMinimizedString	TRUE		TRUE				^[A-Za-z_][A-Za-z0-9_.\-]*$		A coding name for the message, unique within the survey.	IDs of sections, elements, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are.	help_1
-	behaviour	message_type	Message type	MessageTypeMenu			TRUE						Help messages are short and appear in the help panel. Documents are longer and open in a dialog over the survey.		
+	mapping	author_notes	Author notes	string									Notes for form authors and developers. Not shown to respondents.		
+Message	key	form_id	Form ID	WhitespaceMinimizedString			TRUE					foreign_key:Form.form_id	The form this row belongs to.		
+	key	message_id	Message ID	WhitespaceMinimizedString	TRUE		TRUE				^[A-Za-z_][A-Za-z0-9_.\-]*$		A coding name for the message, unique within the form.	IDs of sections, elements, choices, messages and rules share one namespace within a form, because rules refer to them without saying what kind of item they are.	help_1
+	behaviour	message_type	Message type	MessageTypeMenu			TRUE						Help messages are short and appear in the help panel. Documents are longer and open in a dialog over the form.		
 	content	title	Title	WhitespaceMinimizedString									The message heading.		
 	content	description	Description	html			TRUE						The message.	HTML (bold, italics, lists, links, tables). Plain text works too: blank lines separate paragraphs.	
-	mapping	author_notes	Author notes	string									Notes for survey authors and developers. Not shown to respondents.		
-Rule	key	survey_id	Survey ID	WhitespaceMinimizedString			TRUE					foreign_key:Survey.survey_id	The survey this row belongs to.		
-	key	rule_id	Rule ID	WhitespaceMinimizedString	TRUE		TRUE				^[A-Za-z_][A-Za-z0-9_.\-]*$		A coding name for the rule, unique within the survey. Other rules can test this rule by its ID.	IDs of sections, elements, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are.	r_youth
+	mapping	author_notes	Author notes	string									Notes for form authors and developers. Not shown to respondents.		
+Rule	key	form_id	Form ID	WhitespaceMinimizedString			TRUE					foreign_key:Form.form_id	The form this row belongs to.		
+	key	rule_id	Rule ID	WhitespaceMinimizedString	TRUE		TRUE				^[A-Za-z_][A-Za-z0-9_.\-]*$		A coding name for the rule, unique within the form. Other rules can test this rule by its ID.	IDs of sections, elements, choices, messages and rules share one namespace within a form, because rules refer to them without saying what kind of item they are.	r_youth
 	key	order	Order	integer					0				Position among sibling rows; rows are shown in ascending order, and rows with no order keep the order of the tab.		
 	content	description	Description	string									What the rule is for, in words.		
 	behaviour	match	Match	RuleMatchMenu									Whether all (the default), any, or none of the rule's conditions must hold.		
 	behaviour	trigger_ids	Triggers	WhitespaceMinimizedString		TRUE					^[A-Za-z_][A-Za-z0-9_.\-]*$		"Items whose change makes the rule's advice, alert, info and document actions appear, for example a ""Done"" button. Leave empty to have them appear when the rule starts to hold. Show, hide, enable, disable, set and clear actions always follow the current answers."		
-	mapping	author_notes	Author notes	string									Notes for survey authors and developers. Not shown to respondents.		
-RuleCondition	key	survey_id	Survey ID	WhitespaceMinimizedString			TRUE					foreign_key:Survey.survey_id	The survey this row belongs to.		
+	mapping	author_notes	Author notes	string									Notes for form authors and developers. Not shown to respondents.		
+RuleCondition	key	form_id	Form ID	WhitespaceMinimizedString			TRUE					foreign_key:Form.form_id	The form this row belongs to.		
 	key	rule_id	Rule ID	WhitespaceMinimizedString			TRUE					foreign_key:Rule.rule_id	The rule this condition belongs to.		
 	key	order	Order	integer			TRUE		0				Position among sibling rows; rows are shown in ascending order, and rows with no order keep the order of the tab.		
 	content	subject_id	Item	WhitespaceMinimizedString			TRUE				^[A-Za-z_][A-Za-z0-9_.\-]*$		The choice, question element, section or rule being tested.		
 	content	operator	Test	ConditionOperatorMenu									The test made on the item. Is true (the default) means a choice is selected, a question is answered, a section is shown, or a rule holds. Comparisons apply to a question's answer; count tests apply to the number of choices selected in a question.		
 	content	value	Value	WhitespaceMinimizedString									The value a comparison or count test uses.		
-RuleAction	key	survey_id	Survey ID	WhitespaceMinimizedString			TRUE					foreign_key:Survey.survey_id	The survey this row belongs to.		
+RuleAction	key	form_id	Form ID	WhitespaceMinimizedString			TRUE					foreign_key:Form.form_id	The form this row belongs to.		
 	key	rule_id	Rule ID	WhitespaceMinimizedString			TRUE					foreign_key:Rule.rule_id	The rule this action belongs to.		
 	key	order	Order	integer			TRUE		0				Position among sibling rows; rows are shown in ascending order, and rows with no order keep the order of the tab.		
 	behaviour	branch	When	RuleBranchMenu									Then (the default): act while the rule holds. Else: act while it does not.		

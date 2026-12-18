@@ -1,44 +1,44 @@
-id: https://example.com/Survey
-name: Survey
-title: Survey
+id: https://example.com/Form
+name: Form
+title: Form
 description: >-
-  A DataHarmonizer template for writing surveys, questionnaires and forms.
-  A survey is split over 1-many tabs. Sections (an introduction, instructions,
-  the form and its parts, a reference list) hold elements; an element is a
+  A DataHarmonizer template for writing forms, surveys and questionnaires.
+  A form is split over 1-many tabs. Sections (an introduction, instructions,
+  the questionnaire and its parts, a reference list) hold elements; an element is a
   question, a block of text or a reference. Questions hold choices, and
   choices can hold follow-up elements. Messages hold help text and documents.
   Three rule tabs (Rule, Rule condition, Rule action) say what happens when
   respondents answer: show, hide, enable or disable items, select or clear
   choices, and give advice, alerts or documents. DataHarmonizer is used to
-  author the survey; the survey engine (a stand-alone web page) reads the
-  saved JSON, presents the survey and collects the answers.
-version: 0.2.0
+  author the form; the form engine (a stand-alone web page) reads the
+  saved JSON, presents the form and collects the answers.
+version: 0.3.0
 in_language: en
 imports:
 - 'linkml:types'
 prefixes:
   linkml: 'https://w3id.org/linkml/'
-  survey: 'https://example.com/Survey/'
-default_prefix: survey
+  form: 'https://example.com/Form/'
+default_prefix: form
 classes:
-  Survey:
-    name: Survey
-    title: Survey
-    description: One row per survey (questionnaire). A file can hold more than one survey; every other tab names the survey its rows belong to.
+  Form:
+    name: Form
+    title: Form
+    description: One row per form (questionnaire). A file can hold more than one form; every other tab names the form its rows belong to.
     unique_keys:
-      survey_key:
-        description: A survey is identified by its survey ID.
+      form_key:
+        description: A form is identified by its form ID.
         unique_key_slots:
-        - survey_id
+        - form_id
   Section:
     name: Section
     title: Section
-    description: A section of a survey, shown as a page or menu entry by the survey engine, with a title, a description and its elements. Content sections hold text and references (an introduction, instructions, a reference list). Questionnaire sections ask questions and can be split into parts (child sections). Report sections are documents assembled from the text blocks that rules show. Printable form sections are forms laid out for printing.
+    description: A section of a form, shown as a page or menu entry by the form engine, with a title, a description and its elements. Content sections hold text and references (an introduction, instructions, a reference list). Questionnaire sections ask questions and can be split into parts (child sections). Report sections are documents assembled from the text blocks that rules show. Printable form sections are forms laid out for printing.
     unique_keys:
       section_key:
-        description: A section is identified by its survey and section ID.
+        description: A section is identified by its form and section ID.
         unique_key_slots:
-        - survey_id
+        - form_id
         - section_id
   Element:
     name: Element
@@ -46,9 +46,9 @@ classes:
     description: One thing in a section, in order. An element is a question, a block of text, or a reference (name, description and see-also link). An element listed under a choice (parent choice ID) is a follow-up that appears only while that choice is selected.
     unique_keys:
       element_key:
-        description: An element is identified by its survey and element ID.
+        description: An element is identified by its form and element ID.
         unique_key_slots:
-        - survey_id
+        - form_id
         - element_id
   Choice:
     name: Choice
@@ -56,9 +56,9 @@ classes:
     description: An answer a respondent can pick for a question element, or a button that runs rules when pressed.
     unique_keys:
       choice_key:
-        description: A choice is identified by its survey and choice ID.
+        description: A choice is identified by its form and choice ID.
         unique_key_slots:
-        - survey_id
+        - form_id
         - choice_id
   Message:
     name: Message
@@ -66,9 +66,9 @@ classes:
     description: Help text or a longer document. Rules show messages as advice, alerts or information, and elements and choices can link to them with help icons.
     unique_keys:
       message_key:
-        description: A message is identified by its survey and message ID.
+        description: A message is identified by its form and message ID.
         unique_key_slots:
-        - survey_id
+        - form_id
         - message_id
   Rule:
     name: Rule
@@ -76,9 +76,9 @@ classes:
     description: A rule tests its conditions (listed on the Rule condition tab) and, when they hold, carries out its "then" actions (Rule action tab); when they do not hold it carries out any "else" actions. Rules run in order; when two rules act on the same item, the later one wins.
     unique_keys:
       rule_key:
-        description: A rule is identified by its survey and rule ID.
+        description: A rule is identified by its form and rule ID.
         unique_key_slots:
-        - survey_id
+        - form_id
         - rule_id
   RuleCondition:
     name: RuleCondition
@@ -86,33 +86,33 @@ classes:
     description: One test that a rule makes on a choice, a question's answer, or another rule. The rule's match setting says whether all, any or none of its conditions must hold.
     unique_keys:
       rulecondition_key:
-        description: A rule condition is identified by its survey, rule and order.
+        description: A rule condition is identified by its form, rule and order.
         unique_key_slots:
-        - survey_id
+        - form_id
         - rule_id
         - order
   RuleAction:
     name: RuleAction
     title: Rule action
-    description: One thing a rule does to one or more survey items when its conditions hold (then) or do not hold (else).
+    description: One thing a rule does to one or more form items when its conditions hold (then) or do not hold (else).
     unique_keys:
       ruleaction_key:
-        description: A rule action is identified by its survey, rule and order.
+        description: A rule action is identified by its form, rule and order.
         unique_key_slots:
-        - survey_id
+        - form_id
         - rule_id
         - order
   Container:
     name: Container
-    title: Survey container
-    description: Holds the tables of one or more surveys.
+    title: Form container
+    description: Holds the tables of one or more forms.
     tree_root: true
     attributes:
-      Surveys:
-        name: Surveys
-        title: Surveys
+      Forms:
+        name: Forms
+        title: Forms
         multivalued: true
-        range: Survey
+        range: Form
         inlined_as_list: true
       Sections:
         name: Sections
@@ -162,7 +162,7 @@ types:
   html:
     name: html
     typeof: string
-    description: 'HTML content: paragraphs, bold, italics, lists, links and tables. The survey engine shows only those parts and drops any other markup, scripts and styles. Plain text works too; blank lines separate paragraphs. DataHarmonizer is to offer a WYSIWYG editor for this type.'
+    description: 'HTML content: paragraphs, bold, italics, lists, links and tables. The form engine shows only those parts and drops any other markup, scripts and styles. Plain text works too; blank lines separate paragraphs. DataHarmonizer is to offer a WYSIWYG editor for this type.'
     base: str
     uri: xsd:string
   WhitespaceMinimizedString:

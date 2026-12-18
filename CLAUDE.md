@@ -52,11 +52,11 @@ Yarn is the package manager.
   shown, so rows can be hidden and sorted), `DHGrid.jsx` (drawing),
   `HotShim.jsx` (the Handsontable-style API that DH code calls),
   `editors.jsx`, `columns.js`, `grid.css`. `lib/grid/README.md` describes it.
-- `web/templates/survey/` is the Survey template: a 1-many schema for
-  authoring surveys and forms (sections of typed elements, rules in three
-  tabs, an `html` type for rich text). Its README explains the tabs
-  and rule semantics; the survey engine that presents surveys lives in
-  ddooley/survey (branch `react-engine`). `tests/jest/survey_template.test.js`
+- `web/templates/form/` is the Form template: a 1-many schema for
+  authoring forms, surveys and questionnaires (sections of typed elements,
+  rules in three tabs, an `html` type for rich text). Its README explains the
+  tabs and rule semantics; the form engine that presents forms lives in
+  ddooley/survey (branch `react-engine`). `tests/jest/form_template.test.js`
   validates its example.
 - `docs/README_developer.md` covers the app's code and the grid's page
   structure for writing Playwright selectors.
