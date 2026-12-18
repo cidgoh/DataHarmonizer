@@ -372,7 +372,7 @@
   "Survey": {
     "folder": "survey",
     "id": "https://example.com/Survey",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "templates": {
       "Survey": {
         "name": "Survey",
@@ -382,8 +382,8 @@
         "name": "Section",
         "display": false
       },
-      "Question": {
-        "name": "Question",
+      "Element": {
+        "name": "Element",
         "display": false
       },
       "Choice": {

@@ -1,8 +1,8 @@
 {
   "id": "https://example.com/Survey",
   "name": "Survey",
-  "description": "A DataHarmonizer template for writing and managing surveys and questionnaires. A survey is split over 1-many tabs: sections hold questions, questions hold choices, and choices can hold follow-up questions. Messages hold help text, longer documents and stand-alone pages. Three rule tabs (Rule, Rule condition, Rule action) say what happens when respondents answer: show, hide, enable or disable items, select or clear choices, and give advice, alerts or documents. DataHarmonizer is used to author the survey; a separate survey engine reads the saved JSON and presents the survey to respondents.",
-  "version": "0.1.0",
+  "description": "A DataHarmonizer template for writing surveys, questionnaires and forms. A survey is split over 1-many tabs. Sections (an introduction, instructions, the form and its parts, a reference list) hold elements; an element is a question, a block of text or a reference. Questions hold choices, and choices can hold follow-up elements. Messages hold help text and documents. Three rule tabs (Rule, Rule condition, Rule action) say what happens when respondents answer: show, hide, enable or disable items, select or clear choices, and give advice, alerts or documents. DataHarmonizer is used to author the survey; the survey engine (a stand-alone web page) reads the saved JSON, presents the survey and collects the answers.",
+  "version": "0.2.0",
   "in_language": "en",
   "default_prefix": "survey",
   "imports": [],
@@ -37,9 +37,9 @@
       "slot_usage": {
         "survey_id": {
           "name": "survey_id",
-          "description": "A short coding name for the survey, used to link the rows of every other tab to it.",
+          "description": "A short coding name for the survey or form, used to link the rows of every other tab to it.",
           "comments": [
-            "IDs of sections, questions, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
+            "IDs of sections, elements, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
           ],
           "examples": [
             {
@@ -52,7 +52,7 @@
         },
         "title": {
           "name": "title",
-          "description": "The survey title shown to respondents.",
+          "description": "The survey or form title shown to respondents.",
           "rank": 2,
           "required": true
         },
@@ -62,8 +62,12 @@
         },
         "description": {
           "name": "description",
-          "description": "What the survey is for. Markdown is allowed.",
-          "rank": 4
+          "description": "What the survey is for.",
+          "comments": [
+            "HTML (bold, italics, lists, links, tables). Plain text works too: blank lines separate paragraphs."
+          ],
+          "rank": 4,
+          "range": "html"
         },
         "in_language": {
           "name": "in_language",
@@ -73,22 +77,18 @@
           "name": "status_choice_ids",
           "rank": 6
         },
-        "start_message_id": {
-          "name": "start_message_id",
-          "rank": 7
-        },
         "author_notes": {
           "name": "author_notes",
-          "rank": 8
+          "rank": 7
         }
       },
       "attributes": {
         "survey_id": {
           "name": "survey_id",
-          "description": "A short coding name for the survey, used to link the rows of every other tab to it.",
+          "description": "A short coding name for the survey or form, used to link the rows of every other tab to it.",
           "title": "Survey ID",
           "comments": [
-            "IDs of sections, questions, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
+            "IDs of sections, elements, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
           ],
           "examples": [
             {
@@ -102,7 +102,7 @@
           "domain_of": [
             "Survey",
             "Section",
-            "Question",
+            "Element",
             "Choice",
             "Message",
             "Rule",
@@ -116,7 +116,7 @@
         },
         "title": {
           "name": "title",
-          "description": "The survey title shown to respondents.",
+          "description": "The survey or form title shown to respondents.",
           "title": "Title",
           "from_schema": "https://example.com/Survey",
           "rank": 2,
@@ -132,7 +132,7 @@
         },
         "version": {
           "name": "version",
-          "description": "The survey version.",
+          "description": "The survey version, recorded with every set of collected answers.",
           "title": "Version",
           "examples": [
             {
@@ -150,17 +150,24 @@
         },
         "description": {
           "name": "description",
-          "description": "What the survey is for. Markdown is allowed.",
+          "description": "What the survey is for.",
           "title": "Description",
+          "comments": [
+            "HTML (bold, italics, lists, links, tables). Plain text works too: blank lines separate paragraphs."
+          ],
           "from_schema": "https://example.com/Survey",
           "rank": 4,
           "owner": "Survey",
           "domain_of": [
             "Survey",
+            "Section",
+            "Element",
+            "Choice",
+            "Message",
             "Rule"
           ],
           "slot_group": "content",
-          "range": "string"
+          "range": "html"
         },
         "in_language": {
           "name": "in_language",
@@ -182,7 +189,7 @@
         },
         "status_choice_ids": {
           "name": "status_choice_ids",
-          "description": "Choices the engine shows in a status bar, lit up while they are selected. Useful for outcomes that rules set, such as a recommended decision.",
+          "description": "Choices shown in a status bar, lit up while they are selected. Useful for outcomes that rules set, such as a recommended decision.",
           "title": "Status choices",
           "from_schema": "https://example.com/Survey",
           "rank": 6,
@@ -195,31 +202,17 @@
           "multivalued": true,
           "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]*$"
         },
-        "start_message_id": {
-          "name": "start_message_id",
-          "description": "A page message the engine shows first, before any section.",
-          "title": "Start page",
-          "from_schema": "https://example.com/Survey",
-          "rank": 7,
-          "owner": "Survey",
-          "domain_of": [
-            "Survey"
-          ],
-          "slot_group": "behaviour",
-          "range": "WhitespaceMinimizedString",
-          "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]*$"
-        },
         "author_notes": {
           "name": "author_notes",
           "description": "Notes for survey authors and developers. Not shown to respondents.",
           "title": "Author notes",
           "from_schema": "https://example.com/Survey",
-          "rank": 8,
+          "rank": 7,
           "owner": "Survey",
           "domain_of": [
             "Survey",
             "Section",
-            "Question",
+            "Element",
             "Choice",
             "Message",
             "Rule"
@@ -240,7 +233,7 @@
     },
     "Section": {
       "name": "Section",
-      "description": "A section of a survey, shown as a page or menu entry by the survey engine. A questionnaire section asks questions; a report section is a document assembled from the statements that rules show; a form section is a printable form whose boxes respondents or rules tick.",
+      "description": "A section of a survey, shown as a page or menu entry by the survey engine, with a title, a description and its elements. Content sections hold text and references (an introduction, instructions, a reference list). Questionnaire sections ask questions and can be split into parts (child sections). Report sections are documents assembled from the text blocks that rules show. Printable form sections are forms laid out for printing.",
       "title": "Section",
       "from_schema": "https://example.com/Survey",
       "slot_usage": {
@@ -259,11 +252,11 @@
           "name": "section_id",
           "description": "A coding name for the section, unique within the survey.",
           "comments": [
-            "IDs of sections, questions, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
+            "IDs of sections, elements, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
           ],
           "examples": [
             {
-              "value": "section_1"
+              "value": "introduction"
             }
           ],
           "rank": 2,
@@ -280,7 +273,7 @@
         },
         "title": {
           "name": "title",
-          "description": "The section heading and menu label. A section inside another section can go without one.",
+          "description": "The section heading and menu label. A part of another section can go without one.",
           "rank": 5,
           "recommended": true
         },
@@ -288,18 +281,26 @@
           "name": "section_type",
           "rank": 6
         },
-        "text": {
-          "name": "text",
-          "description": "Introductory text shown under the heading. Markdown is allowed.",
-          "rank": 7
+        "description": {
+          "name": "description",
+          "description": "Text shown under the section heading.",
+          "comments": [
+            "HTML (bold, italics, lists, links, tables). Plain text works too: blank lines separate paragraphs."
+          ],
+          "rank": 7,
+          "range": "html"
+        },
+        "parts_as_pages": {
+          "name": "parts_as_pages",
+          "rank": 8
         },
         "initially": {
           "name": "initially",
-          "rank": 8
+          "rank": 9
         },
         "author_notes": {
           "name": "author_notes",
-          "rank": 9
+          "rank": 10
         }
       },
       "attributes": {
@@ -319,7 +320,7 @@
           "domain_of": [
             "Survey",
             "Section",
-            "Question",
+            "Element",
             "Choice",
             "Message",
             "Rule",
@@ -335,11 +336,11 @@
           "description": "A coding name for the section, unique within the survey.",
           "title": "Section ID",
           "comments": [
-            "IDs of sections, questions, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
+            "IDs of sections, elements, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
           ],
           "examples": [
             {
-              "value": "section_1"
+              "value": "introduction"
             }
           ],
           "from_schema": "https://example.com/Survey",
@@ -348,7 +349,7 @@
           "owner": "Section",
           "domain_of": [
             "Section",
-            "Question"
+            "Element"
           ],
           "slot_group": "key",
           "range": "WhitespaceMinimizedString",
@@ -364,9 +365,8 @@
           "owner": "Section",
           "domain_of": [
             "Section",
-            "Question",
+            "Element",
             "Choice",
-            "Message",
             "Rule",
             "RuleCondition",
             "RuleAction"
@@ -377,7 +377,7 @@
         },
         "parent_section_id": {
           "name": "parent_section_id",
-          "description": "A section that this section is shown inside, after the parent's own questions. Leave empty for a top-level section, which appears in the survey menu.",
+          "description": "A section that this section is a part of. Leave empty for a top-level section, which appears in the survey menu.",
           "title": "Parent section",
           "from_schema": "https://example.com/Survey",
           "rank": 4,
@@ -391,7 +391,7 @@
         },
         "title": {
           "name": "title",
-          "description": "The section heading and menu label. A section inside another section can go without one.",
+          "description": "The section heading and menu label. A part of another section can go without one.",
           "title": "Title",
           "from_schema": "https://example.com/Survey",
           "rank": 5,
@@ -407,7 +407,7 @@
         },
         "section_type": {
           "name": "section_type",
-          "description": "Questionnaire sections ask questions. Report sections are documents built from the statements rules show. Form sections are printable forms.",
+          "description": "Content sections hold text and references, such as an introduction, instructions or a reference list. Questionnaire sections ask questions. Report sections are documents built from the text blocks that rules show. Printable form sections are forms laid out for printing.",
           "title": "Section type",
           "from_schema": "https://example.com/Survey",
           "rank": 6,
@@ -419,32 +419,50 @@
           "range": "SectionTypeMenu",
           "required": true
         },
-        "text": {
-          "name": "text",
-          "description": "Introductory text shown under the heading. Markdown is allowed.",
-          "title": "Text",
+        "description": {
+          "name": "description",
+          "description": "Text shown under the section heading.",
+          "title": "Description",
+          "comments": [
+            "HTML (bold, italics, lists, links, tables). Plain text works too: blank lines separate paragraphs."
+          ],
           "from_schema": "https://example.com/Survey",
           "rank": 7,
           "owner": "Section",
           "domain_of": [
+            "Survey",
             "Section",
-            "Question",
+            "Element",
             "Choice",
-            "Message"
+            "Message",
+            "Rule"
           ],
           "slot_group": "content",
-          "range": "string"
+          "range": "html"
+        },
+        "parts_as_pages": {
+          "name": "parts_as_pages",
+          "description": "Show each part (child section) of this section as its own page, with Back and Next, and list the parts in the menu. Otherwise the parts are shown one after another on this section's page.",
+          "title": "Parts as pages",
+          "from_schema": "https://example.com/Survey",
+          "rank": 8,
+          "owner": "Section",
+          "domain_of": [
+            "Section"
+          ],
+          "slot_group": "behaviour",
+          "range": "boolean"
         },
         "initially": {
           "name": "initially",
           "description": "How the item appears before any rule acts on it: visible (the default), hidden, or disabled (shown greyed out and cannot be answered).",
           "title": "Initially",
           "from_schema": "https://example.com/Survey",
-          "rank": 8,
+          "rank": 9,
           "owner": "Section",
           "domain_of": [
             "Section",
-            "Question",
+            "Element",
             "Choice"
           ],
           "slot_group": "behaviour",
@@ -455,12 +473,12 @@
           "description": "Notes for survey authors and developers. Not shown to respondents.",
           "title": "Author notes",
           "from_schema": "https://example.com/Survey",
-          "rank": 9,
+          "rank": 10,
           "owner": "Section",
           "domain_of": [
             "Survey",
             "Section",
-            "Question",
+            "Element",
             "Choice",
             "Message",
             "Rule"
@@ -480,10 +498,10 @@
         }
       }
     },
-    "Question": {
-      "name": "Question",
-      "description": "A question, or a statement (text with no input), inside a section. A question listed under a choice (parent choice ID) is a follow-up that appears only while that choice is selected.",
-      "title": "Question",
+    "Element": {
+      "name": "Element",
+      "description": "One thing in a section, in order. An element is a question, a block of text, or a reference (name, description and see-also link). An element listed under a choice (parent choice ID) is a follow-up that appears only while that choice is selected.",
+      "title": "Element",
       "from_schema": "https://example.com/Survey",
       "slot_usage": {
         "survey_id": {
@@ -497,15 +515,15 @@
           "description": "The survey this row belongs to.",
           "rank": 1
         },
-        "question_id": {
-          "name": "question_id",
-          "description": "A coding name for the question, unique within the survey.",
+        "element_id": {
+          "name": "element_id",
+          "description": "A coding name for the element, unique within the survey. Collected answers are keyed by it.",
           "comments": [
-            "IDs of sections, questions, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
+            "IDs of sections, elements, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
           ],
           "examples": [
             {
-              "value": "s1_youth_question"
+              "value": "age"
             }
           ],
           "rank": 2,
@@ -520,7 +538,7 @@
               "value": "Section.section_id"
             }
           },
-          "description": "The section this question is in.",
+          "description": "The section this element is in.",
           "rank": 3
         },
         "parent_choice_id": {
@@ -531,48 +549,59 @@
           "name": "order",
           "rank": 5
         },
-        "text": {
-          "name": "text",
-          "description": "The question as respondents read it, or the text of a statement. Markdown is allowed.",
-          "rank": 6,
-          "required": true
+        "element_type": {
+          "name": "element_type",
+          "rank": 6
         },
-        "input_type": {
-          "name": "input_type",
+        "name": {
+          "name": "name",
           "rank": 7
+        },
+        "description": {
+          "name": "description",
+          "description": "The question as respondents read it, the text of a block, or a reference's description.",
+          "comments": [
+            "HTML (bold, italics, lists, links, tables). Plain text works too: blank lines separate paragraphs."
+          ],
+          "rank": 8,
+          "range": "html"
+        },
+        "see_also": {
+          "name": "see_also",
+          "rank": 9
         },
         "initially": {
           "name": "initially",
-          "rank": 8
+          "rank": 10
         },
         "required": {
           "name": "required",
-          "rank": 9
+          "rank": 11
         },
         "minimum_value": {
           "name": "minimum_value",
-          "rank": 10
+          "rank": 12
         },
         "maximum_value": {
           "name": "maximum_value",
-          "rank": 11
+          "rank": 13
         },
         "placeholder": {
           "name": "placeholder",
-          "rank": 12
+          "rank": 14
         },
         "help_message_ids": {
           "name": "help_message_ids",
-          "rank": 13
+          "rank": 15
         },
         "term_id": {
           "name": "term_id",
-          "description": "An ontology term (CURIE or URI) that this item stands for, so responses can be mapped to standard vocabulary.",
-          "rank": 14
+          "description": "An ontology term (CURIE or URI) that this item stands for, so collected answers can be mapped to standard vocabulary.",
+          "rank": 16
         },
         "author_notes": {
           "name": "author_notes",
-          "rank": 15
+          "rank": 17
         }
       },
       "attributes": {
@@ -588,11 +617,11 @@
           "title": "Survey ID",
           "from_schema": "https://example.com/Survey",
           "rank": 1,
-          "owner": "Question",
+          "owner": "Element",
           "domain_of": [
             "Survey",
             "Section",
-            "Question",
+            "Element",
             "Choice",
             "Message",
             "Rule",
@@ -603,24 +632,24 @@
           "range": "WhitespaceMinimizedString",
           "required": true
         },
-        "question_id": {
-          "name": "question_id",
-          "description": "A coding name for the question, unique within the survey.",
-          "title": "Question ID",
+        "element_id": {
+          "name": "element_id",
+          "description": "A coding name for the element, unique within the survey. Collected answers are keyed by it.",
+          "title": "Element ID",
           "comments": [
-            "IDs of sections, questions, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
+            "IDs of sections, elements, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
           ],
           "examples": [
             {
-              "value": "s1_youth_question"
+              "value": "age"
             }
           ],
           "from_schema": "https://example.com/Survey",
           "rank": 2,
           "identifier": true,
-          "owner": "Question",
+          "owner": "Element",
           "domain_of": [
-            "Question",
+            "Element",
             "Choice"
           ],
           "slot_group": "key",
@@ -636,14 +665,14 @@
               "value": "Section.section_id"
             }
           },
-          "description": "The section this question is in.",
+          "description": "The section this element is in.",
           "title": "Section ID",
           "from_schema": "https://example.com/Survey",
           "rank": 3,
-          "owner": "Question",
+          "owner": "Element",
           "domain_of": [
             "Section",
-            "Question"
+            "Element"
           ],
           "slot_group": "key",
           "range": "WhitespaceMinimizedString",
@@ -651,13 +680,13 @@
         },
         "parent_choice_id": {
           "name": "parent_choice_id",
-          "description": "A choice that this question follows up. The question appears only while that choice is selected. Leave empty for a question at the top level of its section.",
+          "description": "A choice that this element follows up. The element appears only while that choice is selected. Leave empty for an element at the top level of its section.",
           "title": "Follows choice",
           "from_schema": "https://example.com/Survey",
           "rank": 4,
-          "owner": "Question",
+          "owner": "Element",
           "domain_of": [
-            "Question"
+            "Element"
           ],
           "slot_group": "key",
           "range": "WhitespaceMinimizedString",
@@ -669,12 +698,11 @@
           "title": "Order",
           "from_schema": "https://example.com/Survey",
           "rank": 5,
-          "owner": "Question",
+          "owner": "Element",
           "domain_of": [
             "Section",
-            "Question",
+            "Element",
             "Choice",
-            "Message",
             "Rule",
             "RuleCondition",
             "RuleAction"
@@ -683,47 +711,82 @@
           "range": "integer",
           "minimum_value": 0
         },
-        "text": {
-          "name": "text",
-          "description": "The question as respondents read it, or the text of a statement. Markdown is allowed.",
-          "title": "Text",
+        "element_type": {
+          "name": "element_type",
+          "description": "A question (single, multiple, text, textarea, number or date), a block of text, or a reference.",
+          "title": "Element type",
           "from_schema": "https://example.com/Survey",
           "rank": 6,
-          "owner": "Question",
+          "owner": "Element",
           "domain_of": [
-            "Section",
-            "Question",
-            "Choice",
-            "Message"
-          ],
-          "slot_group": "content",
-          "range": "string",
-          "required": true
-        },
-        "input_type": {
-          "name": "input_type",
-          "description": "How the question is answered: pick one, pick any, a text, number or date entry, or a statement (text only, no answer).",
-          "title": "Input type",
-          "from_schema": "https://example.com/Survey",
-          "rank": 7,
-          "owner": "Question",
-          "domain_of": [
-            "Question"
+            "Element"
           ],
           "slot_group": "behaviour",
-          "range": "InputTypeMenu",
+          "range": "ElementTypeMenu",
           "required": true
+        },
+        "name": {
+          "name": "name",
+          "description": "A short name: a reference's title, a heading for a block of text, or a short label for a question used in collected answers and reports.",
+          "title": "Name",
+          "from_schema": "https://example.com/Survey",
+          "rank": 7,
+          "owner": "Element",
+          "domain_of": [
+            "Element"
+          ],
+          "slot_group": "content",
+          "range": "WhitespaceMinimizedString"
+        },
+        "description": {
+          "name": "description",
+          "description": "The question as respondents read it, the text of a block, or a reference's description.",
+          "title": "Description",
+          "comments": [
+            "HTML (bold, italics, lists, links, tables). Plain text works too: blank lines separate paragraphs."
+          ],
+          "from_schema": "https://example.com/Survey",
+          "rank": 8,
+          "owner": "Element",
+          "domain_of": [
+            "Survey",
+            "Section",
+            "Element",
+            "Choice",
+            "Message",
+            "Rule"
+          ],
+          "slot_group": "content",
+          "range": "html"
+        },
+        "see_also": {
+          "name": "see_also",
+          "description": "A link for more information; for a reference, where the referenced work can be found.",
+          "title": "See also",
+          "examples": [
+            {
+              "value": "https://laws-lois.justice.gc.ca/eng/acts/c-46/"
+            }
+          ],
+          "from_schema": "https://example.com/Survey",
+          "rank": 9,
+          "owner": "Element",
+          "domain_of": [
+            "Element"
+          ],
+          "slot_group": "content",
+          "range": "uri"
         },
         "initially": {
           "name": "initially",
           "description": "How the item appears before any rule acts on it: visible (the default), hidden, or disabled (shown greyed out and cannot be answered).",
           "title": "Initially",
           "from_schema": "https://example.com/Survey",
-          "rank": 8,
-          "owner": "Question",
+          "rank": 10,
+          "owner": "Element",
           "domain_of": [
             "Section",
-            "Question",
+            "Element",
             "Choice"
           ],
           "slot_group": "behaviour",
@@ -734,10 +797,10 @@
           "description": "The respondent must answer this question while it is shown.",
           "title": "Required",
           "from_schema": "https://example.com/Survey",
-          "rank": 9,
-          "owner": "Question",
+          "rank": 11,
+          "owner": "Element",
           "domain_of": [
-            "Question"
+            "Element"
           ],
           "slot_group": "behaviour",
           "range": "boolean"
@@ -747,10 +810,10 @@
           "description": "Smallest number accepted by a number question.",
           "title": "Minimum",
           "from_schema": "https://example.com/Survey",
-          "rank": 10,
-          "owner": "Question",
+          "rank": 12,
+          "owner": "Element",
           "domain_of": [
-            "Question"
+            "Element"
           ],
           "slot_group": "behaviour",
           "range": "decimal"
@@ -760,10 +823,10 @@
           "description": "Largest number accepted by a number question.",
           "title": "Maximum",
           "from_schema": "https://example.com/Survey",
-          "rank": 11,
-          "owner": "Question",
+          "rank": 13,
+          "owner": "Element",
           "domain_of": [
-            "Question"
+            "Element"
           ],
           "slot_group": "behaviour",
           "range": "decimal"
@@ -773,23 +836,23 @@
           "description": "Hint text shown inside an empty text, number or date entry.",
           "title": "Placeholder",
           "from_schema": "https://example.com/Survey",
-          "rank": 12,
-          "owner": "Question",
+          "rank": 14,
+          "owner": "Element",
           "domain_of": [
-            "Question"
+            "Element"
           ],
           "slot_group": "content",
           "range": "WhitespaceMinimizedString"
         },
         "help_message_ids": {
           "name": "help_message_ids",
-          "description": "Messages that respondents can open from help icons beside this item. Document messages open as a page; help messages open in the help panel.",
+          "description": "Messages that respondents can open from help icons beside this item. Documents open in a dialog; help messages open in the help panel.",
           "title": "Help messages",
           "from_schema": "https://example.com/Survey",
-          "rank": 13,
-          "owner": "Question",
+          "rank": 15,
+          "owner": "Element",
           "domain_of": [
-            "Question",
+            "Element",
             "Choice"
           ],
           "slot_group": "content",
@@ -799,7 +862,7 @@
         },
         "term_id": {
           "name": "term_id",
-          "description": "An ontology term (CURIE or URI) that this item stands for, so responses can be mapped to standard vocabulary.",
+          "description": "An ontology term (CURIE or URI) that this item stands for, so collected answers can be mapped to standard vocabulary.",
           "title": "Term",
           "examples": [
             {
@@ -807,10 +870,10 @@
             }
           ],
           "from_schema": "https://example.com/Survey",
-          "rank": 14,
-          "owner": "Question",
+          "rank": 16,
+          "owner": "Element",
           "domain_of": [
-            "Question",
+            "Element",
             "Choice"
           ],
           "slot_group": "mapping",
@@ -821,12 +884,12 @@
           "description": "Notes for survey authors and developers. Not shown to respondents.",
           "title": "Author notes",
           "from_schema": "https://example.com/Survey",
-          "rank": 15,
-          "owner": "Question",
+          "rank": 17,
+          "owner": "Element",
           "domain_of": [
             "Survey",
             "Section",
-            "Question",
+            "Element",
             "Choice",
             "Message",
             "Rule"
@@ -836,19 +899,19 @@
         }
       },
       "unique_keys": {
-        "question_key": {
-          "unique_key_name": "question_key",
+        "element_key": {
+          "unique_key_name": "element_key",
           "unique_key_slots": [
             "survey_id",
-            "question_id"
+            "element_id"
           ],
-          "description": "A question is identified by its survey and question ID."
+          "description": "An element is identified by its survey and element ID."
         }
       }
     },
     "Choice": {
       "name": "Choice",
-      "description": "An answer a respondent can pick for a question, or a button that runs rules when pressed.",
+      "description": "An answer a respondent can pick for a question element, or a button that runs rules when pressed.",
       "title": "Choice",
       "from_schema": "https://example.com/Survey",
       "slot_usage": {
@@ -867,12 +930,12 @@
           "name": "choice_id",
           "rank": 2
         },
-        "question_id": {
-          "name": "question_id",
+        "element_id": {
+          "name": "element_id",
           "annotations": {
             "foreign_key": {
               "tag": "foreign_key",
-              "value": "Question.question_id"
+              "value": "Element.element_id"
             }
           },
           "description": "The question this choice belongs to.",
@@ -882,15 +945,19 @@
           "name": "order",
           "rank": 4
         },
-        "text": {
-          "name": "text",
-          "description": "The choice as respondents read it. Markdown is allowed.",
+        "description": {
+          "name": "description",
+          "description": "The choice as respondents read it.",
+          "comments": [
+            "HTML (bold, italics, lists, links, tables). Plain text works too: blank lines separate paragraphs."
+          ],
           "rank": 5,
+          "range": "html",
           "required": true
         },
         "value": {
           "name": "value",
-          "description": "The value stored in responses when this choice is selected; the choice ID is used when empty. For a button, its label.",
+          "description": "The value stored in collected answers when this choice is selected; the choice ID is used when empty. For a button, its label.",
           "rank": 6
         },
         "choice_type": {
@@ -936,7 +1003,7 @@
           "domain_of": [
             "Survey",
             "Section",
-            "Question",
+            "Element",
             "Choice",
             "Message",
             "Rule",
@@ -952,7 +1019,7 @@
           "description": "A coding name for the choice, unique within the survey. Rules refer to choices by this ID.",
           "title": "Choice ID",
           "comments": [
-            "IDs of sections, questions, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
+            "IDs of sections, elements, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
           ],
           "examples": [
             {
@@ -971,21 +1038,21 @@
           "required": true,
           "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]*$"
         },
-        "question_id": {
-          "name": "question_id",
+        "element_id": {
+          "name": "element_id",
           "annotations": {
             "foreign_key": {
               "tag": "foreign_key",
-              "value": "Question.question_id"
+              "value": "Element.element_id"
             }
           },
           "description": "The question this choice belongs to.",
-          "title": "Question ID",
+          "title": "Element ID",
           "from_schema": "https://example.com/Survey",
           "rank": 3,
           "owner": "Choice",
           "domain_of": [
-            "Question",
+            "Element",
             "Choice"
           ],
           "slot_group": "key",
@@ -1001,9 +1068,8 @@
           "owner": "Choice",
           "domain_of": [
             "Section",
-            "Question",
+            "Element",
             "Choice",
-            "Message",
             "Rule",
             "RuleCondition",
             "RuleAction"
@@ -1012,26 +1078,31 @@
           "range": "integer",
           "minimum_value": 0
         },
-        "text": {
-          "name": "text",
-          "description": "The choice as respondents read it. Markdown is allowed.",
-          "title": "Text",
+        "description": {
+          "name": "description",
+          "description": "The choice as respondents read it.",
+          "title": "Description",
+          "comments": [
+            "HTML (bold, italics, lists, links, tables). Plain text works too: blank lines separate paragraphs."
+          ],
           "from_schema": "https://example.com/Survey",
           "rank": 5,
           "owner": "Choice",
           "domain_of": [
+            "Survey",
             "Section",
-            "Question",
+            "Element",
             "Choice",
-            "Message"
+            "Message",
+            "Rule"
           ],
           "slot_group": "content",
-          "range": "string",
+          "range": "html",
           "required": true
         },
         "value": {
           "name": "value",
-          "description": "The value stored in responses when this choice is selected; the choice ID is used when empty. For a button, its label.",
+          "description": "The value stored in collected answers when this choice is selected; the choice ID is used when empty. For a button, its label.",
           "title": "Value",
           "from_schema": "https://example.com/Survey",
           "rank": 6,
@@ -1045,7 +1116,7 @@
         },
         "choice_type": {
           "name": "choice_type",
-          "description": "Leave empty to follow the question (pick one or pick any). Exclusive clears the question's other choices when picked, like \"None of the above\". Inclusive can be picked alongside others in a pick-one question. A button runs its rules when pressed. With text adds a text box, like \"Other, please specify\".",
+          "description": "Leave empty to follow the question (single or multiple). Exclusive clears the question's other choices when picked, like \"None of the above\". Inclusive can be picked alongside others in a single-choice question. A button runs its rules when pressed. With text adds a text box, like \"Other, please specify\".",
           "title": "Choice type",
           "from_schema": "https://example.com/Survey",
           "rank": 7,
@@ -1065,7 +1136,7 @@
           "owner": "Choice",
           "domain_of": [
             "Section",
-            "Question",
+            "Element",
             "Choice"
           ],
           "slot_group": "behaviour",
@@ -1086,13 +1157,13 @@
         },
         "help_message_ids": {
           "name": "help_message_ids",
-          "description": "Messages that respondents can open from help icons beside this item. Document messages open as a page; help messages open in the help panel.",
+          "description": "Messages that respondents can open from help icons beside this item. Documents open in a dialog; help messages open in the help panel.",
           "title": "Help messages",
           "from_schema": "https://example.com/Survey",
           "rank": 10,
           "owner": "Choice",
           "domain_of": [
-            "Question",
+            "Element",
             "Choice"
           ],
           "slot_group": "content",
@@ -1113,7 +1184,7 @@
           "rank": 11,
           "owner": "Choice",
           "domain_of": [
-            "Question",
+            "Element",
             "Choice"
           ],
           "slot_group": "mapping",
@@ -1129,7 +1200,7 @@
           "domain_of": [
             "Survey",
             "Section",
-            "Question",
+            "Element",
             "Choice",
             "Message",
             "Rule"
@@ -1151,7 +1222,7 @@
     },
     "Message": {
       "name": "Message",
-      "description": "Help text, a longer document, or a stand-alone page. Rules show messages as advice, alerts or information, and questions and choices can link to them with help icons.",
+      "description": "Help text or a longer document. Rules show messages as advice, alerts or information, and elements and choices can link to them with help icons.",
       "title": "Message",
       "from_schema": "https://example.com/Survey",
       "slot_usage": {
@@ -1174,24 +1245,24 @@
           "name": "message_type",
           "rank": 3
         },
-        "order": {
-          "name": "order",
-          "rank": 4
-        },
         "title": {
           "name": "title",
-          "description": "The message heading; a page's menu label.",
-          "rank": 5
+          "description": "The message heading.",
+          "rank": 4
         },
-        "text": {
-          "name": "text",
-          "description": "The message. Markdown is allowed.",
-          "rank": 6,
+        "description": {
+          "name": "description",
+          "description": "The message.",
+          "comments": [
+            "HTML (bold, italics, lists, links, tables). Plain text works too: blank lines separate paragraphs."
+          ],
+          "rank": 5,
+          "range": "html",
           "required": true
         },
         "author_notes": {
           "name": "author_notes",
-          "rank": 7
+          "rank": 6
         }
       },
       "attributes": {
@@ -1211,7 +1282,7 @@
           "domain_of": [
             "Survey",
             "Section",
-            "Question",
+            "Element",
             "Choice",
             "Message",
             "Rule",
@@ -1227,7 +1298,7 @@
           "description": "A coding name for the message, unique within the survey.",
           "title": "Message ID",
           "comments": [
-            "IDs of sections, questions, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
+            "IDs of sections, elements, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
           ],
           "examples": [
             {
@@ -1248,7 +1319,7 @@
         },
         "message_type": {
           "name": "message_type",
-          "description": "Help messages are short and appear in the help panel. Documents are longer and open in place of the survey, with a way back. Pages are stand-alone pages listed in the survey menu, such as an introduction.",
+          "description": "Help messages are short and appear in the help panel. Documents are longer and open in a dialog over the survey.",
           "title": "Message type",
           "from_schema": "https://example.com/Survey",
           "rank": 3,
@@ -1260,32 +1331,12 @@
           "range": "MessageTypeMenu",
           "required": true
         },
-        "order": {
-          "name": "order",
-          "description": "Position among sibling rows; rows are shown in ascending order, and rows with no order keep the order of the tab.",
-          "title": "Order",
-          "from_schema": "https://example.com/Survey",
-          "rank": 4,
-          "owner": "Message",
-          "domain_of": [
-            "Section",
-            "Question",
-            "Choice",
-            "Message",
-            "Rule",
-            "RuleCondition",
-            "RuleAction"
-          ],
-          "slot_group": "key",
-          "range": "integer",
-          "minimum_value": 0
-        },
         "title": {
           "name": "title",
-          "description": "The message heading; a page's menu label.",
+          "description": "The message heading.",
           "title": "Title",
           "from_schema": "https://example.com/Survey",
-          "rank": 5,
+          "rank": 4,
           "owner": "Message",
           "domain_of": [
             "Survey",
@@ -1295,21 +1346,26 @@
           "slot_group": "content",
           "range": "WhitespaceMinimizedString"
         },
-        "text": {
-          "name": "text",
-          "description": "The message. Markdown is allowed.",
-          "title": "Text",
+        "description": {
+          "name": "description",
+          "description": "The message.",
+          "title": "Description",
+          "comments": [
+            "HTML (bold, italics, lists, links, tables). Plain text works too: blank lines separate paragraphs."
+          ],
           "from_schema": "https://example.com/Survey",
-          "rank": 6,
+          "rank": 5,
           "owner": "Message",
           "domain_of": [
+            "Survey",
             "Section",
-            "Question",
+            "Element",
             "Choice",
-            "Message"
+            "Message",
+            "Rule"
           ],
           "slot_group": "content",
-          "range": "string",
+          "range": "html",
           "required": true
         },
         "author_notes": {
@@ -1317,12 +1373,12 @@
           "description": "Notes for survey authors and developers. Not shown to respondents.",
           "title": "Author notes",
           "from_schema": "https://example.com/Survey",
-          "rank": 7,
+          "rank": 6,
           "owner": "Message",
           "domain_of": [
             "Survey",
             "Section",
-            "Question",
+            "Element",
             "Choice",
             "Message",
             "Rule"
@@ -1363,7 +1419,7 @@
           "name": "rule_id",
           "description": "A coding name for the rule, unique within the survey. Other rules can test this rule by its ID.",
           "comments": [
-            "IDs of sections, questions, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
+            "IDs of sections, elements, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
           ],
           "examples": [
             {
@@ -1381,7 +1437,8 @@
         "description": {
           "name": "description",
           "description": "What the rule is for, in words.",
-          "rank": 4
+          "rank": 4,
+          "range": "string"
         },
         "match": {
           "name": "match",
@@ -1413,7 +1470,7 @@
           "domain_of": [
             "Survey",
             "Section",
-            "Question",
+            "Element",
             "Choice",
             "Message",
             "Rule",
@@ -1429,7 +1486,7 @@
           "description": "A coding name for the rule, unique within the survey. Other rules can test this rule by its ID.",
           "title": "Rule ID",
           "comments": [
-            "IDs of sections, questions, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
+            "IDs of sections, elements, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
           ],
           "examples": [
             {
@@ -1459,9 +1516,8 @@
           "owner": "Rule",
           "domain_of": [
             "Section",
-            "Question",
+            "Element",
             "Choice",
-            "Message",
             "Rule",
             "RuleCondition",
             "RuleAction"
@@ -1479,6 +1535,10 @@
           "owner": "Rule",
           "domain_of": [
             "Survey",
+            "Section",
+            "Element",
+            "Choice",
+            "Message",
             "Rule"
           ],
           "slot_group": "content",
@@ -1522,7 +1582,7 @@
           "domain_of": [
             "Survey",
             "Section",
-            "Question",
+            "Element",
             "Choice",
             "Message",
             "Rule"
@@ -1606,7 +1666,7 @@
           "domain_of": [
             "Survey",
             "Section",
-            "Question",
+            "Element",
             "Choice",
             "Message",
             "Rule",
@@ -1648,9 +1708,8 @@
           "owner": "RuleCondition",
           "domain_of": [
             "Section",
-            "Question",
+            "Element",
             "Choice",
-            "Message",
             "Rule",
             "RuleCondition",
             "RuleAction"
@@ -1662,7 +1721,7 @@
         },
         "subject_id": {
           "name": "subject_id",
-          "description": "The choice, question or rule being tested.",
+          "description": "The choice, question element, section or rule being tested.",
           "title": "Item",
           "from_schema": "https://example.com/Survey",
           "rank": 4,
@@ -1677,7 +1736,7 @@
         },
         "operator": {
           "name": "operator",
-          "description": "The test made on the item. Is true (the default) means a choice is selected, a question is answered, or a rule holds. Comparisons apply to a question's answer; count tests apply to the number of choices selected in a question.",
+          "description": "The test made on the item. Is true (the default) means a choice is selected, a question is answered, a section is shown, or a rule holds. Comparisons apply to a question's answer; count tests apply to the number of choices selected in a question.",
           "title": "Test",
           "from_schema": "https://example.com/Survey",
           "rank": 5,
@@ -1778,7 +1837,7 @@
           "domain_of": [
             "Survey",
             "Section",
-            "Question",
+            "Element",
             "Choice",
             "Message",
             "Rule",
@@ -1820,9 +1879,8 @@
           "owner": "RuleAction",
           "domain_of": [
             "Section",
-            "Question",
+            "Element",
             "Choice",
-            "Message",
             "Rule",
             "RuleCondition",
             "RuleAction"
@@ -1861,7 +1919,7 @@
         },
         "target_ids": {
           "name": "target_ids",
-          "description": "The sections, questions, choices or messages the action applies to. Showing an item also shows the question and sections that hold it, except that a follow-up question still needs its choice selected. Show, hide, enable and disable take sections, questions and choices; set and clear take choices; advice, alert, info and document take messages.",
+          "description": "The sections, elements, choices or messages the action applies to. Showing an item also shows the question and sections that hold it, except that a follow-up element still needs its choice selected. Show, hide, enable and disable take sections, elements and choices; set and clear take choices; advice, alert, info and document take messages.",
           "title": "Targets",
           "from_schema": "https://example.com/Survey",
           "rank": 6,
@@ -1920,15 +1978,15 @@
           "inlined": true,
           "inlined_as_list": true
         },
-        "Questions": {
-          "name": "Questions",
-          "title": "Questions",
+        "Elements": {
+          "name": "Elements",
+          "title": "Elements",
           "from_schema": "https://example.com/Survey",
           "owner": "Container",
           "domain_of": [
             "Container"
           ],
-          "range": "Question",
+          "range": "Element",
           "multivalued": true,
           "inlined": true,
           "inlined_as_list": true
@@ -2010,7 +2068,7 @@
       "domain_of": [
         "Survey",
         "Section",
-        "Question",
+        "Element",
         "Choice",
         "Message",
         "Rule",
@@ -2035,7 +2093,7 @@
     },
     "version": {
       "name": "version",
-      "description": "The survey version.",
+      "description": "The survey version, recorded with every set of collected answers.",
       "title": "Version",
       "examples": [
         {
@@ -2055,10 +2113,13 @@
       "from_schema": "https://example.com/Survey",
       "domain_of": [
         "Survey",
+        "Section",
+        "Element",
+        "Choice",
+        "Message",
         "Rule"
       ],
-      "slot_group": "content",
-      "range": "string"
+      "slot_group": "content"
     },
     "in_language": {
       "name": "in_language",
@@ -2078,7 +2139,7 @@
     },
     "status_choice_ids": {
       "name": "status_choice_ids",
-      "description": "Choices the engine shows in a status bar, lit up while they are selected. Useful for outcomes that rules set, such as a recommended decision.",
+      "description": "Choices shown in a status bar, lit up while they are selected. Useful for outcomes that rules set, such as a recommended decision.",
       "title": "Status choices",
       "from_schema": "https://example.com/Survey",
       "domain_of": [
@@ -2089,18 +2150,6 @@
       "multivalued": true,
       "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]*$"
     },
-    "start_message_id": {
-      "name": "start_message_id",
-      "description": "A page message the engine shows first, before any section.",
-      "title": "Start page",
-      "from_schema": "https://example.com/Survey",
-      "domain_of": [
-        "Survey"
-      ],
-      "slot_group": "behaviour",
-      "range": "WhitespaceMinimizedString",
-      "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]*$"
-    },
     "author_notes": {
       "name": "author_notes",
       "description": "Notes for survey authors and developers. Not shown to respondents.",
@@ -2109,7 +2158,7 @@
       "domain_of": [
         "Survey",
         "Section",
-        "Question",
+        "Element",
         "Choice",
         "Message",
         "Rule"
@@ -2123,7 +2172,7 @@
       "from_schema": "https://example.com/Survey",
       "domain_of": [
         "Section",
-        "Question"
+        "Element"
       ],
       "slot_group": "key",
       "range": "WhitespaceMinimizedString",
@@ -2136,9 +2185,8 @@
       "from_schema": "https://example.com/Survey",
       "domain_of": [
         "Section",
-        "Question",
+        "Element",
         "Choice",
-        "Message",
         "Rule",
         "RuleCondition",
         "RuleAction"
@@ -2149,7 +2197,7 @@
     },
     "parent_section_id": {
       "name": "parent_section_id",
-      "description": "A section that this section is shown inside, after the parent's own questions. Leave empty for a top-level section, which appears in the survey menu.",
+      "description": "A section that this section is a part of. Leave empty for a top-level section, which appears in the survey menu.",
       "title": "Parent section",
       "from_schema": "https://example.com/Survey",
       "domain_of": [
@@ -2161,7 +2209,7 @@
     },
     "section_type": {
       "name": "section_type",
-      "description": "Questionnaire sections ask questions. Report sections are documents built from the statements rules show. Form sections are printable forms.",
+      "description": "Content sections hold text and references, such as an introduction, instructions or a reference list. Questionnaire sections ask questions. Report sections are documents built from the text blocks that rules show. Printable form sections are forms laid out for printing.",
       "title": "Section type",
       "from_schema": "https://example.com/Survey",
       "domain_of": [
@@ -2171,18 +2219,16 @@
       "range": "SectionTypeMenu",
       "required": true
     },
-    "text": {
-      "name": "text",
-      "title": "Text",
+    "parts_as_pages": {
+      "name": "parts_as_pages",
+      "description": "Show each part (child section) of this section as its own page, with Back and Next, and list the parts in the menu. Otherwise the parts are shown one after another on this section's page.",
+      "title": "Parts as pages",
       "from_schema": "https://example.com/Survey",
       "domain_of": [
-        "Section",
-        "Question",
-        "Choice",
-        "Message"
+        "Section"
       ],
-      "slot_group": "content",
-      "range": "string"
+      "slot_group": "behaviour",
+      "range": "boolean"
     },
     "initially": {
       "name": "initially",
@@ -2191,18 +2237,18 @@
       "from_schema": "https://example.com/Survey",
       "domain_of": [
         "Section",
-        "Question",
+        "Element",
         "Choice"
       ],
       "slot_group": "behaviour",
       "range": "VisibilityMenu"
     },
-    "question_id": {
-      "name": "question_id",
-      "title": "Question ID",
+    "element_id": {
+      "name": "element_id",
+      "title": "Element ID",
       "from_schema": "https://example.com/Survey",
       "domain_of": [
-        "Question",
+        "Element",
         "Choice"
       ],
       "slot_group": "key",
@@ -2211,27 +2257,54 @@
     },
     "parent_choice_id": {
       "name": "parent_choice_id",
-      "description": "A choice that this question follows up. The question appears only while that choice is selected. Leave empty for a question at the top level of its section.",
+      "description": "A choice that this element follows up. The element appears only while that choice is selected. Leave empty for an element at the top level of its section.",
       "title": "Follows choice",
       "from_schema": "https://example.com/Survey",
       "domain_of": [
-        "Question"
+        "Element"
       ],
       "slot_group": "key",
       "range": "WhitespaceMinimizedString",
       "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]*$"
     },
-    "input_type": {
-      "name": "input_type",
-      "description": "How the question is answered: pick one, pick any, a text, number or date entry, or a statement (text only, no answer).",
-      "title": "Input type",
+    "element_type": {
+      "name": "element_type",
+      "description": "A question (single, multiple, text, textarea, number or date), a block of text, or a reference.",
+      "title": "Element type",
       "from_schema": "https://example.com/Survey",
       "domain_of": [
-        "Question"
+        "Element"
       ],
       "slot_group": "behaviour",
-      "range": "InputTypeMenu",
+      "range": "ElementTypeMenu",
       "required": true
+    },
+    "name": {
+      "name": "name",
+      "description": "A short name: a reference's title, a heading for a block of text, or a short label for a question used in collected answers and reports.",
+      "title": "Name",
+      "from_schema": "https://example.com/Survey",
+      "domain_of": [
+        "Element"
+      ],
+      "slot_group": "content",
+      "range": "WhitespaceMinimizedString"
+    },
+    "see_also": {
+      "name": "see_also",
+      "description": "A link for more information; for a reference, where the referenced work can be found.",
+      "title": "See also",
+      "examples": [
+        {
+          "value": "https://laws-lois.justice.gc.ca/eng/acts/c-46/"
+        }
+      ],
+      "from_schema": "https://example.com/Survey",
+      "domain_of": [
+        "Element"
+      ],
+      "slot_group": "content",
+      "range": "uri"
     },
     "required": {
       "name": "required",
@@ -2239,7 +2312,7 @@
       "title": "Required",
       "from_schema": "https://example.com/Survey",
       "domain_of": [
-        "Question"
+        "Element"
       ],
       "slot_group": "behaviour",
       "range": "boolean"
@@ -2250,7 +2323,7 @@
       "title": "Minimum",
       "from_schema": "https://example.com/Survey",
       "domain_of": [
-        "Question"
+        "Element"
       ],
       "slot_group": "behaviour",
       "range": "decimal"
@@ -2261,7 +2334,7 @@
       "title": "Maximum",
       "from_schema": "https://example.com/Survey",
       "domain_of": [
-        "Question"
+        "Element"
       ],
       "slot_group": "behaviour",
       "range": "decimal"
@@ -2272,18 +2345,18 @@
       "title": "Placeholder",
       "from_schema": "https://example.com/Survey",
       "domain_of": [
-        "Question"
+        "Element"
       ],
       "slot_group": "content",
       "range": "WhitespaceMinimizedString"
     },
     "help_message_ids": {
       "name": "help_message_ids",
-      "description": "Messages that respondents can open from help icons beside this item. Document messages open as a page; help messages open in the help panel.",
+      "description": "Messages that respondents can open from help icons beside this item. Documents open in a dialog; help messages open in the help panel.",
       "title": "Help messages",
       "from_schema": "https://example.com/Survey",
       "domain_of": [
-        "Question",
+        "Element",
         "Choice"
       ],
       "slot_group": "content",
@@ -2301,7 +2374,7 @@
       ],
       "from_schema": "https://example.com/Survey",
       "domain_of": [
-        "Question",
+        "Element",
         "Choice"
       ],
       "slot_group": "mapping",
@@ -2312,7 +2385,7 @@
       "description": "A coding name for the choice, unique within the survey. Rules refer to choices by this ID.",
       "title": "Choice ID",
       "comments": [
-        "IDs of sections, questions, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
+        "IDs of sections, elements, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
       ],
       "examples": [
         {
@@ -2342,7 +2415,7 @@
     },
     "choice_type": {
       "name": "choice_type",
-      "description": "Leave empty to follow the question (pick one or pick any). Exclusive clears the question's other choices when picked, like \"None of the above\". Inclusive can be picked alongside others in a pick-one question. A button runs its rules when pressed. With text adds a text box, like \"Other, please specify\".",
+      "description": "Leave empty to follow the question (single or multiple). Exclusive clears the question's other choices when picked, like \"None of the above\". Inclusive can be picked alongside others in a single-choice question. A button runs its rules when pressed. With text adds a text box, like \"Other, please specify\".",
       "title": "Choice type",
       "from_schema": "https://example.com/Survey",
       "domain_of": [
@@ -2367,7 +2440,7 @@
       "description": "A coding name for the message, unique within the survey.",
       "title": "Message ID",
       "comments": [
-        "IDs of sections, questions, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
+        "IDs of sections, elements, choices, messages and rules share one namespace within a survey, because rules refer to them without saying what kind of item they are."
       ],
       "examples": [
         {
@@ -2386,7 +2459,7 @@
     },
     "message_type": {
       "name": "message_type",
-      "description": "Help messages are short and appear in the help panel. Documents are longer and open in place of the survey, with a way back. Pages are stand-alone pages listed in the survey menu, such as an introduction.",
+      "description": "Help messages are short and appear in the help panel. Documents are longer and open in a dialog over the survey.",
       "title": "Message type",
       "from_schema": "https://example.com/Survey",
       "domain_of": [
@@ -2435,7 +2508,7 @@
     },
     "subject_id": {
       "name": "subject_id",
-      "description": "The choice, question or rule being tested.",
+      "description": "The choice, question element, section or rule being tested.",
       "title": "Item",
       "from_schema": "https://example.com/Survey",
       "domain_of": [
@@ -2448,7 +2521,7 @@
     },
     "operator": {
       "name": "operator",
-      "description": "The test made on the item. Is true (the default) means a choice is selected, a question is answered, or a rule holds. Comparisons apply to a question's answer; count tests apply to the number of choices selected in a question.",
+      "description": "The test made on the item. Is true (the default) means a choice is selected, a question is answered, a section is shown, or a rule holds. Comparisons apply to a question's answer; count tests apply to the number of choices selected in a question.",
       "title": "Test",
       "from_schema": "https://example.com/Survey",
       "domain_of": [
@@ -2482,7 +2555,7 @@
     },
     "target_ids": {
       "name": "target_ids",
-      "description": "The sections, questions, choices or messages the action applies to. Showing an item also shows the question and sections that hold it, except that a follow-up question still needs its choice selected. Show, hide, enable and disable take sections, questions and choices; set and clear take choices; advice, alert, info and document take messages.",
+      "description": "The sections, elements, choices or messages the action applies to. Showing an item also shows the question and sections that hold it, except that a follow-up element still needs its choice selected. Show, hide, enable and disable take sections, elements and choices; set and clear take choices; advice, alert, info and document take messages.",
       "title": "Targets",
       "from_schema": "https://example.com/Survey",
       "domain_of": [
@@ -2501,6 +2574,11 @@
       "title": "Section type menu",
       "from_schema": "https://example.com/Survey",
       "permissible_values": {
+        "content": {
+          "text": "content",
+          "description": "Text and references, such as an introduction, instructions or a reference list.",
+          "title": "content"
+        },
         "questionnaire": {
           "text": "questionnaire",
           "description": "Questions for respondents to answer.",
@@ -2508,55 +2586,60 @@
         },
         "report": {
           "text": "report",
-          "description": "A document made of the statements that rules show.",
+          "description": "A document made of the text blocks that rules show.",
           "title": "report"
         },
-        "form": {
-          "text": "form",
-          "description": "A printable form.",
-          "title": "form"
+        "printable_form": {
+          "text": "printable_form",
+          "description": "A form laid out for printing.",
+          "title": "printable_form"
         }
       }
     },
-    "InputTypeMenu": {
-      "name": "InputTypeMenu",
-      "title": "Input type menu",
+    "ElementTypeMenu": {
+      "name": "ElementTypeMenu",
+      "title": "Element type menu",
       "from_schema": "https://example.com/Survey",
       "permissible_values": {
         "single": {
           "text": "single",
-          "description": "Pick one choice.",
+          "description": "A question with one choice to pick.",
           "title": "single"
         },
         "multiple": {
           "text": "multiple",
-          "description": "Pick any number of choices.",
+          "description": "A question with any number of choices to pick.",
           "title": "multiple"
         },
         "text": {
           "text": "text",
-          "description": "A one-line text entry.",
+          "description": "A question answered in one line of text.",
           "title": "text"
         },
         "textarea": {
           "text": "textarea",
-          "description": "A multi-line text entry.",
+          "description": "A question answered in several lines of text.",
           "title": "textarea"
         },
         "number": {
           "text": "number",
-          "description": "A number entry.",
+          "description": "A question answered with a number.",
           "title": "number"
         },
         "date": {
           "text": "date",
-          "description": "A date entry.",
+          "description": "A question answered with a date.",
           "title": "date"
         },
-        "statement": {
-          "text": "statement",
-          "description": "Text only, with no answer.",
-          "title": "statement"
+        "text_block": {
+          "text": "text_block",
+          "description": "A block of text, with no answer.",
+          "title": "text_block"
+        },
+        "reference": {
+          "text": "reference",
+          "description": "A reference: its name, description and see-also link.",
+          "title": "reference"
         }
       }
     },
@@ -2572,7 +2655,7 @@
         },
         "inclusive": {
           "text": "inclusive",
-          "description": "Can be picked together with other choices of a pick-one question.",
+          "description": "Can be picked together with other choices of a single-choice question.",
           "title": "inclusive"
         },
         "button": {
@@ -2621,13 +2704,8 @@
         },
         "document": {
           "text": "document",
-          "description": "A longer document opened in place of the survey.",
+          "description": "A longer document opened in a dialog.",
           "title": "document"
-        },
-        "page": {
-          "text": "page",
-          "description": "A stand-alone page listed in the survey menu.",
-          "title": "page"
         }
       }
     },
@@ -2677,12 +2755,12 @@
       "permissible_values": {
         "is_true": {
           "text": "is_true",
-          "description": "The choice is selected, the question is answered, or the rule holds.",
+          "description": "The choice is selected, the question is answered, the section is shown, or the rule holds.",
           "title": "is_true"
         },
         "is_false": {
           "text": "is_false",
-          "description": "The choice is not selected, the question is not answered, or the rule does not hold.",
+          "description": "The opposite of is_true.",
           "title": "is_false"
         },
         "equals": {
@@ -2796,6 +2874,14 @@
     }
   },
   "types": {
+    "html": {
+      "name": "html",
+      "description": "HTML content: paragraphs, bold, italics, lists, links and tables. The survey engine shows only those parts and drops any other markup, scripts and styles. Plain text works too; blank lines separate paragraphs. DataHarmonizer is to offer a WYSIWYG editor for this type.",
+      "from_schema": "https://example.com/Survey",
+      "typeof": "string",
+      "base": "str",
+      "uri": "xsd:string"
+    },
     "WhitespaceMinimizedString": {
       "name": "WhitespaceMinimizedString",
       "description": "A string that has all whitespace trimmed off of beginning and end, and all internal whitespace segments reduced to single spaces. Whitespace includes #x9 (tab), #xA (linefeed), and #xD (carriage return).",

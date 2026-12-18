@@ -2,15 +2,17 @@ id: https://example.com/Survey
 name: Survey
 title: Survey
 description: >-
-  A DataHarmonizer template for writing and managing surveys and questionnaires.
-  A survey is split over 1-many tabs: sections hold questions, questions hold
-  choices, and choices can hold follow-up questions. Messages hold help text,
-  longer documents and stand-alone pages. Three rule tabs (Rule, Rule condition,
-  Rule action) say what happens when respondents answer: show, hide, enable or
-  disable items, select or clear choices, and give advice, alerts or documents.
-  DataHarmonizer is used to author the survey; a separate survey engine reads
-  the saved JSON and presents the survey to respondents.
-version: 0.1.0
+  A DataHarmonizer template for writing surveys, questionnaires and forms.
+  A survey is split over 1-many tabs. Sections (an introduction, instructions,
+  the form and its parts, a reference list) hold elements; an element is a
+  question, a block of text or a reference. Questions hold choices, and
+  choices can hold follow-up elements. Messages hold help text and documents.
+  Three rule tabs (Rule, Rule condition, Rule action) say what happens when
+  respondents answer: show, hide, enable or disable items, select or clear
+  choices, and give advice, alerts or documents. DataHarmonizer is used to
+  author the survey; the survey engine (a stand-alone web page) reads the
+  saved JSON, presents the survey and collects the answers.
+version: 0.2.0
 in_language: en
 imports:
 - 'linkml:types'
@@ -31,27 +33,27 @@ classes:
   Section:
     name: Section
     title: Section
-    description: A section of a survey, shown as a page or menu entry by the survey engine. A questionnaire section asks questions; a report section is a document assembled from the statements that rules show; a form section is a printable form whose boxes respondents or rules tick.
+    description: A section of a survey, shown as a page or menu entry by the survey engine, with a title, a description and its elements. Content sections hold text and references (an introduction, instructions, a reference list). Questionnaire sections ask questions and can be split into parts (child sections). Report sections are documents assembled from the text blocks that rules show. Printable form sections are forms laid out for printing.
     unique_keys:
       section_key:
         description: A section is identified by its survey and section ID.
         unique_key_slots:
         - survey_id
         - section_id
-  Question:
-    name: Question
-    title: Question
-    description: A question, or a statement (text with no input), inside a section. A question listed under a choice (parent choice ID) is a follow-up that appears only while that choice is selected.
+  Element:
+    name: Element
+    title: Element
+    description: One thing in a section, in order. An element is a question, a block of text, or a reference (name, description and see-also link). An element listed under a choice (parent choice ID) is a follow-up that appears only while that choice is selected.
     unique_keys:
-      question_key:
-        description: A question is identified by its survey and question ID.
+      element_key:
+        description: An element is identified by its survey and element ID.
         unique_key_slots:
         - survey_id
-        - question_id
+        - element_id
   Choice:
     name: Choice
     title: Choice
-    description: An answer a respondent can pick for a question, or a button that runs rules when pressed.
+    description: An answer a respondent can pick for a question element, or a button that runs rules when pressed.
     unique_keys:
       choice_key:
         description: A choice is identified by its survey and choice ID.
@@ -61,7 +63,7 @@ classes:
   Message:
     name: Message
     title: Message
-    description: Help text, a longer document, or a stand-alone page. Rules show messages as advice, alerts or information, and questions and choices can link to them with help icons.
+    description: Help text or a longer document. Rules show messages as advice, alerts or information, and elements and choices can link to them with help icons.
     unique_keys:
       message_key:
         description: A message is identified by its survey and message ID.
@@ -118,11 +120,11 @@ classes:
         multivalued: true
         range: Section
         inlined_as_list: true
-      Questions:
-        name: Questions
-        title: Questions
+      Elements:
+        name: Elements
+        title: Elements
         multivalued: true
-        range: Question
+        range: Element
         inlined_as_list: true
       Choices:
         name: Choices
@@ -157,6 +159,12 @@ classes:
 slots: {}
 enums: {}
 types:
+  html:
+    name: html
+    typeof: string
+    description: 'HTML content: paragraphs, bold, italics, lists, links and tables. The survey engine shows only those parts and drops any other markup, scripts and styles. Plain text works too; blank lines separate paragraphs. DataHarmonizer is to offer a WYSIWYG editor for this type.'
+    base: str
+    uri: xsd:string
   WhitespaceMinimizedString:
     name: 'WhitespaceMinimizedString'
     typeof: string

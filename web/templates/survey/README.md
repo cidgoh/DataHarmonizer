@@ -1,13 +1,13 @@
 # Survey template
 
-A DataHarmonizer template for writing and managing surveys (questionnaires).
-DataHarmonizer is the authoring tool; a separate survey engine
+A DataHarmonizer template for writing surveys, questionnaires and forms as a
+set of 1-many tables. DataHarmonizer is the authoring tool; the survey engine
 ([ddooley/survey](https://github.com/ddooley/survey), branch `react-engine`)
-reads the JSON that DataHarmonizer saves and presents the survey to
-respondents.
+is a stand-alone web page (one index.html, no server) that reads the JSON
+DataHarmonizer saves, presents the survey and collects the answers.
 
-The schema is built the usual way from `schema_core.yaml`,
-`schema_slots.tsv` and `schema_enums.tsv`:
+Build the schema the usual way from `schema_core.yaml`, `schema_slots.tsv`
+and `schema_enums.tsv`:
 
 ```
 cd web/templates/survey
@@ -18,44 +18,92 @@ python ../../../script/tabular_to_schema.py
 survey, converted from its legacy XML/XSLT version by the engine repository's
 `tools/xml_to_survey.py`.
 
+## Shape of a survey
+
+A survey is a list of generic **sections**, each with a title, an html
+description and its **elements** in order. For example:
+
+| Section | Type | Holds |
+|---|---|---|
+| Introduction | content | text blocks |
+| Instructions | content | text blocks |
+| The form | questionnaire, `parts_as_pages` | parts (child sections), each with question elements |
+| Submissions document | report | text blocks that rules show |
+| A form to print | printable_form | questions laid out for printing |
+| References | content | reference elements |
+
+An element is a question (`single`, `multiple`, `text`, `textarea`,
+`number`, `date`), a `text_block`, or a `reference`. A reference uses
+`name`, `description` and `see_also`; the engine lists consecutive
+references together. Other elements use `description` for their text
+(the question as asked, or the block's text) and may use `name` as a short
+label or heading.
+
 ## Tabs
 
 | Tab | One row per | Linked to |
 |---|---|---|
-| Survey | survey | |
-| Section | page or part of a survey | Survey; `parent_section_id` nests a section inside another |
-| Question | question or statement | Section (`section_id`); `parent_choice_id` makes it a follow-up |
-| Choice | answer or button | Question (`question_id`) |
-| Message | help text, document or page | Survey |
+| Survey | survey or form | |
+| Section | section or part | Survey; `parent_section_id` makes it a part of another section |
+| Element | question, text block or reference | Section (`section_id`); `parent_choice_id` makes it a follow-up |
+| Choice | answer or button | Element (`element_id`) |
+| Message | help text or document | Survey |
 | Rule | rule | Survey |
 | Rule condition | test a rule makes | Rule (`rule_id`) |
 | Rule action | thing a rule does | Rule (`rule_id`) |
 
-Every row carries `survey_id`, so one file can hold several surveys.
-IDs of sections, questions, choices, messages and rules share one namespace
-within a survey, because rules name them without saying what kind of item
-they are.
+Every row carries `survey_id`, so one file can hold several surveys. IDs of
+sections, elements, choices, messages and rules share one namespace within a
+survey, because rules name them without saying what kind of item they are.
 
 `parent_choice_id` and `parent_section_id` are plain fields rather than
-foreign keys, because a foreign key from Question to Choice would make the
+foreign keys, because a foreign key from Element to Choice would make the
 tabs depend on each other in a loop.
+
+## Rich text: the `html` type
+
+Descriptions (of the survey, sections, elements, choices and messages) have
+the range `html`, a type derived from `string`. They hold simple HTML:
+paragraphs, bold, italics, lists, links and tables. Plain text works too;
+blank lines separate paragraphs. The engine shows only those tags and drops
+any other markup, scripts and styles.
+
+DataHarmonizer has no WYSIWYG editor yet, so html cells use the grid's
+multi-line text editor for now. The plan is to add an editor for the `html`
+type on grid-beta, opened when a cell of an html column is edited, while
+other text columns keep plain editing.
 
 ## Questions and choices
 
-- `input_type`: `single` (pick one), `multiple` (pick any), `text`,
-  `textarea`, `number`, `date`, or `statement` (text only; report sections
-  are built from statements that rules show).
 - `choice_type`: empty follows the question; `exclusive` clears the other
   choices (like "None of the above"); `inclusive` can be picked alongside
-  others in a pick-one question; `button` runs rules when pressed (its
+  others in a single-choice question; `button` runs rules when pressed (its
   `value` is its label); `with_text` adds a text box.
 - `initially`: `visible` (default), `hidden` or `disabled`.
-- A follow-up question (one with `parent_choice_id`) appears only while its
+- A follow-up element (one with `parent_choice_id`) appears only while its
   choice is selected, and its answers stop counting when the choice is
   cleared.
-- Text fields take Markdown: `**bold**`, `*italic*`, `[link](https://…)`,
-  `- ` and `1. ` lists, and `|` tables. Underscores are left alone so forms
-  can use `____` for blanks.
+- `term_id` on elements and choices maps them to ontology terms.
+
+## Collected answers
+
+The engine saves one JSON record per respondent:
+
+```json
+{
+  "survey_id": "bail_options",
+  "survey_version": "0.5",
+  "saved": "2026-12-18T21:00:00.000Z",
+  "answers": { "IDAQ14HD_2": "s1_youth", "q_symptoms": ["cough", "fever"] },
+  "choice_text": {}
+}
+```
+
+`answers` is keyed by element ID; a choice question's answer is its choices'
+`value`s (or IDs), and a multiple-choice answer is a list. A next step could
+generate a LinkML "response schema" from a survey (each question a slot, its
+choices an enum), so collected answers can be validated and opened in
+DataHarmonizer as data.
 
 ## Rules
 
@@ -80,9 +128,9 @@ gives "A and (B or C)".
 
 Actions:
 
-- `show`, `hide`, `enable`, `disable` take sections, questions and choices.
+- `show`, `hide`, `enable`, `disable` take sections, elements and choices.
   Showing an item also shows the question and sections that hold it, except
-  that a follow-up question still needs its choice selected.
+  that a follow-up element still needs its choice selected.
 - `set`, `clear` take choices. A choice that a rule sets counts as selected
   even if it is hidden, which suits outcome flags such as a recommended
   decision. List such choices in the survey's `status_choice_ids` to show

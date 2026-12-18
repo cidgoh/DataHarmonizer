@@ -1,19 +1,21 @@
 name	title	text	menu_1	meaning	description
 SectionTypeMenu	Section type menu				
+		content	content		Text and references, such as an introduction, instructions or a reference list.
 		questionnaire	questionnaire		Questions for respondents to answer.
-		report	report		A document made of the statements that rules show.
-		form	form		A printable form.
-InputTypeMenu	Input type menu				
-		single	single		Pick one choice.
-		multiple	multiple		Pick any number of choices.
-		text	text		A one-line text entry.
-		textarea	textarea		A multi-line text entry.
-		number	number		A number entry.
-		date	date		A date entry.
-		statement	statement		Text only, with no answer.
+		report	report		A document made of the text blocks that rules show.
+		printable_form	printable_form		A form laid out for printing.
+ElementTypeMenu	Element type menu				
+		single	single		A question with one choice to pick.
+		multiple	multiple		A question with any number of choices to pick.
+		text	text		A question answered in one line of text.
+		textarea	textarea		A question answered in several lines of text.
+		number	number		A question answered with a number.
+		date	date		A question answered with a date.
+		text_block	text_block		A block of text, with no answer.
+		reference	reference		A reference: its name, description and see-also link.
 ChoiceTypeMenu	Choice type menu				
 		exclusive	exclusive		Picking it clears the question's other choices.
-		inclusive	inclusive		Can be picked together with other choices of a pick-one question.
+		inclusive	inclusive		Can be picked together with other choices of a single-choice question.
 		button	button		A button that runs rules when pressed.
 		with_text	with_text		A choice with its own text entry.
 VisibilityMenu	Visibility menu				
@@ -22,8 +24,7 @@ VisibilityMenu	Visibility menu
 		disabled	disabled		Shown greyed out and cannot be answered.
 MessageTypeMenu	Message type menu				
 		help	help		Short text for the help panel.
-		document	document		A longer document opened in place of the survey.
-		page	page		A stand-alone page listed in the survey menu.
+		document	document		A longer document opened in a dialog.
 RuleMatchMenu	Rule match menu				
 		all	all		Every condition must hold.
 		any	any		At least one condition must hold.
@@ -32,8 +33,8 @@ RuleBranchMenu	Rule branch menu
 		then	then		Act while the rule holds.
 		else	else		Act while the rule does not hold.
 ConditionOperatorMenu	Condition test menu				
-		is_true	is_true		The choice is selected, the question is answered, or the rule holds.
-		is_false	is_false		The choice is not selected, the question is not answered, or the rule does not hold.
+		is_true	is_true		The choice is selected, the question is answered, the section is shown, or the rule holds.
+		is_false	is_false		The opposite of is_true.
 		equals	equals		The answer equals the value.
 		not_equals	not_equals		The answer does not equal the value.
 		less_than	less_than		The answer is less than the value.

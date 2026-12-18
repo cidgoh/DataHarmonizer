@@ -13,17 +13,29 @@ const tabs = Object.values(schema.classes.Container.attributes);
 describe('Survey template', () => {
   it('has one Container table for each survey tab', () => {
     expect(tabs.map((t) => t.range)).toEqual([
-      'Survey', 'Section', 'Question', 'Choice', 'Message', 'Rule', 'RuleCondition', 'RuleAction',
+      'Survey', 'Section', 'Element', 'Choice', 'Message', 'Rule', 'RuleCondition', 'RuleAction',
     ]);
   });
 
   it('links the tabs with foreign keys', () => {
     const fk = (cls, slot) => schema.classes[cls].attributes[slot].annotations?.foreign_key?.value;
     expect(fk('Section', 'survey_id')).toBe('Survey.survey_id');
-    expect(fk('Question', 'section_id')).toBe('Section.section_id');
-    expect(fk('Choice', 'question_id')).toBe('Question.question_id');
+    expect(fk('Element', 'section_id')).toBe('Section.section_id');
+    expect(fk('Choice', 'element_id')).toBe('Element.element_id');
     expect(fk('RuleCondition', 'rule_id')).toBe('Rule.rule_id');
     expect(fk('RuleAction', 'rule_id')).toBe('Rule.rule_id');
+  });
+
+  it('has an html type for rich text, derived from string', () => {
+    expect(schema.types.html.typeof).toBe('string');
+    expect(schema.classes.Section.attributes.description.range).toBe('html');
+    expect(schema.classes.Element.attributes.description.range).toBe('html');
+  });
+
+  it('has reference elements with a name, description and see_also link', () => {
+    const refs = example.container.Elements.filter((e) => e.element_type === 'reference');
+    expect(refs.length).toBeGreaterThan(0);
+    for (const r of refs) expect(r.name && r.description && r.see_also).toBeTruthy();
   });
 
   it.each(tabs.map((t) => [t.name, t.range]))('example %s rows validate', (tabName, cls) => {

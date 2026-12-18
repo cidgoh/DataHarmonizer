@@ -53,7 +53,8 @@ Yarn is the package manager.
   `HotShim.jsx` (the Handsontable-style API that DH code calls),
   `editors.jsx`, `columns.js`, `grid.css`. `lib/grid/README.md` describes it.
 - `web/templates/survey/` is the Survey template: a 1-many schema for
-  authoring surveys, with rules in three tabs. Its README explains the tabs
+  authoring surveys and forms (sections of typed elements, rules in three
+  tabs, an `html` type for rich text). Its README explains the tabs
   and rule semantics; the survey engine that presents surveys lives in
   ddooley/survey (branch `react-engine`). `tests/jest/survey_template.test.js`
   validates its example.
