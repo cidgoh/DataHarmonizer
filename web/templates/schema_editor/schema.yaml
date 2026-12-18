@@ -1500,6 +1500,9 @@ enums:
       en:
         text: en
         title: English (en)
+      en-BR:
+        text: en-BR
+        title: English (Brazil) (en-BR)
       eo:
         text: eo
         title: Esperanto (eo)
@@ -1521,6 +1524,9 @@ enums:
       fr:
         text: fr
         title: French (fr)
+      fr-CA:
+        text: fr-CA
+        title: French (Canada) (fr-CA)
       fy:
         text: fy
         title: Western Frisian (fy)
