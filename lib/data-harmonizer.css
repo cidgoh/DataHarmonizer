@@ -117,77 +117,6 @@ td.draggable-mapping-item {
   border-color: green;
 }
 
-.handsontable.listbox th,
-.handsontable.listbox td {
-  white-space: pre;
-}
-
-/* Styling for current open user picklist editor */
-div.handsontableEditor div .wtSpreader {
-  width:auto;
-}
-
-/* Make the filter TEXTAREA semi-transparent so the cell's existing label text
-   remains visible through the overlay when the dropdown is open.
-   max-width caps width on clipped cells; height constraints are set per cell
-   type in afterBeginEditing so they can vary between clipped and multi-line. */
-textarea[data-hot-input].handsontableInput {
-  background: rgba(255,255,255,0.85);
-  max-width: 380px !important;
-}
-
-div.handsontableEditor {}
-div.handsontableEditor.menu-above {
-  background-color:lightgray; 
-  position:absolute; 
-}
-
-/* TESTING FOR WIDER DROPDOWN MENU WIDTH */
-.handsontable.listbox .ht_master table {
-  width: auto;
-}
-
-.handsontable.listbox {
-  white-space: pre !important;
-}
-.handsontable.listbox td {
-  border-radius: 3px;
-  border: 1px solid silver;
-  background-color: #ddd;
-}
-.handsontable.listbox td:hover {
-  background-color: lightblue !important;
-}
-.handsontable.listbox td.current.highlight {
-  background-color: lightblue !important;
-}
-
-
-.handsontable span.colHeader.columnSorting::before {
-/* SVG up down icon, convert to URL encoded for background-images below.
-<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <path d="M6 9.65685L7.41421 11.0711L11.6569 6.82843L15.8995 11.0711L17.3137 9.65685L11.6569 4L6 9.65685Z"
-    fill="currentColor"/>
-  <path
-    d="M6 14.4433L7.41421 13.0291L11.6569 17.2717L15.8995 13.0291L17.3137 14.4433L11.6569 20.1001L6 14.4433Z"
-    fill="currentColor"/>
-</svg>
-*/
-
-background-image: url("data:image/svg+xml,%3Csvg%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%0A%20%20%3Cpath%20d%3D%22M6%209.65685L7.41421%2011.0711L11.6569%206.82843L15.8995%2011.0711L17.3137%209.65685L11.6569%204L6%209.65685Z%22%0A%20%20%20%20fill%3D%22currentColor%22%2F%3E%0A%20%20%3Cpath%0A%20%20%20%20d%3D%22M6%2014.4433L7.41421%2013.0291L11.6569%2017.2717L15.8995%2013.0291L17.3137%2014.4433L11.6569%2020.1001L6%2014.4433Z%22%0A%20%20%20%20fill%3D%22currentColor%22%2F%3E%0A%20%20%3C%2Fsvg%3E");
-  background-size:1.1rem;
-  right:-10px;
-  padding-right:10px;
-  padding-bottom:15px;
-
-}
-
-.handsontable span.colHeader.columnSorting.ascending::before {
-  /* arrow up */
-  background-image: url("data:image/svg+xml,%3Csvg%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%0A%20%20%3Cpath%20d%3D%22M6%209.65685L7.41421%2011.0711L11.6569%206.82843L15.8995%2011.0711L17.3137%209.65685L11.6569%204L6%209.65685Z%22%0A%20%20%20%20fill%3D%22currentColor%22%2F%3E%0A%20%20%3C%2Fsvg%3E");
-  top:6px;
-}
-
 .secondary-header-text {
   cursor:pointer !important;
   z-index: 10; 
@@ -232,12 +161,6 @@ background-image: url("data:image/svg+xml,%3Csvg%20width%3D%2224%22%20height%3D%
 }
 
 
-.handsontable .ht__manualRowMove.after-selection--rows tbody th.ht__highlight, .handsontable.ht__manualRowMove.after-selection--rows tbody th.ht__highlight {
-    cursor: move;
-    cursor: -moz-grab;
-    cursor: -webkit-grab;
-    cursor: grab;
-}
 /*.modal.show */
 #translate-modal .modal-dialog {
   width:95%;
@@ -314,7 +237,7 @@ tr.translate_key td {
   font-weight:bold;
 }
 
-td.tabFieldTd { /* .htDimmed */
+td.tabFieldTd {
   /* height:20px !important;
   overflow-y:hidden !important; */
   white-space: nowrap; /* Prevent text from wrapping */
@@ -335,7 +258,6 @@ td.tabFieldTd.field-id-bold {
   cursor: pointer;
 }
 
-/* Handsontable assigns .htDimmed to any cell with .readOnly = true */
 td.tabFieldTd.slot {
   border-top:2px solid green;
   background-color: #EFE;
@@ -375,46 +297,8 @@ td.tabFieldTd.slot_usage.inherited input{display:none}
 }
 */
 
-/* Pointer cursor on selected Handsontable cells.
-   Targets both the td elements (cell interior) and the .wtBorder overlay divs
-   (the absolutely-positioned selection-border frame that sits on top of cells).
-   Using HOT's own selection classes avoids per-element DOM traversal which is
-   unreliable in HOT's layered clone/overlay architecture. */
-.handsontable td.current,
-.handsontable td.area,
-.handsontable .wtBorder.current,
-.handsontable .wtBorder.area {
-  cursor: pointer;
-}
-
-/* Handsontable class. Marks right side of frozen columns.
-   Applied to .htCore (the <table> element) rather than the clone container
-   so the line only spans actual rows, not the empty space below them. */
-.ht_clone_inline_start.ht_clone_left .htCore {
-  border-right: 2px solid black;
-}
-
-/* Handsontable class.  Enables clipped display of frozen column identifier fields */
-.ht_clone_inline_start td {
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-/* Translation tab (custom HOT, not a DH instance) */
+/* Translation tab (its own grid, not a DH instance) */
 #translation-tab-pane { padding: 0; }
-
-/* Allow all cells in the Translation tab HOT to wrap (fixed and scrollable) */
-#translation-tab-hot-container .ht_clone_inline_start td,
-#translation-tab-hot-container .ht_master td {
-  white-space: normal;
-  text-overflow: unset;
-}
-
-/* Keep the vertical scrollbar permanently on the right so it doesn't
-   shift the layout when rows are shown/hidden by the filter bar. */
-#translation-tab-hot-container .ht_master .wtHolder {
-  overflow-y: scroll !important;
-}
 
 /* Pivot translation dialog + Translation tab: alternate background tint per entity group */
 #translate-pivot-hot-container td.pivot-group-alt,
@@ -477,12 +361,6 @@ td.tabFieldTd.slot_usage.inherited input{display:none}
   color: #583707;
 }
 
-/* Pivot translation dialog: allow fixed columns to wrap (base text can be multi-line) */
-#translate-pivot-hot-container .ht_clone_inline_start td {
-  white-space: normal;
-  text-overflow: unset;
-}
-
 .coding_name {font-size: .8rem} /* Used where slot.name is shown */
 
 td.hide {
@@ -495,15 +373,6 @@ td.hide {
 .selectDepth_3 {padding-left:60px !important}
 .selectDepth_4 {padding-left:80px !important}
 .selectDepth_5 {padding-left:100px !important}
-
-/* Group header rows inside the key-value-list HOT dropdown */
-.dh-group-header {
-  font-weight: bold !important;
-  color: #555 !important;
-  background: #f0f0f0 !important;
-  cursor: default !important;
-  pointer-events: none !important;
-}
 
 /* Group header rows inside the Selectize multiselect dropdown */
 .dh-selectize-group-header {
