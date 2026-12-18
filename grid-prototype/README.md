@@ -18,7 +18,9 @@ demo page.
 - `lib/grid/PagedModel.js` the same model over a paged source (count/fetch/save),
   for very large tables or a database API.
 - `lib/grid/editors.jsx` text, key-value select (shows label, stores value),
-  multi-select, date/datetime/time editors (Flatpickr).
+  multi-select, date/datetime/time editors (Flatpickr). Menus of more than
+  100 items draw only the rows in view, so a picklist of thousands opens and
+  filters quickly.
 - `lib/grid/FilterMenu.jsx` a column's header filter menu, as in Handsontable:
   a condition (is empty, is equal to, begins with, contains...) and a tick
   list of the column's values with counts, picklists by label, applied with

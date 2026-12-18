@@ -47,6 +47,7 @@ export default function DHGrid({ hot }) {
   const editingRef = useRef(null);
   const setEditing = (e) => {
     editingRef.current = e;
+    hot._editing = e; // getActiveEditor() sees it at once, before React re-renders
     setEditingState(e);
   };
   const [menu, setMenu] = useState(null); // {x, y}

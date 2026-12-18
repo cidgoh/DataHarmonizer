@@ -278,36 +278,86 @@ function ChoiceBar({ count, onClear, shown, setShown, chosen }) {
   );
 }
 
+// Long menus draw only the rows in view (plus a margin), like the grid's own
+// rows, so a picklist of many thousands of items opens and filters quickly.
+const WINDOW_FROM = 100; // menus shorter than this are drawn whole
+const OVERSCAN = 20;
+
 function OptionList({ options, active, setActive, isSelected, onPick, multi }) {
   const listRef = useRef(null);
+  const windowed = options.length > WINDOW_FROM;
+  const [view, setView] = useState({ top: 0, height: MAX_ROWS * ROW_H });
+
+  // The scrolling element is the dropdown panel the list sits in.
+  const panelOf = () => listRef.current?.closest('.dhg-dropdown');
+  useLayoutEffect(() => {
+    if (!windowed) return undefined;
+    const panel = panelOf();
+    if (!panel) return undefined;
+    const update = () => {
+      const offset = listRef.current ? listRef.current.offsetTop : 0;
+      setView({ top: Math.max(0, panel.scrollTop - offset), height: panel.clientHeight || MAX_ROWS * ROW_H });
+    };
+    update();
+    panel.addEventListener('scroll', update);
+    return () => panel.removeEventListener('scroll', update);
+  }, [windowed]);
+
+  // Keep the active row in view.
   useEffect(() => {
-    listRef.current?.children[active]?.scrollIntoView?.({ block: 'nearest' });
-  }, [active]);
+    if (!windowed) {
+      listRef.current?.children[active]?.scrollIntoView?.({ block: 'nearest' });
+      return;
+    }
+    const panel = panelOf();
+    if (!panel || active < 0) return;
+    const offset = listRef.current.offsetTop;
+    const rowTop = offset + active * ROW_H;
+    const height = panel.clientHeight || MAX_ROWS * ROW_H;
+    let top = panel.scrollTop;
+    if (rowTop < top) top = rowTop;
+    else if (rowTop + ROW_H > top + height) top = rowTop + ROW_H - height;
+    if (top !== panel.scrollTop) panel.scrollTop = top;
+    // Draw the new window now; the scroll event comes later, or not at all
+    // where nothing is laid out.
+    setView((v) => {
+      const t = Math.max(0, top - offset);
+      return v.top === t && v.height === height ? v : { top: t, height };
+    });
+  }, [active, windowed]);
+
   if (options.length === 0) return <div className="dhg-option dhg-empty">No match</div>;
   const grouped = options.some((o) => o.isGroupHeader);
+
+  let first = 0;
+  let last = options.length;
+  if (windowed) {
+    first = Math.max(0, Math.floor(view.top / ROW_H) - OVERSCAN);
+    last = Math.min(options.length, Math.ceil((view.top + view.height) / ROW_H) + OVERSCAN);
+  }
+  const row = (o, i) =>
+    o.isGroupHeader ? (
+      <div key={o._id} className="dhg-option dhg-optgroup" aria-disabled="true">
+        {o.label}
+      </div>
+    ) : (
+      <div
+        key={o._id}
+        className={'dhg-option' + (i === active ? ' dhg-active' : '') + (isSelected(o._id) ? ' dhg-selected' : '')}
+        style={{ paddingLeft: 8 + ((o.depth || 0) + (grouped && o.optgroup ? 1 : 0)) * 14 }}
+        title={o._id === o.label ? o.label : `${o.label}  [stored as: ${o._id}]`}
+        onMouseEnter={() => setActive(i)}
+        onClick={() => onPick(o)}
+      >
+        {multi && <span className="dhg-check">{isSelected(o._id) ? '☑' : '☐'}</span>}
+        {o.label}
+      </div>
+    );
   return (
-    <div ref={listRef}>
-      {options.map((o, i) =>
-        o.isGroupHeader ? (
-          <div key={o._id} className="dhg-option dhg-optgroup" aria-disabled="true">
-            {o.label}
-          </div>
-        ) : (
-          <div
-            key={o._id}
-            className={
-              'dhg-option' + (i === active ? ' dhg-active' : '') + (isSelected(o._id) ? ' dhg-selected' : '')
-            }
-            style={{ paddingLeft: 8 + ((o.depth || 0) + (grouped && o.optgroup ? 1 : 0)) * 14 }}
-            title={o._id === o.label ? o.label : `${o.label}  [stored as: ${o._id}]`}
-            onMouseEnter={() => setActive(i)}
-            onClick={() => onPick(o)}
-          >
-            {multi && <span className="dhg-check">{isSelected(o._id) ? '☑' : '☐'}</span>}
-            {o.label}
-          </div>
-        )
-      )}
+    <div ref={listRef} className={windowed ? 'dhg-optlist-windowed' : undefined}>
+      {first > 0 && <div style={{ height: first * ROW_H }} aria-hidden="true" />}
+      {options.slice(first, last).map((o, k) => row(o, first + k))}
+      {last < options.length && <div style={{ height: (options.length - last) * ROW_H }} aria-hidden="true" />}
     </div>
   );
 }

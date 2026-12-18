@@ -553,6 +553,11 @@ export default class HotShim {
    * setting returns for the cell (it is called with the physical row, as in
    * Handsontable 15), then anything stored with setCellMeta.
    */
+  /** A column's settings (Handsontable's getColumnMeta). */
+  getColumnMeta(col) {
+    const c = this.propToCol(col);
+    return { ...(this.settings.columns?.[c] || {}), col: c, visualCol: c, physicalCol: c, prop: this.colToProp(c), instance: this };
+  }
   getCellMeta(row, col) {
     return this._meta(this._toP(row), this.propToCol(col));
   }
@@ -736,6 +741,10 @@ export default class HotShim {
       TD: td,
       TEXTAREA: null,
       isOpened: () => true,
+      // Handsontable's finishEditing(restoreOriginalValue): here it closes the
+      // editor without saving, which is what DataHarmonizer uses it for.
+      finishEditing: () => this._closeEditor?.(),
+      close: () => this._closeEditor?.(),
       getBoxes: () => [td, ...doc.querySelectorAll('.dhg-longtext, .dhg-dropdown')].filter(Boolean).map((el) => el.getBoundingClientRect()),
     };
   }
