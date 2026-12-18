@@ -525,7 +525,15 @@ export default function DHGrid({ hot }) {
   });
 
   /* ---------- headers ---------- */
-  const nested = settings.nestedHeaders || [columns.map((c) => c.title ?? c.name)];
+  // Header rows: nestedHeaders, else one row from colHeaders (an array, or a
+  // function of the column as Handsontable allows), else column titles.
+  const nested = settings.nestedHeaders || [
+    Array.isArray(settings.colHeaders)
+      ? columns.map((c, i) => settings.colHeaders[i] ?? c.title ?? c.name)
+      : typeof settings.colHeaders === 'function'
+        ? columns.map((c, i) => settings.colHeaders(i))
+        : columns.map((c) => c.title ?? c.name),
+  ];
   const groupRow = nested.length > 1 ? nested[0] : null;
   const slotRow = nested[nested.length - 1];
   const groups = useMemo(() => {

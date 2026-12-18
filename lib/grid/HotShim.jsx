@@ -1158,6 +1158,7 @@ export default class HotShim {
     let last;
     if (rows) last = rows[level === undefined || level < 0 ? rows.length - 1 : level];
     else if (Array.isArray(this.settings.colHeaders)) last = this.settings.colHeaders;
+    else if (typeof this.settings.colHeaders === 'function') last = this.model.columns.map((c, i) => this.settings.colHeaders(i));
     else last = this.model.columns.map((c) => c.title ?? c.name);
     const labels = (last || []).map((h) => (typeof h === 'object' && h ? h.label : h));
     return col === undefined ? labels : labels[col];
