@@ -348,13 +348,22 @@ When saving to JSON, the currently active locale is written back into `in_langua
 
 ## Tests (`tests/playwright/`)
 
-Playwright end-to-end tests live in `tests/playwright/`. Run a specific test with:
+Playwright end-to-end tests live in `tests/playwright/`. The Playwright tests start the dev server on its own port, 8080 (or reuse one already running there).
+
+To launch the suite from the repository folder:
 
 ```
-npx playwright test tests/playwright/<spec-file>.spec.js
+npx playwright install chromium
+yarn test:playwright
 ```
 
-Set `headless: false` in `playwright.config.js` to watch tests in a browser during development.
+You only need the first line once, to download Playwright's browser. If something else is using port 8080, run `PW_PORT=8090 yarn test:playwright` instead. To run a single file, use:
+
+```
+npx playwright test tests/playwright/DH_demo_rules.spec.js
+```
+
+To watch tests in a browser during development, add `HEADED=1` in front of the command.
 
 ### Grid DOM structure — rules for writing selectors
 
