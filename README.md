@@ -165,7 +165,7 @@ yarn build:lib
 
 ## The grid
 
-The spreadsheet grid is DataHarmonizer's own React component, in `lib/grid` (see `grid-prototype/README.md`, which also has the grid's demo page). It answers the same calls and events that DataHarmonizer used with Handsontable, through an adapter (`lib/grid/HotShim.jsx`).
+The spreadsheet grid is DataHarmonizer's own React component, in `lib/grid`. Its reference, with the settings, calls, hooks and DOM structure it supports, is [`lib/grid/README.md`](lib/grid/README.md); `grid-prototype/README.md` describes the grid's demo page. It answers the same calls and events that DataHarmonizer used with Handsontable, through an adapter (`lib/grid/HotShim.jsx`).
 
 - **Multi-select editor:** Settings > Multi-select editor switches multivalued menu columns between the grid's own menu and the selectize pop-up list. The choice is kept in the browser. Free-text multivalued columns always use the pop-up list.
 - **Column filter:** a slot with the annotation `filter: true` gets a filter button in its column header, with filtering by condition and by value. Columns have no filter button otherwise.

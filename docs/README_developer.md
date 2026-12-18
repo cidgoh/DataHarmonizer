@@ -87,7 +87,7 @@ After each merge step, if the resulting entry lacks a `name` field, the slot/att
 
 ## CRUD Operations (`AppContext.js`)
 
-DataHarmonizer's 1-to-many mode links multiple Handsontable tabs in a parent–child hierarchy driven by foreign-key annotations in the schema. `AppContext.js` implements all CRUD coordination across those tabs.
+DataHarmonizer's 1-to-many mode links multiple grid tabs in a parent–child hierarchy driven by foreign-key annotations in the schema. `AppContext.js` implements all CRUD coordination across those tabs.
 
 ### Relation map (`crudGetRelations`)
 
@@ -120,7 +120,7 @@ Called whenever the user selects a row in any tab. It calls `crudGetDependentRow
 - Calls `setDHTabStatus` on each descendant — enabling or disabling the tab based on `fkey_status`.
 - Calls `tabFilter` on each descendant — hiding rows whose FK values do not match the cascade context.
 
-`tabFilter` uses Handsontable's HiddenRows plugin so that hidden rows remain in the source data and are not deleted.
+`tabFilter` uses the grid's `hiddenRows` plugin ([grid reference](../lib/grid/README.md#plugins)) so that hidden rows remain in the source data and are not deleted.
 
 The Display dropdown menu (toolbar `#display-dropdown-btn-group`) currently exposes two levels of row filtering that compose on top of `tabFilter`:
 
@@ -164,11 +164,11 @@ A future option could support **multi-focus cascading**, where the user first na
 
 ### Schema Builder dynamic menus (`hotSettingsMenuHooks` + `refreshMenus`)
 
-The Schema Builder drives several Handsontable dropdown columns whose option lists are computed from live HOT data: **SchemaMenu** (schema names), **SchemaClassMenu** (class names), **SchemaSlotMenu** (slot names), **SchemaSlotGroupMenu** (slot-group names), and **SchemaEnumMenu** (enum names). These are called *dynamic menus* because their contents change as the user edits the Schema, Class, Slot, SlotGroup, and Enum tabs.
+The Schema Builder drives several grid dropdown columns whose option lists are computed from live grid data: **SchemaMenu** (schema names), **SchemaClassMenu** (class names), **SchemaSlotMenu** (slot names), **SchemaSlotGroupMenu** (slot-group names), and **SchemaEnumMenu** (enum names). These are called *dynamic menus* because their contents change as the user edits the Schema, Class, Slot, SlotGroup, and Enum tabs.
 
 #### Trigger: `hotSettingsMenuHooks`
 
-`SchemaEditor.hotSettingsMenuHooks(dh, hot_settings, tab_name, keyColumns)` wires two HOT hooks on each tab:
+`SchemaEditor.hotSettingsMenuHooks(dh, hot_settings, tab_name, keyColumns)` wires two grid hooks on each tab:
 
 - **`afterChange`** — calls `refreshMenusForTab(tab_name)` only when a cell in one of the *key columns* for that tab changes. Non-key edits (e.g. changing a slot's `rank`, `required`, or `comments`) are ignored.
 - **`afterRemoveRow`** — always triggers, since removing any row may remove a named item from the menu.
@@ -189,11 +189,11 @@ The `keyColumns` argument is an array of slot names resolved to column indices a
 
 `SchemaDataTypeMenu` (the built-in LinkML data types) is derived from `schema.types`, which never changes at runtime. It is populated once in `initMenus()` — including calling `updateColumnSettings` for any slot that references it — and is absent from `SCHEMAMENUS`, so it is never included in `refreshMenus()` sweeps.
 
-#### Updating Handsontable column source: `updateColumnSettings`
+#### Updating a grid column's source: `updateColumnSettings`
 
-When `refreshMenus` rebuilds a menu it calls `tab_dh.updateColumnSettings(colIdx, { source: newSource })`. This uses HOT's `updateSettings({ columns })` API rather than direct prototype assignment (`getColumnMeta(col).source = newSource`).
+When `refreshMenus` rebuilds a menu it calls `tab_dh.updateColumnSettings(colIdx, { source: newSource })`. This uses the grid's `updateSettings({ columns })` call, which rebuilds the column (its menu choices included).
 
-The reason: HOT's meta system stores column sources in two places — the live column-meta prototype (used for prototype-chain lookups) **and** `hot.getSettings().columns[col]` (the authoritative settings record). Direct prototype assignment updates only the prototype; `getSettings().columns` stays stale at `[]`. The next time HOT processes column settings (e.g. on a render cycle), it reads from `getSettings().columns` and resets the prototype back to `[]`, making the dropdown appear empty. `updateColumnSettings` keeps both in sync.
+Assigning to the object `getColumnMeta(col)` returns changes nothing, since the grid returns a new object each call (see the [grid reference](../lib/grid/README.md#cell-meta-and-read-only-cells)).
 
 ---
 
@@ -204,17 +204,17 @@ When `AppContext.useTemplate()` processes a class's induced `attributes` dict, i
 | Attribute | Type | Set in | Purpose |
 |-----------|------|--------|---------|
 | `section_title` | string | `useTemplate()` | The slot_group label under which this slot is grouped in the grid's column header hierarchy. |
-| `datatype` | string | `useTemplate()` | Handsontable cell type derived from the slot's `range` (e.g. `xsd:date`, `xsd:token`, `xsd:boolean`, `xsd:nonNegativeInteger`). Controls grid input widget and parser used during validation. |
+| `datatype` | string | `useTemplate()` | Grid cell type derived from the slot's `range` (e.g. `xsd:date`, `xsd:token`, `xsd:boolean`, `xsd:nonNegativeInteger`). Controls grid input widget and parser used during validation. |
 | `sources` | string[] | `useTemplate()` | Names of every enum that contributes to this slot's picklist (a slot may draw from more than one enum). |
 | `permissible_values` | object | `setSlotRangeLookup()` | Permissible values keyed by enum name, preserving the per-source structure. Used when a slot draws from multiple enums and per-source lookup is needed. |
 | `merged_permissible_values` | object | `setSlotRangeLookup()` | All permissible values from all source enums merged into a single flat lookup, using the active locale's titles. Used at validation and save time for picklist value resolution. |
 | `default_merged_permissible_values` | object | `setSlotRangeLookup()` | Same flat lookup as `merged_permissible_values` but always in the default (English) locale. Used by the Save As "Default label (en)" option so that English labels can be emitted regardless of the active UI locale. |
-| `flatVocabulary` | string[] | `setSlotRangeLookup()` | Display strings for the Handsontable autocomplete/dropdown source, indented to represent hierarchy within the enum. |
+| `flatVocabulary` | string[] | `setSlotRangeLookup()` | Display strings for the grid's autocomplete/dropdown source, indented to represent hierarchy within the enum. |
 | `flatVocabularyLCase` | string[] | `setSlotRangeLookup()` | Lowercase version of `flatVocabulary` used for case-insensitive validation lookups. |
 | `capitalize` | boolean | `useTemplate()` | Derived from a `structured_pattern` annotation on the slot. When `true`, the grid capitalises the first character of input. |
 | `pattern` | RegExp | `useTemplate()` | The slot's `pattern` string compiled into a `RegExp` object. Replaces the original string value so the validator can call `.test()` directly without recompiling on every cell. |
 | `exportField` | object | `setExportField()` | Maps export format prefixes to arrays of field-mapping rules derived from the slot's `exact_mappings`. Consumed by format-specific export modules. |
-| `getColumn` | function | template code | Optional hook that template-specific code may attach to a slot to override the Handsontable column configuration object produced by the default column-building logic. |
+| `getColumn` | function | template code | Optional hook that template-specific code may attach to a slot to override the grid column configuration object produced by the default column-building logic. |
 
 ### Notes
 
@@ -356,55 +356,45 @@ npx playwright test tests/playwright/<spec-file>.spec.js
 
 Set `headless: false` in `playwright.config.js` to watch tests in a browser during development.
 
-### HOT DOM structure — rules for writing selectors
+### Grid DOM structure — rules for writing selectors
 
-Every DataHarmonizer Handsontable instance uses `fixedColumnsLeft: 1`, which freezes the first **visible** data column. This splits the rendered DOM into two clones:
+The grid draws one table per tab, frozen columns included (they stay in place with `position: sticky`), so every cell has one element. See [`lib/grid/README.md`](../lib/grid/README.md#dom-structure).
 
-| Clone | CSS class | Contents |
-|-------|-----------|----------|
-| Left clone | `.ht_clone_left` | Frozen column cells only |
-| Master | `.ht_master` | All other column cells (non-frozen) |
+| Part | Selector |
+|------|----------|
+| Scrolling box | `.dhg-scroll` |
+| Data row | `.dhg-scroll tbody tr[data-r]` (`data-r` is the physical row) |
+| Cell | `td.dhg-cell[data-c="N"]` (`N` is the column index) |
+| Cell text | `td .dhg-text` |
+| Open editor | `.dhg-editor` in the cell; menus in `.dhg-dropdown` |
 
 Rules to keep in mind when writing selectors:
 
-- **`td:nth-of-type(N)` not `td:nth-child(N)`** — each HOT `<tbody>` row begins with a `<th>` row-number cell. `nth-child` counts it, `nth-of-type` does not. Always use `td:nth-of-type(N)`.
-- **Dropdown cells prepend `▼` (U+25BC)** — strip it with `.textContent.replace(/\u25bc/g, '').trim()` before any equality check.
+- **Select cells by `td[data-c="N"]`** — `N` is the DataHarmonizer column index, the position in the tab's column list. Hidden columns have no `<td>` but keep their index, so other columns' `data-c` values don't shift when a column is hidden.
+- **Menu cells' ▾ is drawn by CSS** — it is not part of the cell's text, so `.textContent` can be compared directly.
+- **Only rows near the view exist** — the grid draws rows near the scrolled position only. Scroll a far-off row into view (or select it with `hot.selectCell()`) before looking for its element.
 - **Scope reads to `.tab-pane.show`** — Bootstrap 4 keeps both the old and new pane in the DOM with `.show` during the tab-switch fade animation. Without scoping, a selector can hit cells in the departing (old) pane and return a false positive. Use `document.querySelector('.tab-pane.show')` as the root, and if switching between tabs wait for `document.querySelectorAll('.tab-pane.show').length === 1` before querying.
 
-### `hotCellLocator(page, rowIndex, colIdx)` — column routing
-
-The helper function in the test files routes column indices to the correct DOM clone:
+### `gridCellLocator(page, rowIndex, colIdx)`
 
 ```js
-function hotCellLocator(page, rowIndex, colIdx) {
-  if (colIdx === 0) {
-    // Frozen column → left clone only
-    return page.locator('.tab-pane.show .ht_clone_left.handsontable tbody tr')
-      .nth(rowIndex).locator('td:nth-of-type(1)');
-  }
-  // Non-frozen columns → master, with +1 offset for the frozen-column placeholder td
-  return page.locator('.tab-pane.show .ht_master.handsontable tbody tr')
-    .nth(rowIndex).locator(`td:nth-of-type(${colIdx + 1})`);
+function gridCellLocator(page, rowIndex, colIdx) {
+  return page.locator('.tab-pane.show .dhg-scroll tbody tr[data-r]')
+    .nth(rowIndex).locator(`td[data-c="${colIdx}"]`);
 }
 ```
 
-The `colIdx + 1` offset in the master accounts for a placeholder `<td>` HOT renders at position 1 for the frozen column (even though its content is in `.ht_clone_left`, the master still reserves the cell so column widths stay aligned).
+`rowIndex` counts the rows drawn on screen; `colIdx` is the column index in the tab's column list (hidden columns included).
 
-**Important:** `colIdx` here is the **logical DH column index** — the position of the column as it would appear visually to the user — not the raw position in the underlying data array. If a tab hides columns via the `hiddenColumns` plugin, those columns do not occupy a `<td>` in the rendered DOM, so they do not affect the `nth-of-type` count.
+### Column indices in the Class (Table) tab
 
-### Per-tab frozen column mapping — the Class (Table) tab
+In the Class tab (Tables) the column order in `schema_slots.tsv` starts with `schema_id` (col 0), which is hidden by the `hiddenColumns` plugin at runtime, so the first visible column, `name` (Table ID, col 1), is the frozen one.
 
-The Schema tab's data column order starts with `name` (Schema ID) as col 0, which `fixedColumnsLeft: 1` freezes directly. In the Class tab (Tables) the column order in `schema_slots.tsv` starts with `schema_id` (col 0), but **`schema_id` is hidden by the `hiddenColumns` plugin** at runtime. This shifts the first visible column to `name` (Table ID, data col 1), which becomes the frozen column.
-
-Consequence for `hotCellLocator` in Class-tab tests:
-
-| What you want to interact with | `colIdx` to pass | Lands in |
-|-------------------------------|-----------------|----------|
-| Table ID (`name`) | `0` | `.ht_clone_left` td:nth-of-type(1) |
-| Title | `1` | `.ht_master` td:nth-of-type(2) |
-| Description | `2` | `.ht_master` td:nth-of-type(3) |
-
-Using `colIdx=1` for the table name is an off-by-one error: it lands in the Title column, leaving the Table ID blank, which causes schema export to produce a class named `null`.
+| What you want to interact with | `colIdx` to pass |
+|-------------------------------|-----------------|
+| Table ID (`name`) | `1` |
+| Title | `2` |
+| Description | `3` |
 
 The `schema_id` value itself is populated automatically by `DataHarmonizer.addRows()` (the FK from the currently selected Schema row is written into the new row via `hot.setDataAtCell` with source `'add_row'`). It does not need to be typed manually in tests; just verify that the add-row button correctly identified the FK before clicking it.
 
@@ -423,7 +413,7 @@ In tests: when `dblclick` is called on the Schema tab's first row, `afterBeginEd
 
 ### `minRows: 5` and hidden rows after tab switch
 
-`DataHarmonizer.js` sets `minRows: 5`, so every HOT instance always holds at least 5 source rows (initially empty). When a FK-driven tab (Class, Slot, etc.) becomes active, `AppContext.tabFilter()` hides all rows whose FK column does not match the selected parent record. If the tab has never had data entered, all 5 `minRows` rows are hidden.
+`DataHarmonizer.js` sets `minRows: 5`, so every grid always holds at least 5 source rows (initially empty). When a FK-driven tab (Class, Slot, etc.) becomes active, `AppContext.tabFilter()` hides all rows whose FK column does not match the selected parent record. If the tab has never had data entered, all 5 `minRows` rows are hidden.
 
 When `addRows()` runs after clicking `#add-row`, it calls `hot.countRows()` — which counts **all** source rows, including hidden ones — to find the insertion index. The new row is inserted after the 5 hidden empty rows (source index 5) and is the only visible row. Its FK value is set in the HOT data model via `setDataAtCell`, confirmed by the `afterChange` hook firing, but the frozen clone-left cell may not re-render it immediately in the DOM. Tests should not depend on the FK column value appearing in the DOM right after `#add-row`; instead wait for a master-pane `<tr>` to appear, then type directly into the row.
 
@@ -469,11 +459,10 @@ The cascade delete / rename machinery (`AppContext.js`) does not treat these col
 
 ## Cell Validation Architecture
 
-### Handsontable validation is not used
+### The grid does no validation
 
-DataHarmonizer does **not** use Handsontable's built-in validation pipeline (`validator` column option, `hot.validateCells()`, `afterValidate` hook). The one exception is the `key-value-list` cell type, which registers a `keyValueListValidator` through Handsontable's normal channel to give immediate feedback when a user picks from a dropdown — but that validator's own comment notes it is separate from the authoritative "Validate" pass.
+DataHarmonizer validates cells itself (below); the grid has no validation of its own and ignores Handsontable's `validator` column option, `validateCells()` and `invalidCellClassName`.
 
-Handsontable's invalid-cell CSS class is explicitly disabled via `invalidCellClassName: ''`.
 
 ### Custom validation pipeline
 
@@ -484,7 +473,7 @@ All authoritative validation runs through DH's own code:
 | `DataHarmonizer.validate()` (`DataHarmonizer.js:182`) | Full grid | "Validate" toolbar button |
 | `Validator.validateRow()` (`Validator.js:551`) | Single row | `afterChange` hook on cell edit |
 
-Results are stored in `invalid_cells` (`physRow → { colIndex: errorMessage }`). Cells are marked red via the `afterRenderer` hook, which adds `.invalid-cell` or `.empty-invalid-cell` CSS classes — not via Handsontable metadata.
+Results are stored in `invalid_cells` (`physRow → { colIndex: errorMessage }`). Cells are marked red via the `afterRenderer` hook, which adds `.invalid-cell` or `.empty-invalid-cell` CSS classes — not via cell meta.
 
 ### What is validated
 
