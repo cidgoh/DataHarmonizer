@@ -14,13 +14,20 @@ import { splitMulti, parseDate } from '../src/columns.js';
 
 const STRINGISH = new Set(['xsd:token', 'xsd:string', 'string', 'xsd:anyURI', 'Provenance']);
 const DATE_KINDS = new Set(['date', 'datetime', 'time']);
+// XML Schema lexical forms (no hex, no "Infinity", which Number() would take)
+const INTEGER = /^[+-]?\d+$/;
+const DECIMAL = /^[+-]?(\d+(\.\d*)?|\.\d+)$/;
+const FLOAT = /^([+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?|[+-]?INF|NaN)$/;
 
 /** Checks one value against the slot's datatype; returns a message or null. */
 function datatypeProblem(slot, column, v) {
   const t = slot.datatype;
   if (DATE_KINDS.has(column.editor) && column.format) return parseDate(v, column.format) ? null : `Expected ${column.format}`;
-  if (t === 'xsd:integer' || t === 'xsd:int' || t === 'xsd:nonNegativeInteger') return /^-?\d+$/.test(v) ? null : 'Expected an integer';
-  if (t === 'xsd:decimal' || t === 'xsd:float' || t === 'xsd:double') return v.trim() !== '' && !isNaN(Number(v)) ? null : 'Expected a number';
+  const n = String(v).trim();
+  if (t === 'xsd:integer' || t === 'xsd:int' || t === 'xsd:nonNegativeInteger') return INTEGER.test(n) ? null : 'Expected an integer';
+  // An integer is a decimal too: 45 passes as well as 45.5, .5 and 45.
+  if (t === 'xsd:decimal') return DECIMAL.test(n) ? null : 'Expected a number';
+  if (t === 'xsd:float' || t === 'xsd:double') return FLOAT.test(n) ? null : 'Expected a number';
   return null; // strings and other types: any text
 }
 

@@ -33,6 +33,12 @@ describe('Outside validator', () => {
     expect(check(['s1', 'Missing', 'Missing', 'Not Applicable', 'Missing'])).toEqual({});
   });
 
+  it('accepts an integer where a decimal is expected', () => {
+    const dec = makeValidator([{ name: 'ct', datatype: 'xsd:decimal', sources: ['NullValueMenu'] }], [makeColumn({ name: 'ct', source: nullMenu }, 0)]);
+    for (const v of ['45', 45, '-3', '+7', '45.5', '.5', '45.', ' 12 ', 'Missing']) expect(dec([v])).toEqual({});
+    for (const v of ['4,5', '0x1A', 'Infinity', '1e3', 'abc']) expect(dec([v])[0]).toBe('Expected a number, or a menu value');
+  });
+
   it('rejects text not in a menu-only slot, and a wrong form where a datatype applies', () => {
     const e = check(['s1', 'x', 'throat', '01/03/2024', 'three']);
     expect(e[2]).toBe('Not in menu: throat');
