@@ -7,7 +7,7 @@
 .dhg-scroll:focus-visible { box-shadow: inset 0 0 0 2px #7aa7ff; }
 .dhg-table { border-collapse: separate; border-spacing: 0; table-layout: fixed; }
 .dhg-table th, .dhg-table td { border-right: 1px solid #e1e4e8; border-bottom: 1px solid #e1e4e8; padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; }
-.dhg-table thead th { position: sticky; background: #f3f5f8; z-index: 3; font-weight: 600; text-align: left; user-select: none; }
+.dhg-table thead th { position: sticky; background: #f3f5f8; z-index: 3; font-weight: 600; text-align: left; user-select: none; vertical-align: middle; }
 .dhg-corner { position: sticky; z-index: 6 !important; background: #e9edf2 !important; }
 .dhg-group { border-bottom: 1px solid #ccd !important; }
 .dhg-group h5 { margin: 0; font-size: 13px; font-weight: 700; padding: 0; }
