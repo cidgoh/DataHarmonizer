@@ -1,5 +1,5 @@
 import HotShim from '../src/HotShim.jsx';
-import { splitMulti, parseDate } from '../src/columns.js';
+import { makeValidator, validateRows } from './validator.js';
 import '../src/grid.css';
 import './demo.css';
 import influenza from './influenza.json';
@@ -77,32 +77,39 @@ function getNestedHeaders() {
   return rows;
 }
 
-/* --- a small stand-in for DataHarmonizer's Validator: fills invalid_cells[row][col] --- */
+/* --- validation: an outside function, as DataHarmonizer's Validator is (demo/validator.js).
+       It reads the rows in scope and fills invalid_cells[row][col] by record row;
+       the grid only colours those cells and steps through them like search hits. --- */
 let invalid_cells = {};
-function validate(hot) {
-  invalid_cells = {};
-  const cols = hot.model.columns;
-  for (let r = 0; r < hot.countRows(); r++) {
-    if (hot.isEmptyRow(r)) continue;
-    slots.forEach((slot, c) => {
-      const v = hot.getDataAtCell(r, c);
-      let msg = null;
-      const col = cols[c];
-      if (v === null || v === '') {
-        if (slot.required) msg = 'This field is required';
-      } else if (col.optionById && col.editor !== 'date' && col.editor !== 'datetime' && col.editor !== 'time') {
-        const bad = (col.editor === 'multi' ? splitMulti(v) : [v]).filter((x) => !col.optionById.has(x));
-        if (bad.length) msg = `Not in menu: ${bad.join(', ')}`;
-      } else if (col.format && !parseDate(v, col.format) && !col.optionById?.has(v)) {
-        msg = `Expected ${col.format}`;
-      } else if (slot.datatype === 'xsd:integer' && !/^-?\d+$/.test(v)) msg = 'Expected an integer';
-      else if (slot.datatype === 'xsd:decimal' && isNaN(Number(v)) && !col.optionById?.has(v)) msg = 'Expected a number';
-      if (msg) (invalid_cells[r] ||= {})[c] = msg;
-    });
-  }
+let errorCells = []; // [{row, col, message}], physical rows
+let validateScope = 'shown';
+let validateRow = null;
+function validate(hot, scope = validateScope) {
+  validateScope = scope;
+  validateRow ||= makeValidator(slots, hot.model.columns);
+  const { invalid, cells } = validateRows(hot.rowsIn(scope), (r) => hot.getDataAtRow(r), validateRow);
+  invalid_cells = invalid;
+  errorCells = cells;
+  lastErr = null;
   hot.render();
+  showErrCount();
   return Object.keys(invalid_cells).length;
 }
+let lastErr = null;
+function showErrCount() {
+  const el = document.getElementById('errcount');
+  if (!el) return;
+  const scope = $('vscope').value;
+  const order = hot.model.cellOrder(errorCells, { byColumn: $('bycol').checked, scope });
+  const hiddenNow = errorCells.length - hot.model.cellOrder(errorCells, { byColumn: $('bycol').checked }).length;
+  if (!errorCells.length) {
+    el.textContent = Object.keys(invalid_cells).length || lastValidated ? 'no problems' : '';
+  } else {
+    el.textContent = `${lastErr && lastErr.total === order.length ? lastErr.index + 1 + ' of ' : ''}${order.length.toLocaleString()} problem${order.length === 1 ? '' : 's'}` + (hiddenNow > 0 && scope === 'all' ? ` · ${hiddenNow.toLocaleString()} in hidden rows or columns` : '');
+  }
+  $('preverr').disabled = $('nexterr').disabled = order.length === 0;
+}
+let lastValidated = false;
 
 /* --- slot help, like DataHarmonizer.getComment() and #field-description-modal --- */
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
@@ -177,7 +184,7 @@ const hot = new HotShim(document.getElementById('grid'), {
   afterChange(changes, source) {
     if (!changes) return;
     logLine(`afterChange (${source}): ${changes.length} cell(s), first = record ${changes[0][0] + 1}, ${slots[changes[0][1]].name}: ${JSON.stringify(changes[0][2])} → ${JSON.stringify(changes[0][3])}`);
-    if (Object.keys(invalid_cells).length) validate(this);
+    if (lastValidated) validate(this);
   },
   afterSelection(row, col) {
     const slot = slots[col];
@@ -231,8 +238,23 @@ hot.subscribe(counts);
 counts();
 
 $('validate').onclick = () => {
-  const n = validate(hot);
-  logLine(`validate: ${n} record(s) with problems`);
+  const scope = $('vscope').value;
+  const t0 = performance.now();
+  lastValidated = true;
+  const n = validate(hot, scope);
+  logLine(`validate (${scope === 'all' ? 'all records' : 'shown rows'}): ${n} record(s), ${errorCells.length} cell(s) with problems (${Math.round(performance.now() - t0)} ms)`);
+};
+// < and > step through the problems with the same code as search's < and >.
+// With "all records", a problem in a hidden row or column is revealed first.
+const stepErr = (dir) => {
+  lastErr = hot.stepThrough(errorCells, dir, { byColumn: $('bycol').checked, scope: $('vscope').value });
+  showErrCount();
+};
+$('nexterr').onclick = () => stepErr(1);
+$('preverr').onclick = () => stepErr(-1);
+$('vscope').onchange = () => {
+  lastErr = null;
+  if (lastValidated) validate(hot, $('vscope').value);
 };
 
 $('big').onclick = () => {
@@ -245,11 +267,15 @@ $('big').onclick = () => {
   }
   const t0 = performance.now();
   invalid_cells = {};
+  errorCells = [];
+  lastValidated = false;
   hot.loadData(rows);
   requestAnimationFrame(() => logLine(`loaded 5,000 records × ${slots.length} columns in ${Math.round(performance.now() - t0)} ms`));
 };
 $('sample').onclick = () => {
   invalid_cells = {};
+  errorCells = [];
+  lastValidated = false;
   hot.loadData(influenza.data);
 };
 
@@ -410,6 +436,7 @@ $('bycol').onchange = () => {
   showHitCount();
 };
 hot.subscribe(showHitCount);
+hot.subscribe(showErrCount);
 
 const slotList = $('slotlist');
 for (const s of slots) slotList.append(new Option(s.title, s.title));
@@ -430,12 +457,14 @@ $('jumpto').onchange = (e) => {
 };
 
 // Paged mode: the grid reads a simulated million-record server page by page.
-const localOnly = ['validate', 'sample', 'big'];
+const localOnly = ['validate', 'vscope', 'preverr', 'nexterr', 'sample', 'big'];
 const localRowModes = ['valid', 'invalid'];
 $('server').onclick = async () => {
   if (hot.model.source) {
     await hot.setDataSource(null);
     invalid_cells = {};
+    errorCells = [];
+    lastValidated = false;
     hot.loadData(influenza.data);
     $('server').textContent = 'Connect simulated server (1,000,000 records)';
     localOnly.forEach((id) => ($(id).disabled = false));
@@ -446,6 +475,8 @@ $('server').onclick = async () => {
     return;
   }
   invalid_cells = {};
+  errorCells = [];
+  lastValidated = false;
   const server = makeSimServer({ columns: hot.model.columns, slots, total: 1_000_000, latency: 150, sample: influenza.data });
   localOnly.forEach((id) => ($(id).disabled = true));
   localRowModes.forEach((v) => ($('rows').querySelector(`option[value="${v}"]`).disabled = true));

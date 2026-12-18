@@ -46,7 +46,10 @@ export class GridModel {
    * while someone is typing; a later sort, hide or row change re-derives it.
    */
   notify(structural = true) {
-    if (structural) this._view = null;
+    if (structural) {
+      this._view = null;
+      this._fullView = null;
+    }
     this._version = (this._version || 0) + 1;
     if (this.batchDepth > 0) {
       this.pendingNotify = true;
@@ -368,8 +371,38 @@ export class GridModel {
   /** Physical indexes of visible rows in display order. Cached until the next change. */
   view() {
     if (this._view) return this._view;
-    let v = [];
+    const v = [];
     for (let i = 0; i < this.rows.length; i++) if (!this.hiddenRows.has(i)) v.push(i);
+    this._view = this.orderRows(v);
+    return this._view;
+  }
+
+  /**
+   * Every physical row, hidden ones included, in the order they would have on
+   * screen if nothing were hidden. Lets a list of raw-row cells (validation
+   * errors, search hits) be stepped through in on-screen order, hidden rows
+   * taking their place among the shown ones.
+   */
+  fullView() {
+    if (!this.hiddenRows.size) return this.view();
+    if (this._fullView) return this._fullView;
+    this._fullView = this.orderRows([...Array(this.rows.length).keys()]);
+    return this._fullView;
+  }
+
+  /** Position of each physical row in fullView(). */
+  fullIndex() {
+    const v = this.fullView();
+    if (this._fullIndex && this._fullIndexOf === v) return this._fullIndex;
+    const idx = new Int32Array(this.rows.length).fill(-1);
+    for (let i = 0; i < v.length; i++) idx[v[i]] = i;
+    this._fullIndex = idx;
+    this._fullIndexOf = v;
+    return idx;
+  }
+
+  /** Sort the given physical rows as the view would (no-op when unsorted). */
+  orderRows(v) {
     if (this.sort) {
       const { col, dir } = this.sort;
       const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
@@ -404,7 +437,6 @@ export class GridModel {
       });
       v = filled.concat(blank);
     }
-    this._view = v;
     return v;
   }
 
@@ -549,43 +581,64 @@ export class GridModel {
    * The matches a user can step through: rows not hidden, in on-screen order,
    * row by row, or column by column when byColumn is set (DH's "Validate &
    * search by column" option). Recomputed after a sort or hide.
+   * scope 'all' keeps matches in hidden rows and columns too (see cellOrder).
    */
-  searchOrder({ byColumn = false } = {}) {
-    const cacheKey = `${this._version}|${byColumn}`;
-    if (this._searchOrder?.key === cacheKey && this._searchOrder.hits === this._searchHits) return this._searchOrder.list;
-    const list = this.computeSearchOrder(byColumn);
-    this._searchOrder = { key: cacheKey, hits: this._searchHits, list };
-    return list;
+  searchOrder(opts = {}) {
+    return this.cellOrder(this.searchResults(), opts);
   }
 
-  computeSearchOrder(byColumn) {
-    const vi = this.viewIndex();
-    const cols = this.visibleColumns();
-    const cpos = new Int32Array(this.colCount).fill(-1);
-    cols.forEach((c, i) => (cpos[c] = i));
-    const shown = this.searchResults().filter((h) => vi[h.row] >= 0 && cpos[h.col] >= 0);
+  /** Next (dir 1) or previous (dir -1) search match after `from`; see cellStep. */
+  searchStep(from, dir = 1, opts = {}) {
+    return this.cellStep(this.searchResults(), from, dir, opts);
+  }
+
+  /* ---------------- stepping through any list of raw cells ---------------- */
+
+  /**
+   * Put a list of raw cells [{row, col, ...}] (physical rows, as search
+   * results and validation errors are) in on-screen order.
+   * scope 'shown' (default): only cells in rows and columns not hidden.
+   * scope 'all': every cell; hidden rows sit where they would be if shown,
+   * so a caller can step to them and reveal them (HotShim.stepThrough).
+   * Cached per list, scope, byColumn and view version.
+   */
+  cellOrder(list, { byColumn = false, scope = 'shown' } = {}) {
+    const all = scope === 'all';
+    const cacheKey = `${this._version}|${byColumn}|${scope}`;
+    this._orders ||= new WeakMap();
+    const hit = this._orders.get(list);
+    if (hit?.key === cacheKey) return hit.order;
+    const { rowPos, colPos } = this.positions(all);
+    const shown = all ? list.filter((h) => rowPos[h.row] >= 0) : list.filter((h) => rowPos[h.row] >= 0 && colPos[h.col] >= 0);
     shown.sort(byColumn
-      ? (a, b) => cpos[a.col] - cpos[b.col] || vi[a.row] - vi[b.row]
-      : (a, b) => vi[a.row] - vi[b.row] || cpos[a.col] - cpos[b.col]);
+      ? (a, b) => colPos[a.col] - colPos[b.col] || rowPos[a.row] - rowPos[b.row]
+      : (a, b) => rowPos[a.row] - rowPos[b.row] || colPos[a.col] - colPos[b.col]);
+    this._orders.set(list, { key: cacheKey, order: shown });
     return shown;
   }
 
+  /** Row and column positions used for ordering; scope all counts hidden ones. */
+  positions(all) {
+    const rowPos = all ? this.fullIndex() : this.viewIndex();
+    const colPos = new Int32Array(this.colCount).fill(-1);
+    (all ? [...Array(this.colCount).keys()] : this.visibleColumns()).forEach((c, i) => (colPos[c] = i));
+    return { rowPos, colPos };
+  }
+
   /**
-   * Next (dir 1) or previous (dir -1) match after the cell `from` in on-screen
-   * order, wrapping round. `from` need not be a match itself. Returns
-   * {row, col, data, index, total} or null when nothing is shown.
+   * Next (dir 1) or previous (dir -1) cell of `list` after the cell `from`
+   * in on-screen order, wrapping round. `from` need not be in the list.
+   * Returns {row, col, ..., index, total} or null when the list is empty.
+   * Options as cellOrder.
    */
-  searchStep(from, dir = 1, opts = {}) {
-    const order = this.searchOrder(opts);
+  cellStep(list, from, dir = 1, opts = {}) {
+    const order = this.cellOrder(list, opts);
     if (!order.length) return null;
     let i;
     if (!from || from.row === null || from.row === undefined) i = dir > 0 ? 0 : order.length - 1;
     else {
-      const vi = this.viewIndex();
-      const cpos = new Map(this.visibleColumns().map((c, k) => [c, k]));
-      const key = opts.byColumn
-        ? (h) => [cpos.get(h.col) ?? -1, vi[h.row]]
-        : (h) => [vi[h.row], cpos.get(h.col) ?? -1];
+      const { rowPos, colPos } = this.positions(opts.scope === 'all');
+      const key = opts.byColumn ? (h) => [colPos[h.col] ?? -1, rowPos[h.row]] : (h) => [rowPos[h.row], colPos[h.col] ?? -1];
       const [a0, a1] = key(from);
       const cmp = (h) => {
         const [b0, b1] = key(h);
@@ -600,6 +653,21 @@ export class GridModel {
       }
     }
     return { ...order[i], index: i, total: order.length };
+  }
+
+  /**
+   * Physical rows that hold data, for a validator or exporter to read.
+   * scope 'shown': rows not hidden, in on-screen order (the whole view, not
+   * just the rendered window). scope 'all': every record in record order.
+   */
+  rowsIn(scope = 'shown') {
+    const out = [];
+    if (scope === 'all') {
+      for (let r = 0; r < this.rows.length; r++) if (!this.isEmptyRow(r)) out.push(r);
+    } else {
+      for (const r of this.view()) if (!this.isEmptyRow(r)) out.push(r);
+    }
+    return out;
   }
 
   visibleColumns() {

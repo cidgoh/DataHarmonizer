@@ -19,7 +19,11 @@ tab, one class.
 - `src/editors.jsx` text, key-value select (shows label, stores value),
   multi-select, date/datetime/time editors (Flatpickr).
 - `src/columns.js` column definitions from DataHarmonizer's getColumns() output.
-- `demo/` the Influenza class with a mini validator and toolbar;
+- `demo/` the Influenza class with a toolbar; `demo/validator.js` is a
+  stand-in for DataHarmonizer's Validator, kept outside the grid. The grid
+  gives it rows (`hot.rowsIn('shown' | 'all')`) and steps through its invalid
+  cells with the same code as search (`hot.stepThrough(cells, dir, {scope})`,
+  where scope 'all' shows a hidden row before selecting it);
   `demo/simServer.js` a simulated million-record server.
 - `scripts/export_class.py` exports one class of a schema.json for the demo.
 

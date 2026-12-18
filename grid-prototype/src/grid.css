@@ -55,8 +55,11 @@ td.dhg-frozen { background: #fbfbfc; }
 .dhg-menu-item { padding: 5px 14px; cursor: pointer; }
 .dhg-menu-item:hover { background: #e8f0fe; }
 /* DataHarmonizer's own validation classes (added through afterRenderer) */
-.dhg-cell.invalid-cell { background: #ffd6d6 !important; }
-.dhg-cell.empty-invalid-cell { background: #ffeeb0 !important; }
+/* Validation marks (classes set by DataHarmonizer's renderer):
+   a required field left empty is light red; a value in the wrong form is a
+   slightly darker red. */
+.dhg-cell.empty-invalid-cell { background: #ffdede !important; }
+.dhg-cell.invalid-cell { background: #ffadb5 !important; }
 .dhg-calendar { flex: 1; }
 .dhg-calendar .flatpickr-calendar.inline { box-shadow: none; margin: 0; }
 .dhg-picker { align-items: flex-start; }

@@ -13,7 +13,16 @@
     <span>Influenza class · React grid behind a Handsontable-compatible API · no Handsontable</span>
   </div>
   <div class="bar">
-    <button id="validate">Validate</button>
+    <span class="validate">
+      <button id="validate" title="Checks the records with an outside validator, as DataHarmonizer's Validator does">Validate</button>
+      <select id="vscope" title="Which records to validate">
+        <option value="shown">shown rows</option>
+        <option value="all">all records</option>
+      </select>
+      <button id="preverr" title="Previous problem" disabled>&lt;</button>
+      <button id="nexterr" title="Next problem (with all records, a hidden row is shown first)" disabled>&gt;</button>
+      <span id="errcount"></span>
+    </span>
     <select id="rows" title="Row visibility">
       <option value="all">All rows</option>
       <option value="valid">Valid rows only</option>

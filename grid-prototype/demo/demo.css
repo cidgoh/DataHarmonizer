@@ -35,6 +35,8 @@ footer { padding: 4px 10px 8px; border-top: 1px solid #dde; background: #fafbfc;
 .search { display: inline-flex; align-items: center; gap: 3px; padding: 0 4px; border-left: 1px solid #dde; border-right: 1px solid #dde; }
 .search input[type=search] { font: inherit; padding: 3px 6px; }
 .search label { color: #57606a; white-space: nowrap; }
+.validate { display: inline-flex; align-items: center; gap: 3px; }
+#errcount { color: #57606a; white-space: nowrap; }
 #hitcount { color: #57606a; white-space: nowrap; }
 
 /* column picker: one kind (all / required / recommended) and any number of sections */

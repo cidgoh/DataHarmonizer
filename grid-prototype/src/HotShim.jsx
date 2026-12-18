@@ -379,12 +379,38 @@ export default class HotShim {
     }
   }
 
-  /** Select and scroll to the next (1) or previous (-1) shown match from the selected cell. */
-  searchStep(dir, { byColumn = false, from } = {}) {
+  /** Select and scroll to the next (1) or previous (-1) match from the selected cell. */
+  searchStep(dir, opts = {}) {
+    return this.stepThrough(this.model.searchResults(), dir, opts);
+  }
+
+  /**
+   * Step through any list of raw cells [{row, col, ...}] (physical rows), the
+   * way search's < and > do: select and scroll to the next (dir 1) or previous
+   * (dir -1) cell after the selected one, in on-screen order.
+   * Options: byColumn (step down columns), from (start cell), scope:
+   *   'shown' (default) only cells in rows and columns that are not hidden;
+   *   'all'   every cell; a cell in a hidden row or column is revealed
+   *           (that row or column is shown) before it is selected.
+   * Validation uses this with the validator's invalid cells.
+   */
+  stepThrough(list, dir, { byColumn = false, from, scope = 'shown' } = {}) {
     const at = from ?? this.selection?.focus ?? null;
-    const hit = this.model.searchStep(at, dir, { byColumn });
-    if (hit) this.selectCell(hit.row, hit.col);
+    const hit = this.model.cellStep(list, at, dir, { byColumn, scope });
+    if (!hit) return hit;
+    if (scope === 'all') {
+      this.model.batch(() => {
+        if (this.model.hiddenRows.has(hit.row)) this.model.showRows([hit.row]);
+        if (this.model.hiddenCols.has(hit.col)) this.model.showColumns([hit.col]);
+      });
+    }
+    this.selectCell(hit.row, hit.col);
     return hit;
+  }
+
+  /** Physical rows holding data: 'shown' (not hidden, on-screen order) or 'all' records. */
+  rowsIn(scope = 'shown') {
+    return this.model.rowsIn(scope);
   }
 
   /* ---------- headers ---------- */
