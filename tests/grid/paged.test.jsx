@@ -177,4 +177,25 @@ describe('Large local tables', () => {
     expect(m.rows.map((r) => r[0])).toEqual(data.map((r) => r[0]));
     expect([...m.hiddenRows].sort((a, b) => a - b)).toEqual([5, 500, 999]);
   });
+
+  it('sends the column filter menu to the server and asks it for the value list', async () => {
+    const { hot } = await make(2000);
+    const f = hot.getPlugin('filters');
+    const list = await f.valueList(1);
+    expect(list.map((it) => it.label)).toEqual(['Anal swab', 'Nasal swab', '']);
+    expect(list.reduce((n, it) => n + it.count, 0)).toBe(2000);
+    await act(async () => {
+      await f.setColumnFilter(1, { values: ['GENEPIO:2'] });
+      await tick();
+    });
+    const anal = list.find((it) => it.key === 'GENEPIO:2').count;
+    expect(hot.countRows()).toBe(anal);
+    expect(hot.getDataAtCell(0, 1)).toBe('GENEPIO:2');
+    await act(async () => {
+      await f.setColumnFilter(1, { op: 'empty' });
+      await tick();
+    });
+    expect(hot.countRows()).toBe(list.find((it) => it.key === '').count);
+    expect(hot.getDataAtCell(0, 1)).toBe(null);
+  });
 });

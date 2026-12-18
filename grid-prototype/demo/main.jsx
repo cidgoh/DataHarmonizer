@@ -58,6 +58,9 @@ function getColumns() {
       col.type = 'dh.time';
       col.flatpickrConfig = { dateFormat: settingsFormats.timeFormat };
     }
+    // The header filter menu is off unless a column turns it on. In this demo
+    // the picklist columns have it; DataHarmonizer can set it from the schema.
+    if (col.source) col.filter = true;
     return col;
   });
 }
@@ -239,6 +242,9 @@ const counts = () => {
 };
 hot.subscribe(counts);
 counts();
+hot.addHook('afterFilter', (conds) =>
+  logLine(conds.length ? `filtered on ${conds.map((c) => slots[c.column].name).join(', ')}: ${hot.countVisibleRows().toLocaleString()} rows shown` : 'filters cleared')
+);
 
 $('validate').onclick = () => {
   const scope = $('vscope').value;

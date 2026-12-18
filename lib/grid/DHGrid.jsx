@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import FilterMenu from './FilterMenu.jsx';
 import { EDITORS } from './editors.jsx';
 import { displayValue, splitMulti, joinMulti } from './columns.js';
 import { parseTSV, toTSV } from './clipboard.js';
@@ -14,7 +15,8 @@ const MAX_SCROLL_PX = 15_000_000;
 /**
  * The view. Everything it shows comes from `hot` (the HotShim): hot.model for
  * data, hot.settings for columns/headers, hot.selection for the selection.
- * All row numbers passed back to hot are physical (record) indexes.
+ * All row numbers here are physical (record) indexes; hot converts to
+ * Handsontable's visual rows for outside code when asked to.
  */
 export default function DHGrid({ hot }) {
   const model = hot.model;
@@ -48,10 +50,13 @@ export default function DHGrid({ hot }) {
     setEditingState(e);
   };
   const [menu, setMenu] = useState(null); // {x, y}
+  const [filterMenu, setFilterMenu] = useState(null); // {col, anchor: header cell's rect}
   const [widths, setWidths] = useState({});
   const dragRef = useRef(null);
 
-  const colWidth = (c) => widths[c] ?? columns[c]?.width ?? settings.colWidths ?? 200;
+  const colWidth = (c) =>
+    widths[c] ?? columns[c]?.width ?? (Array.isArray(settings.colWidths) ? settings.colWidths[c] : settings.colWidths) ?? 200;
+  hot._widths = widths;
   const frozenCount = settings.fixedColumnsLeft ?? 0;
   const frozen = visCols.filter((c) => c < frozenCount);
   const frozenLeft = useMemo(() => {
@@ -109,7 +114,7 @@ export default function DHGrid({ hot }) {
   const ensureVisible = (row, col) => {
     const el = scrollRef.current;
     if (!el) return;
-    const vr = viewPos.get(row);
+    const vr = row === undefined ? undefined : viewPos.get(row);
     if (vr !== undefined) {
       const top = vr * ROW_H;
       const viewH = el.clientHeight - headTotal;
@@ -168,19 +173,31 @@ export default function DHGrid({ hot }) {
   }, [editing]);
 
   const startEdit = (row, col, initial = null) => {
-    if (columns[col]?.readOnly) return;
-    if (editing && editing.row === row && editing.col === col) return;
-    // DataHarmonizer hooks multivalued editing here (it opens its own modal).
-    if (hot.model.runHooks('afterBeginEditing', row, col) === false) return;
-    if (hot.settings.externalEditor?.(row, col)) return;
+    if (hot._isReadOnly(row, col)) return;
+    if (columns[col]?.editor === 'checkbox') {
+      if (initial === null || initial === ' ') toggleCheck(row, col);
+      return;
+    }
+    if (editingRef.current && editingRef.current.row === row && editingRef.current.col === col) return;
+    // An outside editor (DataHarmonizer's selectize multi-select) may take over;
+    // it gets the row as outside code numbers rows (visual in visual mode).
+    if (hot.settings.externalEditor?.(hot._toV(row), col)) return;
     setEditing({ row, col, initial });
+    hot.model.runHooks('afterBeginEditing', row, col);
   };
+  const toggleCheck = (row, col) => {
+    const c = columns[col];
+    hot._setCells([[row, col, c.isChecked(model.get(row, col)) ? c.unchecked : c.checked]], 'edit');
+  };
+  // Handsontable's editor manager opens and closes editors through these.
+  hot._openEditor = (row, col) => startEdit(row, col);
+  hot._closeEditor = () => editingRef.current && cancel();
 
   const commit = (value, move) => {
     if (!editingRef.current) return;
     const { row, col } = editingRef.current;
     setEditing(null);
-    hot.setDataAtCell(row, col, value, 'edit');
+    hot._setCells([[row, col, value]], 'edit');
     if (move) moveFocus(...{ down: [1, 0], up: [-1, 0], right: [0, 1], left: [0, -1] }[move]);
     scrollRef.current?.focus({ preventScroll: true });
   };
@@ -190,14 +207,20 @@ export default function DHGrid({ hot }) {
   };
 
   const clearRange = (source = 'edit') => {
-    const changes = rangeCells().flat().filter(([, c]) => !columns[c]?.readOnly).map(([r, c]) => [r, c, null]);
-    if (changes.length) hot.setDataAtCell(changes, source);
+    const changes = rangeCells()
+      .flat()
+      .filter(([r, c]) => !hot._isReadOnly(r, c))
+      .map(([r, c]) => [r, c, columns[c]?.editor === 'checkbox' ? columns[c].unchecked : null]);
+    if (changes.length) hot._setCells(changes, source);
   };
 
   /* ---------- keyboard ---------- */
   const onKeyDown = (e) => {
     if (editing) return;
-    if (hot.model.runHooks('beforeKeyDown', e) === false || e.defaultPrevented) return;
+    // Handsontable hooks get the native event and may stop it with stopImmediatePropagation().
+    if (hot._runEventHook('beforeKeyDown', e.nativeEvent) || e.defaultPrevented || e.nativeEvent.defaultPrevented) {
+      return;
+    }
     const mod = e.ctrlKey || e.metaKey;
     const k = e.key;
     if (mod && k.toLowerCase() === 'z') {
@@ -270,11 +293,11 @@ export default function DHGrid({ hot }) {
         const row = vr < view.length ? view[vr] : extraRow++;
         line.forEach((text, j) => {
           const col = visCols[startC + j];
-          if (col === undefined || columns[col]?.readOnly) return;
+          if (col === undefined || (row < model.rows.length && hot._isReadOnly(row, col))) return;
           changes.push([row, col, resolveText(columns[col], text)]);
         });
       });
-      hot.setDataAtCell(changes, 'CopyPaste.paste');
+      hot._setCells(changes, 'CopyPaste.paste');
       const lastRow = changes.at(-1)?.[0];
       if (lastRow !== undefined)
         select({ row: view[startV] ?? lastRow, col: visCols[startC] }, { row: lastRow, col: changes.at(-1)[1] }, { scrollTo: false });
@@ -295,6 +318,7 @@ export default function DHGrid({ hot }) {
   // A click on the cell that is already the only selected one starts editing it.
   const clickEditRef = useRef(null);
   const onCellMouseDown = (e, row, col) => {
+    if (hot._runEventHook('beforeOnCellMouseDown', e.nativeEvent, { row, col }, e.currentTarget)) return;
     if (e.button === 2 && inRange(viewPos.get(row), colPos.get(col))) return; // keep range for the menu
     clickEditRef.current =
       e.button === 0 && !e.shiftKey && !editing && sel &&
@@ -306,6 +330,7 @@ export default function DHGrid({ hot }) {
     else select({ row, col }, { row, col }, { scrollTo: false });
     dragRef.current = { selecting: true };
     scrollRef.current.focus({ preventScroll: true });
+    hot.model.runHooks('afterOnCellMouseDown', e.nativeEvent, { row, col }, e.currentTarget);
   };
   const onCellMouseEnter = (row, col) => {
     if (dragRef.current?.selecting && sel) select(sel.anchor, { row, col }, { scrollTo: false });
@@ -316,10 +341,52 @@ export default function DHGrid({ hot }) {
     return () => window.removeEventListener('mouseup', up);
   }, []);
 
+  // A click on a row header selects the row. With manualRowMove on, dragging a
+  // header of the selected rows moves them; a line shows where they will go.
+  const [rowDrop, setRowDrop] = useState(null); // view position the dragged rows go before
   const onRowHeaderMouseDown = (e, row) => {
-    const anchor = e.shiftKey && sel ? sel.anchor : { row, col: visCols[0] };
-    select(anchor, { row, col: visCols.at(-1) }, { scrollTo: false });
+    if (e.button !== 0) return;
+    const vr = viewPos.get(row);
+    const whole = sel && sel.anchor.col === visCols[0] && sel.focus.col === visCols.at(-1);
+    const inSel = whole && range && vr >= range.top && vr <= range.bottom;
+    if (!(inSel && settings.manualRowMove && !e.shiftKey)) {
+      const anchor = e.shiftKey && sel ? sel.anchor : { row, col: visCols[0] };
+      select(anchor, { row, col: visCols.at(-1) }, { scrollTo: false });
+    }
     scrollRef.current.focus({ preventScroll: true });
+    if (!settings.manualRowMove) return;
+    const moving = inSel ? view.slice(range.top, range.bottom + 1) : [row];
+    const y0 = e.clientY;
+    let started = false;
+    let target = null;
+    const posAt = (y) => {
+      const body = bodyRef.current?.getBoundingClientRect();
+      if (!body) return null;
+      const contentY = y - body.top + 0; // tbody top already includes the top spacer row
+      return Math.max(0, Math.min(view.length, Math.round(contentY / ROW_H)));
+    };
+    const move = (ev) => {
+      if (!started && Math.abs(ev.clientY - y0) < 5) return;
+      started = true;
+      target = posAt(ev.clientY);
+      setRowDrop(target);
+    };
+    const up = () => {
+      window.removeEventListener('mousemove', move);
+      window.removeEventListener('mouseup', up);
+      setRowDrop(null);
+      if (!started || target === null) return;
+      const set = new Set(moving);
+      // The shown row the moved rows go before (skipping moved rows), placed among all rows.
+      let k = target;
+      while (k < view.length && set.has(view[k])) k++;
+      const before = k < view.length ? view[k] : undefined;
+      const rest = model.fullView().filter((r) => !set.has(r));
+      const finalIndex = before === undefined ? rest.length : rest.indexOf(before);
+      hot._moveRows(moving, finalIndex, { physical: true });
+    };
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', up);
   };
 
   const startResize = (e, col) => {
@@ -327,10 +394,15 @@ export default function DHGrid({ hot }) {
     e.stopPropagation();
     const x0 = e.clientX;
     const w0 = colWidth(col);
-    const move = (ev) => setWidths((w) => ({ ...w, [col]: Math.max(40, w0 + ev.clientX - x0) }));
+    let w1 = w0;
+    const move = (ev) => {
+      w1 = Math.max(40, w0 + ev.clientX - x0);
+      setWidths((w) => ({ ...w, [col]: w1 }));
+    };
     const up = () => {
       window.removeEventListener('mousemove', move);
       window.removeEventListener('mouseup', up);
+      if (w1 !== w0) hot.model.runHooks('afterColumnResize', w1, col, false);
     };
     window.addEventListener('mousemove', move);
     window.addEventListener('mouseup', up);
@@ -340,7 +412,13 @@ export default function DHGrid({ hot }) {
   // Handsontable) and fires afterOnCellMouseDown with row -1, so the page can
   // show the slot's help. Sorting has its own button in the header.
   const onColHeaderClick = (e, col) => {
-    if (e.target.closest('.dhg-resize, .dhg-sort')) return;
+    if (e.target.closest('.dhg-resize, .dhg-sort, .dhg-filter')) return;
+    // A hook may stop the column selection (DataHarmonizer opens the column's
+    // help this way and keeps the selected row).
+    if (hot._runEventHook('beforeOnCellMouseDown', e.nativeEvent, { row: -1, col }, e.currentTarget)) {
+      hot.model.runHooks('afterOnCellMouseDown', e.nativeEvent, { row: -1, col }, e.currentTarget);
+      return;
+    }
     const vis = model.view();
     if (vis.length) {
       const anchor = e.shiftKey && sel ? sel.anchor : { row: vis[0], col };
@@ -350,30 +428,52 @@ export default function DHGrid({ hot }) {
     hot.model.runHooks('afterOnCellMouseDown', e.nativeEvent, { row: -1, col }, e.currentTarget);
   };
 
+  const filters = hot.getPlugin('filters');
+  const openFilterMenu = (col) => {
+    if (!filters.hasMenu(col)) return false;
+    const th = headRef.current?.querySelector(`th.dhg-colhead[data-c="${col}"]`);
+    if (!th) return false;
+    const r = th.getBoundingClientRect();
+    setFilterMenu({ col, anchor: { left: r.left, bottom: r.bottom } });
+    return true;
+  };
+  hot._openFilterMenu = openFilterMenu;
+
   const toggleSort = (col) => {
     if (settings.columnSorting === false) return;
     const s = model.sort;
-    if (!s || s.col !== col) model.setSort(col, 1);
-    else if (s.dir === 1) model.setSort(col, -1);
-    else model.setSort(null);
+    const sorting = hot.getPlugin('multiColumnSorting');
+    if (!s || s.col !== col) sorting.sort({ column: col, sortOrder: 'asc' });
+    else if (s.dir === 1) sorting.sort({ column: col, sortOrder: 'desc' });
+    else sorting.sort();
   };
 
   /* ---------- Handsontable-compatible render hooks ---------- */
   const bodyRef = useRef(null);
   const headRef = useRef(null);
   useLayoutEffect(() => {
-    if (bodyRef.current && hot.model.hooks.afterRenderer?.length) {
+    const hooks = hot.model.hooks;
+    if (bodyRef.current) {
+      const after = hooks.afterRenderer?.length;
       for (const td of bodyRef.current.querySelectorAll('td[data-c]')) {
+        const row = Number(td.parentNode.dataset.r);
+        const c = Number(td.dataset.c);
+        const fn = td.dataset.fn === '1' ? hot._cellInfo(row, c) : null;
+        if (!after && !fn) continue;
         td.className = td.dataset.base;
-        hot.model.runHooks('afterRenderer', td, Number(td.parentNode.dataset.r), Number(td.dataset.c));
+        const value = model.get(row, c);
+        // Column renderer functions: renderer(hot, td, row, col, prop, value, cellProperties).
+        if (fn?.renderer) fn.renderer(hot, td, hot._toV(row), c, hot.colToProp(c), value, fn.meta || hot._meta(row, c));
+        if (after) hot.model.runHooks('afterRenderer', td, row, c, hot.colToProp(c), value);
       }
     }
-    if (headRef.current && hot.model.hooks.afterGetColHeader?.length) {
+    if (headRef.current && hooks.afterGetColHeader?.length) {
       for (const th of headRef.current.querySelectorAll('th[data-c]')) {
         th.className = th.dataset.base;
         hot.model.runHooks('afterGetColHeader', Number(th.dataset.c), th, Number(th.dataset.level));
       }
     }
+    if (hooks.afterRender?.length) hot.model.runHooks('afterRender', false);
   });
 
   /* ---------- headers ---------- */
@@ -463,7 +563,7 @@ export default function DHGrid({ hot }) {
             <tr style={{ height: HEAD_H[1] }}>
               {!groupRow && settings.rowHeaders !== false && <th className="dhg-corner" style={{ top: 0, left: 0 }} />}
               {visCols.map((c) => {
-                const base = 'dhg-colhead' + (c < frozenCount ? ' dhg-frozen' : '') + (sel && colPos.get(c) >= range?.left && colPos.get(c) <= range?.right ? ' dhg-hl' : '');
+                const base = 'dhg-colhead' + (filters.hasMenu(c) ? ' dhg-has-filter' + (settings.columnSorting === false ? ' dhg-sort-off' : '') : '') + (c < frozenCount ? ' dhg-frozen' : '') + (sel && colPos.get(c) >= range?.left && colPos.get(c) <= range?.right ? ' dhg-hl' : '');
                 return (
                   <th
                     key={c}
@@ -476,6 +576,21 @@ export default function DHGrid({ hot }) {
                     onClick={(e) => onColHeaderClick(e, c)}
                   >
                     <span className="dhg-colhead-label" dangerouslySetInnerHTML={{ __html: label(slotRow[c]) }} />
+                    {filters.hasMenu(c) && (
+                      <button
+                        type="button"
+                        className={'dhg-filter' + (filters.isFiltered(c) ? ' dhg-filtered' : '') + (settings.columnSorting === false ? ' dhg-filter-only' : '')}
+                        title={filters.isFiltered(c) ? 'Filtered: change filter' : 'Filter'}
+                        aria-label="Filter"
+                        aria-haspopup="dialog"
+                        onMouseDown={(e) => e.stopPropagation()}
+                        onDoubleClick={(e) => e.stopPropagation()}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          filterMenu?.col === c ? setFilterMenu(null) : openFilterMenu(c);
+                        }}
+                      />
+                    )}
                     {settings.columnSorting !== false && (
                       <button
                         type="button"
@@ -506,9 +621,14 @@ export default function DHGrid({ hot }) {
                 <tr key={row} data-r={row} style={{ height: ROW_H }}>
                   {settings.rowHeaders !== false && (
                     <th
-                      className={'dhg-rowhead' + (range && vr >= range.top && vr <= range.bottom ? ' dhg-hl' : '')}
+                      className={
+                        'dhg-rowhead' +
+                        (range && vr >= range.top && vr <= range.bottom ? ' dhg-hl' : '') +
+                        (settings.manualRowMove ? ' dhg-movable' : '') +
+                        (rowDrop === vr ? ' dhg-drop-before' : rowDrop === view.length && vr === view.length - 1 ? ' dhg-drop-after' : '')
+                      }
                       onMouseDown={(e) => onRowHeaderMouseDown(e, row)}
-                      title={`record ${row + 1}`}
+                      title={settings.manualRowMove ? `record ${row + 1}; drag selected rows to move them` : `record ${row + 1}`}
                     >
                       {settings.rowHeaders === 'physical' ? row + 1 : vr + 1}
                     </th>
@@ -519,12 +639,17 @@ export default function DHGrid({ hot }) {
                     const col = columns[c];
                     const isFocus = sel && sel.focus.row === row && sel.focus.col === c;
                     const isEditing = editing && editing.row === row && editing.col === c;
+                    const info = hot._cellInfo(row, c);
+                    const isCheck = col?.editor === 'checkbox';
                     const base =
                       'dhg-cell' +
+                      (info.readOnly ? ' htDimmed' : '') +
+                      (info.className ? ' ' + info.className : '') +
+                      (isCheck ? ' dhg-checkbox' : '') +
                       (c < frozenCount ? ' dhg-frozen' : '') +
                       (inRange(vr, vc) ? ' dhg-in-range' : '') +
                       (isFocus ? ' dhg-focus' : '') +
-                      (col?.editor && col.editor !== 'text' && col.editor !== 'longtext' ? ' dhg-has-menu' : '') +
+                      (col?.editor && !['text', 'longtext', 'checkbox'].includes(col.editor) ? ' dhg-has-menu' : '') +
                       (model.isSearchHit(row, c) ? ' htSearchResult' : '') +
                       (hot.settings.cellClassName ? ' ' + (hot.settings.cellClassName(row, c) || '') : '');
                     const Editor = isEditing ? EDITORS[col.editor] : null;
@@ -533,6 +658,7 @@ export default function DHGrid({ hot }) {
                         key={c}
                         data-c={c}
                         data-base={base}
+                        data-fn={info.renderer || info.meta ? '1' : undefined}
                         className={base}
                         style={stickyLeft(c) || undefined}
                         onMouseDown={(e) => onCellMouseDown(e, row, c)}
@@ -546,6 +672,21 @@ export default function DHGrid({ hot }) {
                       >
                         {Editor ? (
                           <EditorHost Editor={Editor} column={col} value={value} initial={editing.initial} commit={commit} cancel={cancel} />
+                        ) : isCheck ? (
+                          <div className="dhg-text dhg-check">
+                            <input
+                              type="checkbox"
+                              tabIndex={-1}
+                              checked={col.isChecked(value)}
+                              disabled={info.readOnly}
+                              onMouseDown={(e) => e.stopPropagation()}
+                              onChange={() => {
+                                select({ row, col: c }, { row, col: c }, { scrollTo: false });
+                                toggleCheck(row, c);
+                                scrollRef.current?.focus({ preventScroll: true });
+                              }}
+                            />
+                          </div>
                         ) : (
                           <div className="dhg-text">{displayValue(col, value)}</div>
                         )}
@@ -559,6 +700,18 @@ export default function DHGrid({ hot }) {
           </tbody>
         </table>
       </div>
+      {filterMenu && (
+        <FilterMenu
+          key={filterMenu.col}
+          hot={hot}
+          col={filterMenu.col}
+          anchor={filterMenu.anchor}
+          onClose={() => {
+            setFilterMenu(null);
+            scrollRef.current?.focus({ preventScroll: true });
+          }}
+        />
+      )}
       {menu && (
         <ContextMenu
           x={menu.x}
@@ -598,11 +751,19 @@ function ContextMenu({ x, y, items, onPick, onClose }) {
   }, []);
   return (
     <div className="dhg-menu" style={{ left: x, top: y }} onMouseDown={(e) => e.stopPropagation()}>
-      {items.map((it) => (
-        <div key={it.key} className="dhg-menu-item" onClick={() => onPick(it)}>
-          {it.name}
-        </div>
-      ))}
+      {items.map((it, i) =>
+        it.separator ? (
+          <div key={'sep' + i} className="dhg-menu-sep" role="separator" />
+        ) : (
+          <div
+            key={it.key}
+            className={'dhg-menu-item' + (it.disabled ? ' dhg-disabled' : '')}
+            aria-disabled={it.disabled || undefined}
+            onClick={() => !it.disabled && onPick(it)}
+            dangerouslySetInnerHTML={{ __html: it.name }}
+          />
+        )
+      )}
     </div>
   );
 }

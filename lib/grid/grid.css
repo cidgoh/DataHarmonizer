@@ -80,3 +80,61 @@ td.dhg-frozen { background: #fbfbfc; }
 .dhg-calendar .flatpickr-day { max-width: 34px; height: 28px; line-height: 26px; }
 .dhg-calendar .flatpickr-time { height: 32px; max-height: 32px; line-height: 32px; }
 .dhg-calendar .flatpickr-time input, .dhg-calendar .flatpickr-time .flatpickr-am-pm { font-size: 13px; height: 32px; }
+
+/* Menu separators and items that cannot be picked now */
+.dhg-menu-sep {
+  height: 1px;
+  margin: 4px 0;
+  background: #ddd;
+}
+.dhg-menu-item.dhg-disabled {
+  color: #aaa;
+  cursor: default;
+  background: none;
+}
+
+/* Rows that can be dragged by their header, and where dragged rows will land */
+.dhg-rowhead.dhg-movable {
+  cursor: grab;
+}
+.dhg-rowhead.dhg-drop-before {
+  box-shadow: inset 0 3px 0 #1a73e8;
+}
+.dhg-rowhead.dhg-drop-after {
+  box-shadow: inset 0 -3px 0 #1a73e8;
+}
+
+/* Cells that cannot be edited (Handsontable's class name) */
+.dhg-cell.htDimmed {
+  color: #777;
+}
+
+/* Tick-box cells */
+.dhg-cell.dhg-checkbox .dhg-check {
+  text-align: center;
+}
+.dhg-cell.dhg-checkbox input {
+  margin: 0;
+  vertical-align: middle;
+  cursor: pointer;
+}
+/* Column filter menu (a column with filter: true) */
+.dhg-colhead.dhg-has-filter { padding-right: 38px !important; }
+.dhg-filter { position: absolute; right: 23px; top: 50%; transform: translateY(-50%); width: 14px; height: 14px; border: 0; padding: 0; border-radius: 3px; cursor: pointer; background: center / 10px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M0 1h10L6 5.5V9L4 10V5.5z' fill='%239aa3ad'/%3E%3C/svg%3E"); }
+.dhg-filter.dhg-filter-only { right: 7px; }
+.dhg-colhead.dhg-has-filter.dhg-sort-off { padding-right: 22px !important; }
+.dhg-filter:hover { background-color: #e3e9f3; }
+.dhg-filter.dhg-filtered { background-color: #2a62d0; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M0 1h10L6 5.5V9L4 10V5.5z' fill='%23fff'/%3E%3C/svg%3E"); }
+.dhg-filter-menu { position: fixed; z-index: 99999; width: 240px; box-sizing: border-box; padding: 8px 10px; background: #fff; border: 1px solid #aab; border-radius: 4px; box-shadow: 0 6px 18px rgba(0,0,0,.18); font: 13px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1f2328; display: flex; flex-direction: column; gap: 6px; }
+.dhg-filter-head { font-size: 12px; color: #57606a; margin-top: 2px; }
+.dhg-filter-op, .dhg-filter-arg, .dhg-filter-search { font: inherit; padding: 3px 5px; border: 1px solid #c4c9d0; border-radius: 3px; box-sizing: border-box; width: 100%; }
+.dhg-filter-links { display: flex; justify-content: flex-end; gap: 12px; font-size: 12px; }
+.dhg-filter-values { max-height: 220px; overflow: auto; border: 1px solid #eaeef2; border-radius: 3px; }
+.dhg-filter-value { display: flex; align-items: center; gap: 6px; padding: 2px 6px; white-space: nowrap; cursor: pointer; }
+.dhg-filter-value:hover { background: #f3f6fb; }
+.dhg-filter-value span:first-of-type { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.dhg-filter-blank { font-style: italic; color: #6e7781; }
+.dhg-filter-count { color: #8c959f; font-size: 11px; }
+.dhg-filter-actions { display: flex; gap: 8px; margin-top: 4px; }
+.dhg-filter-actions button { flex: 1; font: inherit; padding: 4px 0; border-radius: 3px; cursor: pointer; border: 1px solid #c4c9d0; background: #f6f8fa; }
+.dhg-filter-actions .dhg-filter-ok { background: #1a7f37; border-color: #1a7f37; color: #fff; font-weight: 600; }

@@ -19,6 +19,15 @@ demo page.
   for very large tables or a database API.
 - `lib/grid/editors.jsx` text, key-value select (shows label, stores value),
   multi-select, date/datetime/time editors (Flatpickr).
+- `lib/grid/FilterMenu.jsx` a column's header filter menu, as in Handsontable:
+  a condition (is empty, is equal to, begins with, contains...) and a tick
+  list of the column's values with counts, picklists by label, applied with
+  OK. It is off unless a column has `filter: true`. It reads and writes the
+  `filters` plugin's conditions (`setColumnFilter`, `getColumnFilter`,
+  `valueList`), so filters set or cleared in code show in the menu too.
+  Filtered rows leave the visual rows; hidden rows stay separate. In paged
+  mode the conditions go to the source as its filter, and the value list
+  comes from the source's optional `distinct()`.
 - `lib/grid/columns.js` column definitions from DataHarmonizer's getColumns() output.
 - `demo/` the Influenza class with a toolbar; `demo/validator.js` is a
   stand-in for DataHarmonizer's Validator, kept outside the grid. The grid

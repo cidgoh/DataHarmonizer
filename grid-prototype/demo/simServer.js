@@ -1,13 +1,16 @@
+import { matchCondition, cellItems } from '../../lib/grid/columns.js';
+
 /**
  * A simulated database server for the demo: N records of one class, made up on
  * demand from each record's number, so a million rows cost no memory until
  * they are read. It answers the PagedModel source interface with a delay, the
  * way an HTTP API in front of a database would:
  *   count({ sort, filter }), fetch(start, end, { sort, filter }), save(changes),
- *   key(row), search({ query, sort, filter, cols, limit })
+ *   key(row), search({ query, sort, filter, cols, limit }), distinct(col, { filter })
  * Edits are kept in an overlay by record key. Sorting builds an ORDER BY-style
- * index once per sort, and a filter (a WHERE col = value) builds the list of
- * matching records once per sort and filter; both are reused.
+ * index once per sort, and a filter (a WHERE clause from the column filter
+ * menus or a parent key) builds the list of matching records once per sort and
+ * filter; both are reused.
  */
 export function makeSimServer({ columns, slots, total = 1_000_000, latency = 120, sample = [] }) {
   const edits = new Map(); // key -> Map(col -> value)
@@ -93,6 +96,14 @@ export function makeSimServer({ columns, slots, total = 1_000_000, latency = 120
   }
 
   const isEmpty = (v) => v === null || v === undefined || v === '';
+  const multiCols = new Set(columns.map((c, i) => (c.multivalued || c.type === 'autocomplete' ? i : -1)));
+  const multi = { editor: 'multi' };
+  // A database would compare stored values only; so does this server.
+  const matches = (i, { col, op = 'eq', value }) => {
+    const v = cell(i, col);
+    if (op === 'eq' && value !== null) return v === value || (!isEmpty(v) && String(v).toLowerCase() === String(value).toLowerCase());
+    return matchCondition(multiCols.has(col) ? multi : null, v, op, value);
+  };
 
   /** Record numbers in position order for this sort and filter, or null for 0..total-1. */
   function positions(sort, filter) {
@@ -103,7 +114,7 @@ export function makeSimServer({ columns, slots, total = 1_000_000, latency = 120
     const out = [];
     for (let p = 0; p < total; p++) {
       const i = idx ? idx[p] : p;
-      if (filter.every(({ col, value }) => (value === null ? isEmpty(cell(i, col)) : cell(i, col) === value))) out.push(i);
+      if (filter.every((f) => matches(i, f))) out.push(i);
     }
     const arr = Int32Array.from(out);
     filterCache.set(id, arr);
@@ -127,6 +138,19 @@ export function makeSimServer({ columns, slots, total = 1_000_000, latency = 120
       this.stats.fetches++;
       this.stats.rowsSent += rows.length;
       return rows;
+    },
+    /** A column's stored values and how many matching records hold each (SELECT DISTINCT … GROUP BY). */
+    async distinct(col, { filter } = {}) {
+      await wait(latency);
+      const idx = positions(null, filter);
+      const n = size(null, filter);
+      const counts = new Map();
+      for (let p = 0; p < n; p++) {
+        const items = cellItems(multiCols.has(col) ? multi : null, cell(idx ? idx[p] : p, col));
+        if (!items.length) items.push('');
+        for (const it of new Set(items)) counts.set(it, (counts.get(it) || 0) + 1);
+      }
+      return [...counts].map(([value, count]) => ({ value, count }));
     },
     /** Matches in the current order, stopping at `limit` (a database would use an index). */
     async search({ query, sort, filter, cols, limit = 1000 }) {
