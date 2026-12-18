@@ -63,7 +63,7 @@ classes:
         slot_group: attributes
         description: The plain language description of this LinkML {{schema}}.
         range: string
-        required: true
+        recommended: true
       version:
         name: version
         rank: 5
@@ -661,10 +661,12 @@ classes:
     description: An annotation is a {{slot}} attached directly to a {{schema}}, {{class}}, {{slot}}, {{enum}}, {{permissible value}} or {{rule}}. An annotation is free to set its own {{slot}} attributes, it doesn't inherit anything from {{schema}} {{slots}}.  Like a {{class}} {{slot}}, an {{annotation}} can define a visible column in a template, and can be a basic number, date, string, {{Enum}} (categorical or ordinal), or other single-{{slot}} datatype.
     unique_keys:
       annotation_key:
-        description: An annotation is uniquely identified by the schema it appears in as well as its name and annotation type (schema, class, slot, slot_usage, attribute)
+        description: An annotation is uniquely identified by the schema it appears in as well as its name, annotation type (schema, class, slot, slot_usage, attribute), class name, and slot name.
         unique_key_slots:
           - schema_id
           - annotation_type
+          - class_name
+          - slot_name
           - name
     slots:
       - schema_id
