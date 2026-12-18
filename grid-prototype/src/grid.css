@@ -60,6 +60,23 @@ td.dhg-frozen { background: #fbfbfc; }
    slightly darker red. */
 .dhg-cell.empty-invalid-cell { background: #ffdede !important; }
 .dhg-cell.invalid-cell { background: #ffadb5 !important; }
-.dhg-calendar { flex: 1; }
-.dhg-calendar .flatpickr-calendar.inline { box-shadow: none; margin: 0; }
-.dhg-picker { align-items: flex-start; }
+/* Date editor: a compact Flatpickr (its stock size is 308px wide) with OK under
+   it, and the slot's menu (e.g. NullValueMenu) in a column to the right. */
+.dhg-datepanel { display: flex; align-items: stretch; }
+.dhg-datecol { flex: none; width: 252px; padding: 4px 6px; box-sizing: border-box; }
+.dhg-datefoot { display: flex; align-items: center; justify-content: space-between; padding-top: 4px; }
+.dhg-datefoot .dhg-hint { padding: 0; }
+.dhg-datefoot button { font: inherit; padding: 1px 14px; }
+/* the menu column is as tall as the calendar column and scrolls inside it */
+.dhg-datemenu { flex: 1; min-width: 0; position: relative; border-left: 1px solid #e1e4e8; }
+.dhg-datemenu-list { position: absolute; inset: 0; overflow-y: auto; }
+.dhg-calendar .flatpickr-calendar.inline { box-shadow: none; margin: 0; width: 238px; font-size: 12px; line-height: 20px; }
+.dhg-calendar .flatpickr-months .flatpickr-month { height: 30px; }
+.dhg-calendar .flatpickr-current-month { font-size: 13px; padding-top: 4px; height: 26px; }
+.dhg-calendar .flatpickr-months .flatpickr-prev-month, .dhg-calendar .flatpickr-months .flatpickr-next-month { height: 30px; padding: 7px; }
+.dhg-calendar .flatpickr-weekdays { height: 22px; }
+.dhg-calendar span.flatpickr-weekday { font-size: 11px; }
+.dhg-calendar .flatpickr-days, .dhg-calendar .dayContainer { width: 238px; min-width: 238px; max-width: 238px; }
+.dhg-calendar .flatpickr-day { max-width: 34px; height: 28px; line-height: 26px; }
+.dhg-calendar .flatpickr-time { height: 32px; max-height: 32px; line-height: 32px; }
+.dhg-calendar .flatpickr-time input, .dhg-calendar .flatpickr-time .flatpickr-am-pm { font-size: 13px; height: 32px; }

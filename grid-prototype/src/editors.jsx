@@ -16,6 +16,11 @@ import { displayValue, splitMulti, joinMulti, parseDate, formatDate } from './co
 
 const ROW_H = 24;
 const MAX_ROWS = 10;
+// Date editor panel: a compact calendar (see .dhg-calendar in grid.css) with
+// its OK button underneath, and the slot's menu, if any, in a column beside it.
+const DATE_COL_W = 252;
+const DATE_MENU_W = 170;
+const DATE_PANEL_H = { date: 262, datetime: 300, time: 84 };
 
 /** Fixed-position panel under (or above) the cell, portalled to <body>. */
 function Dropdown({ anchor, children, rows, width = 320, panelRef, maxRows = MAX_ROWS }) {
@@ -440,8 +445,9 @@ export function MultiEditor({ column, value, initial, anchor, commit, cancel }) 
 
 /**
  * Date, datetime or time. Text stays editable (so partial dates and null-value
- * menu entries like "Missing" can be typed), with a native picker and, when the
- * slot also has a menu (any_of date + NullValueMenu), the menu choices below.
+ * menu entries like "Missing" can be typed), with a compact calendar and, when
+ * the slot also has a menu (any_of date + NullValueMenu), the menu's choices in
+ * a column beside it.
  */
 /**
  * Flatpickr (MIT) calendar shown inline in the editor's dropdown. The text box
@@ -528,29 +534,46 @@ export function DateEditor({ column, value, initial, anchor, commit, cancel }) {
       />
       <Dropdown
         anchor={anchor}
-        rows={(kind === 'date' ? 13 : kind === 'time' ? 5 : 15) + options.length}
-        maxRows={20}
-        width={330}
+        rows={Math.ceil(DATE_PANEL_H[kind] / ROW_H)}
+        maxRows={Math.ceil(DATE_PANEL_H[kind] / ROW_H)}
+        width={DATE_COL_W + (options.length ? DATE_MENU_W : 0)}
         panelRef={panelRef}
       >
-        <div className="dhg-picker">
-          <Calendar kind={kind} format={column.format} text={text} onPick={setText} />
-          <button type="button" onClick={() => done(text, 'down')}>
-            OK
-          </button>
+        <div className="dhg-datepanel">
+          <div className="dhg-datecol">
+            <Calendar kind={kind} format={column.format} text={text} onPick={setText} />
+            <div className="dhg-datefoot">
+              <span className="dhg-hint">{column.format}</span>
+              <button type="button" onClick={() => done(text, 'down')}>
+                OK
+              </button>
+            </div>
+          </div>
+          {options.length > 0 && (
+            // The slot's other choices (any_of date + NullValueMenu, or another menu), beside the calendar
+            <div className="dhg-datemenu">
+              <div className="dhg-datemenu-list">
+                {options.map((o) =>
+                  o.isGroupHeader ? (
+                    <div key={o._id} className="dhg-option dhg-optgroup" aria-disabled="true">
+                      {o.label}
+                    </div>
+                  ) : (
+                    <div
+                      key={o._id}
+                      className={'dhg-option' + (o._id === value ? ' dhg-selected' : '')}
+                      title={o.label}
+                      style={{ paddingLeft: o.optgroup && options.some((x) => x.isGroupHeader) ? 18 : 8 }}
+                      onClick={() => commit(o._id, 'down')}
+                    >
+                      {o.label}
+                    </div>
+                  )
+                )}
+              </div>
+            </div>
+          )}
         </div>
-        <div className="dhg-hint">Format: {column.format}</div>
-        {options.map((o) =>
-          o.isGroupHeader ? (
-            <div key={o._id} className="dhg-option dhg-optgroup" aria-disabled="true">
-              {o.label}
-            </div>
-          ) : (
-            <div key={o._id} className="dhg-option" style={{ paddingLeft: o.optgroup && options.some((x) => x.isGroupHeader) ? 22 : 8 }} onClick={() => commit(o._id, 'down')}>
-              {o.label}
-            </div>
-          )
-        )}
       </Dropdown>
     </>
   );

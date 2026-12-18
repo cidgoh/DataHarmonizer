@@ -38,7 +38,15 @@ export default function DHGrid({ hot }) {
   const scrollRef = useRef(null);
   const [scroll, setScroll] = useState({ top: 0, left: 0, height: 600 });
   const scrollPosRef = useRef({ top: 0, left: 0 });
-  const [editing, setEditing] = useState(null); // {row, col, initial}
+  const [editing, setEditingState] = useState(null); // {row, col, initial}
+  // The open editor, readable at once: committing moves focus back to the grid,
+  // which blurs the editor's input, and its onBlur must not save a second time
+  // (with its stale text) before React has re-rendered.
+  const editingRef = useRef(null);
+  const setEditing = (e) => {
+    editingRef.current = e;
+    setEditingState(e);
+  };
   const [menu, setMenu] = useState(null); // {x, y}
   const [widths, setWidths] = useState({});
   const dragRef = useRef(null);
@@ -169,8 +177,8 @@ export default function DHGrid({ hot }) {
   };
 
   const commit = (value, move) => {
-    if (!editing) return;
-    const { row, col } = editing;
+    if (!editingRef.current) return;
+    const { row, col } = editingRef.current;
     setEditing(null);
     hot.setDataAtCell(row, col, value, 'edit');
     if (move) moveFocus(...{ down: [1, 0], up: [-1, 0], right: [0, 1], left: [0, -1] }[move]);

@@ -229,4 +229,27 @@ describe('HotShim, the Handsontable calls DataHarmonizer makes', () => {
     act(() => input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
     expect(hot.getDataAtCell(0, 1)).toBe('B');
   });
+
+  it("the date editor shows the slot's menu beside a compact calendar, with OK under the calendar", () => {
+    const changes = [];
+    const { hot, root } = make({ afterChange: (ch) => ch && changes.push(...ch) });
+    const cell = root.querySelector('tr[data-r="1"] td[data-c="2"]');
+    const click = (el) => {
+      el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }));
+      el.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, button: 0 }));
+      el.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0, detail: 1 }));
+    };
+    act(() => click(cell));
+    act(() => click(cell));
+    const panel = document.querySelector('.dhg-dropdown .dhg-datepanel');
+    expect(panel).not.toBeNull();
+    expect(panel.querySelector('.dhg-datecol .dhg-calendar + .dhg-datefoot button').textContent).toBe('OK');
+    const menu = [...panel.querySelectorAll('.dhg-datemenu .dhg-option')];
+    expect(menu.map((o) => o.textContent)).toEqual(['Missing']);
+    expect(parseInt(document.querySelector('.dhg-dropdown').style.width)).toBe(252 + 170);
+    act(() => menu[0].click());
+    expect(hot.getDataAtCell(1, 2)).toBe('Missing');
+    // one save only: the text box losing focus afterwards must not save its old text over the pick
+    expect(changes).toEqual([[1, 2, null, 'Missing']]);
+  });
 });
