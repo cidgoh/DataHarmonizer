@@ -1,7 +1,7 @@
-import HotShim from '../src/HotShim.jsx';
+import HotShim from '../../lib/grid/HotShim.jsx';
 import { makeValidator, validateRows } from './validator.js';
 import { attachValidationTip } from './validationTip.js';
-import '../src/grid.css';
+import '../../lib/grid/grid.css';
 import './demo.css';
 import influenza from './influenza.json';
 import { makeSimServer } from './simServer.js';

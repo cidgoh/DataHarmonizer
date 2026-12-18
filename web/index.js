@@ -1,4 +1,5 @@
-import * as $ from 'jquery';
+import '../lib/utils/jquery-global.js';
+import $ from 'jquery';
 // NOTE: do NOT import bootstrap proper – interaction with other events
 // just import the precise libraries you need from it
 import 'bootstrap/js/dist/tab';

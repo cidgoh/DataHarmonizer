@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { act } from 'react';
-import HotShim from '../src/HotShim.jsx';
+import HotShim from '../../lib/grid/HotShim.jsx';
 
 beforeAll(() => {
   globalThis.ResizeObserver = class { observe() {} disconnect() {} };

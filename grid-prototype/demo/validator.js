@@ -1,4 +1,4 @@
-import { splitMulti, parseDate } from '../src/columns.js';
+import { splitMulti, parseDate } from '../../lib/grid/columns.js';
 
 /*
  * A small stand-in for DataHarmonizer's Validator. It lives outside the grid,

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
-import { GridModel } from '../src/GridModel.js';
-import { makeColumn, parseDate, formatDate, toNative, fromNative } from '../src/columns.js';
-import { parseTSV, toTSV } from '../src/clipboard.js';
+import { GridModel } from '../../lib/grid/GridModel.js';
+import { makeColumn, parseDate, formatDate, toNative, fromNative } from '../../lib/grid/columns.js';
+import { parseTSV, toTSV } from '../../lib/grid/clipboard.js';
 
 const cols = (n) => Array.from({ length: n }, (_, i) => makeColumn({ name: 'c' + i }, i));
 

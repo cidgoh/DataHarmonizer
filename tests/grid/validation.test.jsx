@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { act } from 'react';
-import HotShim from '../src/HotShim.jsx';
-import { makeColumn } from '../src/columns.js';
-import { makeValidator, validateRows } from '../demo/validator.js';
+import HotShim from '../../lib/grid/HotShim.jsx';
+import { makeColumn } from '../../lib/grid/columns.js';
+import { makeValidator, validateRows } from '../../grid-prototype/demo/validator.js';
 
 beforeAll(() => {
   globalThis.ResizeObserver = class { observe() {} disconnect() {} };

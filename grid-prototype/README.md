@@ -1,24 +1,25 @@
-# DHGrid: a Handsontable-free grid prototype for DataHarmonizer
+# DHGrid: DataHarmonizer's Handsontable-free grid, and its demo
 
-A React grid with a Handsontable-compatible adapter (`HotShim`) so that
-`lib/DataHarmonizer.js` can swap `new Handsontable(root, settings)` for
-`new HotShim(root, settings)` with few other changes. Scope: one schema, one
-tab, one class.
+A React grid with a Handsontable-compatible adapter (`HotShim`).
+`lib/DataHarmonizer.js` creates it with `new HotShim(root, settings)` where it
+used to call `new Handsontable(root, settings)`. The grid code lives in
+`lib/grid/`, its tests in `tests/grid/`; this folder holds the stand-alone
+demo page.
 
 ## Layout
 
-- `src/GridModel.js` raw record rows plus a derived view (hidden rows removed,
+- `lib/grid/GridModel.js` raw record rows plus a derived view (hidden rows removed,
   sort applied). Every public API uses physical (record) row numbers.
-- `src/HotShim.jsx` the subset of the Handsontable API that DataHarmonizer calls
+- `lib/grid/HotShim.jsx` the subset of the Handsontable API that DataHarmonizer calls
   (settings, hooks, getData/setDataAtCell, alter, hiddenRows/hiddenColumns
   plugins, selection, undo/redo, context menu).
-- `src/DHGrid.jsx` React view: virtual rows, sticky nested header, frozen
+- `lib/grid/DHGrid.jsx` React view: virtual rows, sticky nested header, frozen
   columns, keyboard, TSV copy/paste, column resize, header-click sort.
-- `src/PagedModel.js` the same model over a paged source (count/fetch/save),
+- `lib/grid/PagedModel.js` the same model over a paged source (count/fetch/save),
   for very large tables or a database API.
-- `src/editors.jsx` text, key-value select (shows label, stores value),
+- `lib/grid/editors.jsx` text, key-value select (shows label, stores value),
   multi-select, date/datetime/time editors (Flatpickr).
-- `src/columns.js` column definitions from DataHarmonizer's getColumns() output.
+- `lib/grid/columns.js` column definitions from DataHarmonizer's getColumns() output.
 - `demo/` the Influenza class with a toolbar; `demo/validator.js` is a
   stand-in for DataHarmonizer's Validator, kept outside the grid. The grid
   gives it rows (`hot.rowsIn('shown' | 'all')`) and steps through its invalid
@@ -32,15 +33,15 @@ tab, one class.
 
 ## Commands
 
-    npm install
-    npm run dev      # demo at http://localhost:5173
-    npm test         # Vitest + jsdom
-    npm run build    # static demo in dist/ (serve it; Chrome won't load
-                     # its module script from file://)
-    npm run build:single  # one self-contained dist-single/index.html
-                          # that opens from disk, no web server
+Run from the repository root:
 
-`build:single` uses vite-plugin-singlefile (MIT) to inline all JavaScript
-and CSS, including React and the schema JSON, into index.html. The same
-approach works for the full DataHarmonizer as long as schemas are bundled
-or loaded as a plain script, since fetch() of a local file is blocked too.
+    yarn dev:grid-demo     # demo at http://localhost:5173
+    yarn test              # Vitest + jsdom (app and grid tests)
+    yarn build:grid-demo   # one self-contained dist-single/index.html
+                           # that opens from disk, no web server
+
+`build:grid-demo` uses vite-plugin-singlefile (MIT) to inline all JavaScript
+and CSS, including React and the schema JSON, into index.html. The full
+DataHarmonizer build (`yarn build:web`) does the same, and loads each schema
+as a plain script from `dist-schemas/`, since fetch() of a local file is
+blocked.
