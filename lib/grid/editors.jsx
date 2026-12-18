@@ -445,8 +445,8 @@ export function SelectEditor({ column, value, initial, anchor, commit, cancel })
 /** Multivalued key-value picklist, stored as "a; b". Space or click toggles; Enter/Tab saves. */
 export function MultiEditor({ column, value, initial, anchor, commit, cancel }) {
   // Values stored in the cell but not on the menu stay listed while editing.
-  const allOptions = useMemo(() => withStrays(column.source, splitMulti(value)), [column.source, value]);
-  const [chosen, setChosen] = useState(() => splitMulti(value));
+  const allOptions = useMemo(() => withStrays(column.source, splitMulti(value, column.delimiter)), [column.source, value]);
+  const [chosen, setChosen] = useState(() => splitMulti(value, column.delimiter));
   const [shown, setShown] = useState(null);
   const options = useMemo(() => onlyThese(allOptions, shown), [allOptions, shown]);
   const [text, setText] = useState(initial ?? '');
@@ -485,13 +485,13 @@ export function MultiEditor({ column, value, initial, anchor, commit, cancel }) 
             if (filtered[active] && !filtered[active].isGroupHeader) toggle(filtered[active]);
           } else if (e.key === 'Enter' || e.key === 'Tab') {
             e.preventDefault();
-            commit(joinMulti(ordered()), keyMove(e));
+            commit(joinMulti(ordered(), column.delimiter), keyMove(e));
           } else if (e.key === 'Escape') {
             e.preventDefault();
             cancel();
           }
         }}
-        onBlur={() => commit(joinMulti(ordered()), null)}
+        onBlur={() => commit(joinMulti(ordered(), column.delimiter), null)}
       />
       <Dropdown anchor={anchor} rows={filtered.length + 2}>
         <div className="dhg-hint">Space or click to tick · Enter to save · Esc to cancel</div>

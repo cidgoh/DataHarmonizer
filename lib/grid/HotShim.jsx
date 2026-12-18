@@ -62,6 +62,7 @@ export default class HotShim {
       datetimeFormat: 'yyyy-MM-dd hh:mm aa',
       timeFormat: 'hh:mm aa',
       rowIndexing: 'physical',
+      multivaluedDelimiter: ';', // how a multivalued cell's items are stored
     };
     this.isDestroyed = false;
     this.model = new GridModel();

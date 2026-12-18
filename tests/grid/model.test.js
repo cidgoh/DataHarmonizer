@@ -128,6 +128,13 @@ describe('columns', () => {
     expect(c.labelOf('a;b')).toBe('A; B');
   });
 
+  it('an app can store multivalued items with its own delimiter', () => {
+    const c = makeColumn({ type: 'autocomplete', source: [{ _id: 'a', label: 'A' }, { _id: 'b', label: 'B' }] }, 0,
+      { multivaluedDelimiter: '|' });
+    expect(c.delimiter).toBe('|');
+    expect(c.labelOf('a|b')).toBe('A|B');
+  });
+
   it('parses and formats the date-fns patterns DataHarmonizer uses', () => {
     const d = parseDate('2024-02-29 03:15 PM', 'yyyy-MM-dd hh:mm aa');
     expect(formatDate(d, 'yyyy-MM-dd HH:mm')).toBe('2024-02-29 15:15');

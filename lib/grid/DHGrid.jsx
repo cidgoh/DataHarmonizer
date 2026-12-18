@@ -837,7 +837,7 @@ function ContextMenu({ x, y, items, onPick, onClose }) {
 /** Pasted text: picklist labels become stored values; multivalued items one by one. */
 function resolveText(col, text) {
   if (text === '' || text === null || text === undefined) return null;
-  if (col?.editor === 'multi') return joinMulti(splitMulti(text).map((t) => col.resolve(t)));
+  if (col?.editor === 'multi') return joinMulti(splitMulti(text, col.delimiter).map((t) => col.resolve(t)), col.delimiter);
   if (col?.resolve) return col.resolve(text);
   return text;
 }

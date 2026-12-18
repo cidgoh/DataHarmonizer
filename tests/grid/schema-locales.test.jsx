@@ -65,7 +65,7 @@ describe('Schema Builder translation locales, kept by schema name', () => {
   });
 
   it('gives a newly named row the locales its locales column lists', () => {
-    const { se, schemaDh } = setup([['', 'en', 'fr;de']]);
+    const { se, schemaDh } = setup([['', 'en', 'fr|de']]);
     act(() => schemaDh.hot.setDataAtCell(0, 0, 'new_schema'));
     expect(se.getSchemaLocales('new_schema')).toEqual({ fr: {}, de: {} });
   });
