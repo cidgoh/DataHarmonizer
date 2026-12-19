@@ -645,11 +645,184 @@ export function DateEditor({ column, value, initial, anchor, commit, cancel }) {
   );
 }
 
+/**
+ * Chip / tag editor for free-text multivalued fields (comments, examples).
+ * Current values appear as removable chips; clicking a chip's label converts
+ * it to an inline text input for editing. Typing in the main input and
+ * pressing Enter adds a new chip. Enter on an empty input, Tab, or blur
+ * commits. Backspace on an empty main input removes the last chip. Escape
+ * cancels the whole editor.
+ */
+export function ChipEditor({ column, value, anchor, commit, cancel }) {
+  const delimiter = column.delimiter || '|';
+  const [chips, setChips] = useState(() =>
+    (value || '').split(delimiter).map(s => s.trim()).filter(Boolean)
+  );
+  const [text, setText] = useState('');
+  const [editIdx, setEditIdx] = useState(null);  // which chip is being edited inline
+  const [editText, setEditText] = useState('');
+  const inputRef = useRef(null);
+  const chipEditRef = useRef(null);
+  const containerRef = useRef(null);
+  const chipsRef = useRef(chips);  // always tracks latest chips state
+  chipsRef.current = chips;
+  const [box, setBox] = useState(null);
+  const committedRef = useRef(false);
+
+  useLayoutEffect(() => {
+    const r = anchor.getBoundingClientRect();
+    setBox({ left: r.left, top: r.top, minWidth: Math.max(r.width, 220) });
+  }, [anchor]);
+
+  useEffect(() => { if (box) inputRef.current?.focus(); }, [box]);
+
+  // When a chip enters edit mode, focus its input.
+  useEffect(() => {
+    if (editIdx !== null) chipEditRef.current?.focus();
+  }, [editIdx]);
+
+  const addChip = () => {
+    const v = text.trim();
+    if (v) { setChips(c => [...c, v]); setText(''); }
+  };
+
+  // Finalise an in-progress chip edit and return the updated chips array.
+  const resolveChipEdit = (currentChips) => {
+    if (editIdx === null) return currentChips;
+    const v = editText.trim();
+    if (v) {
+      const next = [...currentChips];
+      next[editIdx] = v;
+      return next;
+    }
+    // Empty → remove the chip
+    return currentChips.filter((_, j) => j !== editIdx);
+  };
+
+  const done = (chipsNow, move) => {
+    if (committedRef.current) return;
+    committedRef.current = true;
+    const resolved = resolveChipEdit(chipsNow);
+    const v = text.trim();
+    const final = v ? [...resolved, v] : resolved;
+    commit(final.join(delimiter), move);
+  };
+
+  const startChipEdit = (i, chip) => {
+    // Save any current chip edit first.
+    if (editIdx !== null) {
+      const v = editText.trim();
+      setChips(c => {
+        const next = [...c];
+        if (v) next[editIdx] = v;
+        else next.splice(editIdx, 1);
+        return next;
+      });
+    }
+    setEditIdx(i);
+    setEditText(chip);
+  };
+
+  const finishChipEdit = (save = true) => {
+    if (editIdx === null) return;
+    if (save) {
+      const v = editText.trim();
+      setChips(c => {
+        const next = [...c];
+        if (v) next[editIdx] = v;
+        else next.splice(editIdx, 1);
+        return next;
+      });
+    }
+    setEditIdx(null);
+    setEditText('');
+    setTimeout(() => inputRef.current?.focus(), 0);
+  };
+
+  const handleContainerBlur = (e) => {
+    // Ignore focus moves that stay inside the editor.
+    if (containerRef.current?.contains(e.relatedTarget)) return;
+    // Leaving the editor entirely — commit using latest chips from ref.
+    done(chipsRef.current, null);
+  };
+
+  if (!box) return null;
+  return createPortal(
+    <div
+      ref={containerRef}
+      className="dhg-chipeditor"
+      style={{ left: box.left, top: box.top, minWidth: box.minWidth }}
+      onMouseDown={e => e.stopPropagation()}
+      onBlur={handleContainerBlur}
+    >
+      {chips.map((chip, i) => (
+        editIdx === i ? (
+          <span key={i} className="dhg-chip dhg-chip-editing">
+            <textarea
+              ref={chipEditRef}
+              className="dhg-chip-edit-input"
+              rows={3}
+              value={editText}
+              onChange={e => setEditText(e.target.value)}
+              onKeyDown={e => {
+                if (e.key === 'Enter') { e.preventDefault(); finishChipEdit(true); }
+                else if (e.key === 'Escape') { e.preventDefault(); finishChipEdit(false); }
+                else if (e.key === 'Tab') { e.preventDefault(); done(chipsRef.current, e.shiftKey ? 'left' : 'right'); }
+              }}
+            />
+            <span
+              className="dhg-chip-remove"
+              onMouseDown={e => { e.preventDefault(); setEditIdx(null); setChips(c => c.filter((_, j) => j !== i)); setTimeout(() => inputRef.current?.focus(), 0); }}
+            >×</span>
+          </span>
+        ) : (
+          <span key={i} className="dhg-chip">
+            <button
+              className="dhg-chip-label"
+              type="button"
+              onMouseDown={e => { e.preventDefault(); startChipEdit(i, chip); }}
+            >{chip}</button>
+            <span
+              className="dhg-chip-remove"
+              onMouseDown={e => { e.preventDefault(); setChips(c => c.filter((_, j) => j !== i)); }}
+            >×</span>
+          </span>
+        )
+      ))}
+      <input
+        ref={inputRef}
+        className="dhg-chip-input"
+        value={text}
+        placeholder={chips.length ? '' : 'type, then Enter to add…'}
+        onChange={e => setText(e.target.value)}
+        onKeyDown={e => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            if (text.trim()) addChip();
+            else done(chips, 'down');
+          } else if (e.key === 'Tab') {
+            e.preventDefault();
+            done(chips, e.shiftKey ? 'left' : 'right');
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            cancel();
+          } else if (e.key === 'Backspace' && !text) {
+            e.preventDefault();
+            setChips(c => c.slice(0, -1));
+          }
+        }}
+      />
+    </div>,
+    document.body
+  );
+}
+
 export const EDITORS = {
   text: TextEditor,
   longtext: LongTextEditor,
   select: SelectEditor,
   multi: MultiEditor,
+  chips: ChipEditor,
   date: DateEditor,
   datetime: DateEditor,
   time: DateEditor,

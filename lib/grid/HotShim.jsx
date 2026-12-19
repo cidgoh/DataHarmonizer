@@ -457,9 +457,15 @@ export default class HotShim {
   /**
    * In visual mode a hook is wrapped so it sees visual rows (and column props
    * in object-row mode); the grid fires hooks with physical rows.
+   *
+   * beforeChange / afterChange are always wrapped even when _props is null at
+   * registration time: _props may be set later in the same updateSettings call
+   * (columns are processed after hooks).  The wrapper bodies read _props and
+   * _vis dynamically, so they translate correctly once columns are configured.
    */
   _wrap(name, fn) {
-    if (!this._vis && !this._props) return fn;
+    if (!this._vis && !this._props
+        && name !== 'beforeChange' && name !== 'afterChange') return fn;
     let byName = this._wrappers.get(fn);
     if (!byName) this._wrappers.set(fn, (byName = new Map()));
     if (byName.has(name)) return byName.get(name);
