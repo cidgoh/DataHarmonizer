@@ -112,6 +112,8 @@ extensions:
         class: BailOptions       # the class whose slots are the questions
         description: <p>Shown above the first section.</p>
         status: [risk_level=high, risk_level=low]   # values shown as status chips at the top
+        randomize_questions: true   # see "Randomized order" below
+        randomize_choices: true
         sections: [...]
         slots: {...}
         enums: {...}
@@ -191,6 +193,16 @@ enums:
         selected: true           # chosen when the form opens
 ```
 
+Mark an enumeration that is a scale, such as a Likert scale, as ordered, so that its values are never shuffled:
+
+```yaml
+enums:
+  SatisfactionMenu:
+    ordered: true
+```
+
+An enumeration with the annotation `ordinal`, `ordered` or `likert` set to true counts as ordered too.
+
 A question where one answer must replace all the others, such as a list of checkboxes ending in "none of the above", is a multivalued slot with that value marked `exclusive`.
 
 ### Messages
@@ -232,6 +244,15 @@ rules:
 - **State actions**: `show`, `hide`, `enable`, `disable` (sections, questions, values, text blocks, buttons), `set` and `clear` (menu values). Rules run in order and a later rule wins over an earlier one. Showing an item also shows the question and sections it sits in, but a follow-up question still needs its choice.
 - **Message actions**: `advice`, `alert`, `info` show a message in the Messages panel; `document` opens a document. A rule without triggers gives its messages when it starts to hold (or, for `else`, stops holding). A rule with `triggers` gives them each time one of those items changes or is pressed while the rule applies. Name `finished:slot` as the trigger to react once the respondent has finished a pick-any question.
 - Rules that set values other rules test are run again until nothing changes. If they never settle, the form lists a problem.
+
+### Randomized order
+
+Two form settings vary the order respondents see, to even out order effects:
+
+- `randomize_questions: true` shuffles the questions within each section. Text blocks and references keep their places, and follow-up questions stay under the choice they follow.
+- `randomize_choices: true` shuffles the choices of each chip or option-list question. Exclusive choices, such as "None of the above", keep their places. An ordered scale is never shuffled: it is shown either as written or reversed. Long searchable menus and menus with nested values keep their order.
+
+Each respondent gets one order for the whole time they fill in the form. **Save answers** records it under `presentation` (its `seed`, and the questions shown reversed), and **Open answers** brings the same order back. On the Form tab these are the **Randomize questions** and **Randomize choices** boxes, and **Ordered scale** on the Menu values table.
 
 ### Translations
 

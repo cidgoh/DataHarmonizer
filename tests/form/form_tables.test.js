@@ -40,7 +40,7 @@ describe('form tables', () => {
     const t = variationToTables(v, schema, 'Visit');
     expect(t.sections.map((s) => s.name)).toEqual(['intro', 'about', 'smoking']);
     expect(t.items.filter((r) => r.kind === 'question').map((r) => r.name)).toEqual([
-      'person', 'about_you', 'age', 'smoker', 'symptoms', 'other_symptom', 'weight', 'visit_date', 'stay', 'notes', 'code', 'tags', 'missing_date',
+      'person', 'about_you', 'age', 'smoker', 'symptoms', 'other_symptom', 'weight', 'visit_date', 'stay', 'notes', 'code', 'tags', 'missing_date', 'satisfaction',
     ]);
     expect(t.items.find((r) => r.name === 'other_symptom')).toMatchObject({ section: 'about', follows: 'symptoms=other' });
     expect(t.items.find((r) => r.name === 'symptoms').finish_button).toBe('Finished response');
@@ -58,7 +58,9 @@ describe('form tables', () => {
     t.items.find((r) => r.name === 'notes').widget = 'textarea';
     t.messages.push({ id: 'm_new', type: 'document', title: 'New', content: '<p>x</p>' });
     t.rules.push({ name: 'r_new', match: 'any', when: 'smoker=yes|age at_least 65', then: 'alert: m_new', else: '', triggers: '' });
+    t.values.find((r) => r.enum === 'PronounMenu' && r.value === 'they').ordered = true;
     const v2 = tablesToVariation(t, v);
+    expect(v2.enums.PronounMenu).toEqual({ ordered: true });
     expect(v2.sections[1].items).toContain('notes');
     expect(v2.slots.notes).toEqual({ widget: 'textarea' });
     expect(v2.messages.m_new).toEqual({ type: 'document', title: 'New', description: '<p>x</p>' });

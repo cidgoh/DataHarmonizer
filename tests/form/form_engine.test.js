@@ -8,6 +8,7 @@ import {
 } from '@/lib/form/engine.js';
 import { makeChecker } from '@/lib/form/validate.js';
 import { schemaFromText, embedFormData, readFormData } from '@/lib/form/load.js';
+import { presentationOrder, seededRandom } from '@/lib/form/order.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const schema = () => schemaFromText(fs.readFileSync(path.join(here, 'fixture.yaml'), 'utf8'), 'fixture.yaml');
@@ -47,7 +48,7 @@ describe('form model', () => {
     expect(m.kindOf('finished:symptoms')).toBe('button');
     expect(m.row('symptoms=none').exclusive).toBe(true);
     // stay is omitted, other_symptom follows a value
-    expect(m.row('more_questions_1').items.map((i) => i.id)).toEqual(['weight', 'visit_date', 'notes', 'code', 'tags', 'missing_date']);
+    expect(m.row('more_questions_1').items.map((i) => i.id)).toEqual(['weight', 'visit_date', 'notes', 'code', 'tags', 'missing_date', 'satisfaction']);
     expect(m.statusIds).toEqual(['smoker=yes']);
     expect(m.problems).toEqual([]);
   });
@@ -189,5 +190,62 @@ describe('embedding a schema in the form page', () => {
     const got = readFormData(doc, { search: '' }, null);
     expect(got.initial.variation).toBe('intake');
     expect(Object.keys(got.schema.classes)).toContain('Visit');
+  });
+});
+
+describe('randomized order', () => {
+  const randomized = () => {
+    const s = schema();
+    Object.assign(s.extensions.forms.value.intake, { randomize_questions: true, randomize_choices: true });
+    s.extensions.forms.value.intake.sections[1].items.unshift({ text: '<p>Intro</p>', name: 'about_intro' });
+    return buildFormModel(s, { variation: 'intake' });
+  };
+
+  test('off unless the form asks for it', () => {
+    const m = buildFormModel(schema(), { variation: 'intake' });
+    const o = presentationOrder(m, 7);
+    expect(o.randomized).toBe(false);
+    expect(o.items(m.row('about'))).toBe(m.row('about').items);
+    expect(o.choices(m.row('symptoms'))).toBe(m.row('symptoms').choices);
+  });
+
+  test('questions move among question places; text stays; same seed, same order', () => {
+    const m = randomized();
+    const section = m.row('about');
+    const seen = new Set();
+    for (let seed = 1; seed < 40; seed++) {
+      const items = presentationOrder(m, seed).items(section);
+      expect(items[0].id).toBe('about_intro');
+      expect(items.map((i) => i.id).sort()).toEqual(section.items.map((i) => i.id).sort());
+      seen.add(items.map((i) => i.id).join());
+      expect(presentationOrder(m, seed).items(section)).toEqual(items);
+    }
+    expect(seen.size).toBeGreaterThan(5);
+  });
+
+  test('exclusive choices keep their place; ordered scales only flip', () => {
+    const m = randomized();
+    const sym = m.row('symptoms');
+    const sat = m.row('satisfaction');
+    expect(sat.ordered).toBe(true);
+    const forward = sat.choices.map((c) => c.value);
+    let flips = 0;
+    for (let seed = 1; seed < 40; seed++) {
+      const o = presentationOrder(m, seed);
+      expect(o.choices(sym).at(-1).value).toBe('none');
+      const got = o.choices(sat).map((c) => c.value);
+      if (o.flipped.has('satisfaction')) {
+        flips++;
+        expect(got).toEqual([...forward].reverse());
+      } else expect(got).toEqual(forward);
+    }
+    expect(flips).toBeGreaterThan(5);
+    expect(flips).toBeLessThan(35);
+  });
+
+  test('the seeded generator repeats', () => {
+    const a = seededRandom(42);
+    const b = seededRandom(42);
+    expect([a(), a(), a()]).toEqual([b(), b(), b()]);
   });
 });

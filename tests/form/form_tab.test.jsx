@@ -40,7 +40,7 @@ describe('Form tab', () => {
     expect(document.getElementById('form-tab-variation').value).toBe('intake');
     expect(document.getElementById('form-tab-title').value).toBe('Intake form');
     const items = tab.hots.items.getSourceData();
-    expect(items.filter((r) => r.kind === 'question').length).toBe(13);
+    expect(items.filter((r) => r.kind === 'question').length).toBe(14);
     // Nothing selected: the second tier is empty until a row is picked.
     expect(tab.views.values.length).toBe(0);
     expect(document.getElementById('form-tab-problems').textContent).toBe('No form problems');

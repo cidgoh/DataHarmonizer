@@ -12,6 +12,7 @@ import {
 import { makeChecker, splitRange, DATE_FORMATS } from './validate.js';
 import { Html, plain, firstLine } from './html.jsx';
 import { Markdown } from './markdown.jsx';
+import { presentationOrder, newSeed } from './order.js';
 import { Icon } from './icons.jsx';
 import { makeColumn, displayValue } from '../grid/columns.js';
 import { SelectEditor, MultiEditor, DateEditor, ChipEditor } from '../grid/editors.jsx';
@@ -80,6 +81,9 @@ function FormView({ model, choose, onOpenSchema, outerNotice }) {
   const scrollFrom = useRef(null);
   const mainRef = useRef(null);
   const check = useMemo(() => makeChecker(model), [model]);
+  // One question and choice order per respondent (see order.js).
+  const [seed, setSeed] = useState(() => newSeed());
+  const order = useMemo(() => presentationOrder(model, seed), [model, seed]);
 
   const state = useMemo(() => evaluate(model, responses), [model, responses]);
 
@@ -148,7 +152,7 @@ function FormView({ model, choose, onOpenSchema, outerNotice }) {
   };
 
   const ctx = {
-    model, state, responses, check, touched,
+    model, state, responses, check, touched, order,
     onChoice,
     onFinished,
     onValue: (qid, v) => change(setValue(responses, qid, v), [qid]),
@@ -170,6 +174,7 @@ function FormView({ model, choose, onOpenSchema, outerNotice }) {
 
   const saveAnswers = () => {
     const record = exportResponses(model, state, responses);
+    if (order.randomized) record.presentation = { seed, flipped: [...order.flipped] };
     download(`${form.name}-answers.json`, JSON.stringify(record, null, 2));
   };
   const openAnswers = async (file) => {
@@ -177,6 +182,7 @@ function FormView({ model, choose, onOpenSchema, outerNotice }) {
       const record = JSON.parse(await file.text());
       if (record.form && record.form !== form.name) throw new Error(`these answers are for form "${record.form}"`);
       setResponses(importResponses(record));
+      if (Number.isInteger(record.presentation?.seed)) setSeed(record.presentation.seed);
       setNotes([]);
       setNotice(null);
     } catch (e) {
@@ -361,7 +367,7 @@ function SectionView({ section, ctx, depth, allParts = false, onOpenPart }) {
     <section className={`section type-${section.type} depth-${depth} ${disabled ? 'is-disabled' : ''}`} id={`section-${section.id}`}>
       {section.title && <H className="section-title">{section.title}</H>}
       {section.description && <Html className="section-text" text={section.description} />}
-      <ItemList items={section.items} ctx={ctx} numbered={section.type === 'questionnaire'} />
+      <ItemList items={ctx.order.items(section)} ctx={ctx} numbered={section.type === 'questionnaire'} />
       {asPages ? (
         <ol className="parts">
           {kids.map((k, i) => (
@@ -523,7 +529,7 @@ function ChoiceChips({ q, ctx, disabled, labelledBy }) {
   const { state, responses } = ctx;
   return (
     <div className="chips" role={q.multivalued ? 'group' : 'radiogroup'} aria-labelledby={labelledBy}>
-      {q.choices.filter((c) => state.shown(c.id)).map((c) => {
+      {ctx.order.choices(q).filter((c) => state.shown(c.id)).map((c) => {
         const on = state.selected.has(c.id);
         const byRule = on && !pickedBy(q, responses, c);
         const off = disabled || !state.enabled(c.id);
@@ -548,7 +554,7 @@ function ChoiceList({ q, ctx, disabled, labelledBy }) {
   const { state, responses } = ctx;
   return (
     <div className="options" role={q.multivalued ? 'group' : 'radiogroup'} aria-labelledby={labelledBy}>
-      {q.choices.filter((c) => state.shown(c.id)).map((c) => {
+      {ctx.order.choices(q).filter((c) => state.shown(c.id)).map((c) => {
         const on = state.selected.has(c.id);
         const byRule = on && !pickedBy(q, responses, c);
         const off = disabled || !state.enabled(c.id);

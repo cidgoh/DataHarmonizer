@@ -21,7 +21,7 @@ classes:
   Visit:
     name: Visit
     title: Clinic visit
-    slots: [person, about_you, age, weight, visit_date, stay, smoker, symptoms, other_symptom, notes, code, tags, missing_date]
+    slots: [person, about_you, age, weight, visit_date, stay, smoker, symptoms, other_symptom, notes, code, tags, missing_date, satisfaction]
     slot_usage:
       person: {rank: 1, slot_group: identity}
       about_you: {rank: 2, slot_group: identity}
@@ -48,6 +48,7 @@ slots:
   notes: {name: notes, title: Notes, range: string}
   code: {name: code, title: Code, range: string, pattern: '^[A-Z]{2}\d{3}$', structured_pattern: {syntax: 'two capitals and three digits'}}
   tags: {name: tags, title: Tags, range: string, multivalued: true}
+  satisfaction: {name: satisfaction, title: How satisfied are you?, range: SatisfactionMenu}
   missing_date:
     name: missing_date
     title: Onset date
@@ -73,6 +74,16 @@ enums:
       fever: {text: fever}
       other: {text: other}
       none: {text: none, title: None of these}
+  SatisfactionMenu:
+    name: SatisfactionMenu
+    annotations:
+      ordinal: {tag: ordinal, value: true}
+    permissible_values:
+      very_low: {text: very_low, title: Very dissatisfied}
+      low: {text: low, title: Dissatisfied}
+      neutral: {text: neutral, title: Neutral}
+      high: {text: high, title: Satisfied}
+      very_high: {text: very_high, title: Very satisfied}
   NullMenu:
     name: NullMenu
     permissible_values:
