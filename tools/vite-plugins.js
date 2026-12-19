@@ -112,3 +112,28 @@ export function dataHarmonizerStatic({ webDir, templatesDir = 'templates', write
     },
   };
 }
+
+/**
+ * `import page from 'virtual:dh-form-page'` gives the built standalone form
+ * page (web/form-dist/form.html) as text, for Schema Builder's form demo and
+ * export. Only Schema Builder's build carries it (wanted); elsewhere, and on
+ * the dev server, it is null and the demo opens web/form.html instead.
+ */
+export function formPageText({ file, wanted }) {
+  const ID = 'virtual:dh-form-page';
+  return {
+    name: 'dh-form-page',
+    resolveId(id) {
+      return id === ID ? '\0' + ID : null;
+    },
+    load(id) {
+      if (id !== '\0' + ID) return null;
+      if (!wanted) return 'export default null;';
+      if (!fs.existsSync(file)) {
+        this.error(`${file} is missing: build the form page first (vite build --config web/vite.config.js --mode form).`);
+      }
+      this.addWatchFile(file);
+      return `export default ${JSON.stringify(fs.readFileSync(file, 'utf8'))};`;
+    },
+  };
+}

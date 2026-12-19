@@ -411,5 +411,20 @@
         "display": false
       }
     }
+  },
+  "BailOptions": {
+    "folder": "bail_options",
+    "id": "https://example.com/bail_options",
+    "version": "0.5",
+    "templates": {
+      "BailOptions": {
+        "name": "BailOptions",
+        "display": true
+      },
+      "Container": {
+        "name": "Container",
+        "display": false
+      }
+    }
   }
 }

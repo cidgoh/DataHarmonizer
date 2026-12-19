@@ -1,0 +1,770 @@
+// The form page: shows one class of a LinkML schema as a form, with the
+// schema's form overlay (extensions.forms) when it has one. Menus, dates and
+// free-text lists use DataHarmonizer's own grid editors, and answers are
+// checked with DataHarmonizer's Validator.
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { buildFormModel, formVariations, formClasses, schemaLocales } from './model.js';
+import {
+  emptyResponses, evaluate, messagesFor, toggleChoice, setValue,
+  exportResponses, importResponses, unanswered, answerValues,
+} from './engine.js';
+import { makeChecker, splitRange, DATE_FORMATS } from './validate.js';
+import { Html, plain, firstLine } from './html.jsx';
+import { Markdown } from './markdown.jsx';
+import { Icon } from './icons.jsx';
+import { makeColumn, displayValue } from '../grid/columns.js';
+import { SelectEditor, MultiEditor, DateEditor, ChipEditor } from '../grid/editors.jsx';
+import helpText from './FORM_ENGINE_HELP.md?raw';
+
+// After a "Finished response" press that brings up a message, wait this long
+// before moving to the next question, so the message is seen first.
+export const BUTTON_MOVE_DELAY_MS = 2000;
+const MESSAGE_LABEL = { advice: 'Advice', alert: 'Alert', info: 'Information', document: 'Document' };
+const DELIM = '|';
+
+/**
+ * The whole page. schema: a LinkML schema with induced class attributes.
+ * initial: { variation, className, locale } to start with.
+ * onOpenSchema(file): optional, offers "Open a schema" in the menu.
+ */
+export default function FormPage({ schema, initial = {}, onOpenSchema, notice: outerNotice }) {
+  const variations = useMemo(() => formVariations(schema), [schema]);
+  const classes = useMemo(() => formClasses(schema), [schema]);
+  const locales = useMemo(() => schemaLocales(schema), [schema]);
+  const [pick, setPick] = useState(() => {
+    const variation = initial.variation !== undefined ? initial.variation : variations[0]?.name ?? null;
+    return { variation, className: initial.className ?? null, locale: initial.locale ?? null };
+  });
+  const model = useMemo(() => {
+    try {
+      return buildFormModel(schema, pick);
+    } catch (e) {
+      return { error: e.message };
+    }
+  }, [schema, pick]);
+
+  if (model.error) {
+    return (
+      <div className="app-error">
+        <h1>Form</h1>
+        <p>{model.error}</p>
+        {onOpenSchema && <FileButton label="Open a schema" accept=".yaml,.yml,.json" onFile={onOpenSchema} />}
+      </div>
+    );
+  }
+  const choose = { variations, classes, locales, pick, setPick };
+  return (
+    <FormView
+      key={`${pick.variation}:${model.className}:${pick.locale}:${model.items.size}`}
+      model={model}
+      choose={choose}
+      onOpenSchema={onOpenSchema}
+      outerNotice={outerNotice}
+    />
+  );
+}
+
+function FormView({ model, choose, onOpenSchema, outerNotice }) {
+  const { form } = model;
+  const [responses, setResponses] = useState(() => emptyResponses(model));
+  const [notes, setNotes] = useState([]); // messages shown in the side panel
+  const [docId, setDocId] = useState(null);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [view, setView] = useState(() => ({ kind: 'section', id: model.topSections[0]?.id }));
+  const [autoAdvance, setAutoAdvance] = useState(true);
+  const [showProblems, setShowProblems] = useState(false);
+  const [navOpen, setNavOpen] = useState(false);
+  const [notice, setNotice] = useState(outerNotice ?? null);
+  const [touched, setTouched] = useState(() => new Set());
+  const scrollFrom = useRef(null);
+  const mainRef = useRef(null);
+  const check = useMemo(() => makeChecker(model), [model]);
+
+  const state = useMemo(() => evaluate(model, responses), [model, responses]);
+
+  const showMessages = useCallback((fired) => {
+    const docs = fired.filter((f) => f.type === 'document');
+    const rest = fired.filter((f) => f.type !== 'document');
+    setNotes(rest);
+    if (docs.length) setDocId(docs[0].messageId);
+  }, []);
+
+  const change = useCallback((next, changed) => {
+    const after = evaluate(model, next);
+    showMessages(messagesFor(model, state, after, changed));
+    setResponses(next);
+  }, [model, state, showMessages]);
+
+  const moveTimer = useRef(null);
+  useEffect(() => () => clearTimeout(moveTimer.current), []);
+
+  // Scroll to the question after `fromId` and flash it.
+  const moveToNextQuestion = useCallback((fromId) => {
+    if (!mainRef.current) return;
+    const all = [...mainRef.current.querySelectorAll('.element.question')].filter((el) => !el.classList.contains('is-disabled'));
+    const i = all.findIndex((el) => el.dataset.element === fromId);
+    const next = all[i + 1];
+    if (next) {
+      next.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+      next.classList.add('flash');
+      setTimeout(() => next.classList.remove('flash'), 900);
+    }
+  }, []);
+
+  const onChoice = (choiceId) => {
+    clearTimeout(moveTimer.current);
+    const c = model.row(choiceId);
+    const q = model.row(c.question);
+    if (autoAdvance && !q.multivalued && q.widget !== 'menu' && !answerValues(model, state, responses, q.id).includes(c.value)) scrollFrom.current = q.id;
+    change(toggleChoice(model, responses, choiceId), [choiceId, q.id]);
+  };
+
+  // A "Finished response" press: its rules give their messages, then the page moves on.
+  const onFinished = (q) => {
+    clearTimeout(moveTimer.current);
+    const id = `finished:${q.id}`;
+    const after = evaluate(model, responses, id);
+    const fired = messagesFor(model, state, after, [id]);
+    showMessages(fired);
+    if (autoAdvance) {
+      if (fired.length) moveTimer.current = setTimeout(() => moveToNextQuestion(q.id), BUTTON_MOVE_DELAY_MS);
+      else moveToNextQuestion(q.id);
+    }
+  };
+
+  // Move on after a pick-one answer, once the page shows any follow-up questions.
+  useEffect(() => {
+    const from = scrollFrom.current;
+    scrollFrom.current = null;
+    if (from) moveToNextQuestion(from);
+  }, [responses, moveToNextQuestion]);
+
+  const openHelp = (messageId) => {
+    const m = model.row(messageId);
+    if (!m) return;
+    if (m.type === 'document') setDocId(messageId);
+    else setNotes([{ type: 'info', messageId }]);
+  };
+
+  const ctx = {
+    model, state, responses, check, touched,
+    onChoice,
+    onFinished,
+    onValue: (qid, v) => change(setValue(responses, qid, v), [qid]),
+    onBlur: (qid) => setTouched((t) => (t.has(qid) ? t : new Set([...t, qid]))),
+    openHelp,
+  };
+
+  const shownTop = model.topSections.filter((s) => state.shown(s.id));
+  const partsOf = (s) => (s.partsAsPages ? s.children.filter((k) => state.shown(k.id)) : []);
+  // The menu and the Back/Next order: top-level sections, each followed by
+  // its parts when it shows them as pages.
+  const nav = shownTop.flatMap((s) => [{ s, depth: 0 }, ...partsOf(s).map((k) => ({ s: k, depth: 1 }))]);
+  const go = (v) => {
+    setView(v);
+    setNavOpen(false);
+    mainRef.current?.scrollTo?.({ top: 0 });
+    window.scrollTo?.({ top: 0 });
+  };
+
+  const saveAnswers = () => {
+    const record = exportResponses(model, state, responses);
+    download(`${form.name}-answers.json`, JSON.stringify(record, null, 2));
+  };
+  const openAnswers = async (file) => {
+    try {
+      const record = JSON.parse(await file.text());
+      if (record.form && record.form !== form.name) throw new Error(`these answers are for form "${record.form}"`);
+      setResponses(importResponses(record));
+      setNotes([]);
+      setNotice(null);
+    } catch (e) {
+      setNotice(`Could not open ${file.name}: ${e.message}`);
+    }
+  };
+  const [confirmReset, setConfirmReset] = useState(false);
+  const doReset = () => {
+    setResponses(emptyResponses(model));
+    setTouched(new Set());
+    setNotes([]);
+    setConfirmReset(false);
+  };
+
+  const problems = state.looped
+    ? [{ level: 'error', text: 'The rules keep changing each other\'s results and never settle. Check rules that set or clear values other rules test.' }, ...model.problems]
+    : model.problems;
+  const missing = unanswered(model, state, responses);
+  const invalid = model.questions.filter((q) => state.shown(q.id) && check(q, responses.values?.[q.id]));
+
+  let main;
+  if (view.kind === 'all') {
+    main = shownTop.map((s) => <SectionView key={s.id} section={s} ctx={ctx} depth={0} allParts />);
+  } else {
+    const s = model.row(view.id);
+    const i = nav.findIndex((x) => x.s.id === view.id);
+    const prev = nav[i - 1]?.s;
+    const next = nav[i + 1]?.s;
+    main = (
+      <>
+        {s && state.shown(view.id)
+          ? <SectionView section={s} ctx={ctx} depth={0} onOpenPart={(id) => go({ kind: 'section', id })} />
+          : <p className="muted">This section is not shown for the answers given so far.</p>}
+        <nav className="pager" aria-label="Section navigation">
+          {prev ? <button className="btn" onClick={() => go({ kind: 'section', id: prev.id })}><Icon name="back" /> {sectionTitle(prev)}</button> : <span />}
+          {next && <button className="btn primary" onClick={() => go({ kind: 'section', id: next.id })}>{sectionTitle(next)} <Icon name="arrow" /></button>}
+        </nav>
+      </>
+    );
+  }
+
+  const { variations, classes, locales, pick, setPick } = choose;
+  return (
+    <div className={`app ${navOpen ? 'nav-open' : ''}`}>
+      <header className="topbar">
+        <button className="icon-btn nav-toggle" aria-label="Menu" onClick={() => setNavOpen(!navOpen)}><Icon name="menu" /></button>
+        <div className="title">
+          <span className="form-title">{form.title}</span>
+          {form.version && <span className="version">v{form.version}</span>}
+        </div>
+        {model.statusIds.length > 0 && (
+          <div className="status-chips" role="status" aria-label="Status">
+            {model.statusIds.map((id) => (
+              <span key={id} className={`chip status ${state.selected.has(id) ? 'on' : ''}`} title={plain(model.row(id).description)}>
+                {state.selected.has(id) && <Icon name="check" />}{statusLabel(model.row(id))}
+              </span>
+            ))}
+          </div>
+        )}
+        <button className="icon-btn help-btn" aria-label="Form Engine Help" title="Form Engine Help" onClick={() => setHelpOpen(true)}><Icon name="help" /></button>
+      </header>
+
+      <aside className="sidenav">
+        {(variations.length > 0 || classes.length > 1 || locales.length > 0) && (
+          <div className="form-pickers">
+            {variations.length > 0 && (
+              <label className="form-select">
+                <span>Form</span>
+                <select value={pick.variation ?? ''} onChange={(e) => setPick({ ...pick, variation: e.target.value || null, className: null })}>
+                  {variations.map((v) => <option key={v.name} value={v.name}>{v.title}</option>)}
+                  <option value="">No form layout (plain fields)</option>
+                </select>
+              </label>
+            )}
+            {!pick.variation && classes.length > 1 && (
+              <label className="form-select">
+                <span>Table</span>
+                <select value={model.className} onChange={(e) => setPick({ ...pick, className: e.target.value })}>
+                  {classes.map((c) => <option key={c.name} value={c.name}>{c.title}</option>)}
+                </select>
+              </label>
+            )}
+            {locales.length > 0 && (
+              <label className="form-select">
+                <span>Language</span>
+                <select value={pick.locale ?? ''} onChange={(e) => setPick({ ...pick, locale: e.target.value || null })}>
+                  <option value="">{model.schema.in_language || 'Default'}</option>
+                  {locales.map((l) => <option key={l} value={l}>{l}</option>)}
+                </select>
+              </label>
+            )}
+          </div>
+        )}
+        <div className="nav-heading">Sections</div>
+        <ul className="nav-list">
+          {nav.map(({ s, depth }) => (
+            <li key={s.id} className={depth ? 'part' : ''}>
+              <button className={view.kind === 'section' && view.id === s.id ? 'active' : ''} onClick={() => go({ kind: 'section', id: s.id })}>
+                <Icon name={SECTION_ICON[s.type] || 'list'} /> {sectionTitle(s)}
+              </button>
+            </li>
+          ))}
+          <li>
+            <button className={view.kind === 'all' ? 'active' : ''} onClick={() => go({ kind: 'all' })}><Icon name="all" /> All in one</button>
+          </li>
+        </ul>
+        <div className="nav-heading">Answers</div>
+        <div className="nav-tools">
+          <button className="btn text" onClick={saveAnswers}><Icon name="save" /> Save answers</button>
+          <FileButton className="btn text" label={<><Icon name="open" /> Open answers</>} accept=".json,application/json" onFile={openAnswers} />
+          <button className="btn text" onClick={() => window.print()}><Icon name="print" /> Print</button>
+          <button className="btn text danger" onClick={() => setConfirmReset(true)}><Icon name="reset" /> Start over</button>
+          <label className="switch">
+            <input type="checkbox" checked={autoAdvance} onChange={(e) => setAutoAdvance(e.target.checked)} />
+            <span>Move to the next question</span>
+          </label>
+        </div>
+        <div className="nav-heading">Form</div>
+        <div className="nav-tools">
+          <button className="btn text" onClick={() => setHelpOpen(true)}><Icon name="help" /> Form Engine Help</button>
+          {onOpenSchema && <FileButton className="btn text" label={<><Icon name="open" /> Open a schema</>} accept=".yaml,.yml,.json" onFile={onOpenSchema} />}
+          {problems.length > 0 && (
+            <button className="btn text warn" onClick={() => setShowProblems(true)}><Icon name="alert" /> {problems.length} form {problems.length === 1 ? 'problem' : 'problems'}</button>
+          )}
+        </div>
+      </aside>
+
+      <main className="content" ref={mainRef}>
+        {notice && <div className="banner error" role="alert">{notice}<button className="icon-btn" aria-label="Dismiss" onClick={() => setNotice(null)}><Icon name="close" /></button></div>}
+        {(missing.length > 0 || invalid.length > 0) && (
+          <div className="banner muted-banner">
+            {[
+              missing.length ? `${missing.length} required ${missing.length === 1 ? 'question is' : 'questions are'} not answered yet.` : '',
+              invalid.length ? `${invalid.length} ${invalid.length === 1 ? 'answer needs' : 'answers need'} a fix.` : '',
+            ].filter(Boolean).join(' ')}
+          </div>
+        )}
+        {view.kind !== 'all' && form.description && view.id === model.topSections[0]?.id && <Html className="form-description" text={form.description} />}
+        {main}
+      </main>
+
+      <MessagePanel notes={notes} model={model} onClose={() => setNotes([])} onOpenDoc={setDocId} />
+      <Dialog open={!!docId} title={docId ? model.row(docId)?.title || 'Document' : ''} onClose={() => setDocId(null)} returnLabel="Return to the form">
+        {docId && <Html text={model.row(docId)?.description} />}
+      </Dialog>
+      <Dialog open={helpOpen} title="Form Engine Help" onClose={() => setHelpOpen(false)} returnLabel="Return to the form" wide>
+        <Markdown text={helpText} />
+      </Dialog>
+      {showProblems && (
+        <Dialog open title="Form problems" onClose={() => setShowProblems(false)}>
+          <p className="muted">These come from the schema's form settings. Fix them in DataHarmonizer's Schema Editor and open the form again. The form still runs; names that do not resolve are skipped.</p>
+          <ul className="problems">{problems.map((p, i) => <li key={i} className={p.level}>{p.text}</li>)}</ul>
+        </Dialog>
+      )}
+      {confirmReset && (
+        <ConfirmDialog title="Start over?" text="This clears every answer in the form." okLabel="Clear answers"
+          onOk={doReset} onCancel={() => setConfirmReset(false)} />
+      )}
+    </div>
+  );
+}
+
+function sectionTitle(s) {
+  return s.title || s.id;
+}
+
+const SECTION_ICON = { content: 'page', questionnaire: 'list', report: 'doc', printable_form: 'doc' };
+
+function statusLabel(c) {
+  const t = firstLine(c.label);
+  return t.length > 28 ? `${t.slice(0, 27)}…` : t || c.value;
+}
+
+function SectionView({ section, ctx, depth, allParts = false, onOpenPart }) {
+  const { model, state } = ctx;
+  if (!state.shown(section.id)) return null;
+  const disabled = !state.enabled(section.id);
+  const H = depth === 0 ? 'h1' : 'h2';
+  const kids = section.children.filter((k) => state.shown(k.id));
+  const asPages = section.partsAsPages && !allParts && depth === 0 && onOpenPart;
+  return (
+    <section className={`section type-${section.type} depth-${depth} ${disabled ? 'is-disabled' : ''}`} id={`section-${section.id}`}>
+      {section.title && <H className="section-title">{section.title}</H>}
+      {section.description && <Html className="section-text" text={section.description} />}
+      <ItemList items={section.items} ctx={ctx} numbered={section.type === 'questionnaire'} />
+      {asPages ? (
+        <ol className="parts">
+          {kids.map((k, i) => (
+            <li key={k.id}>
+              <button className="part-card" onClick={() => onOpenPart(k.id)}>
+                <span className="part-num">{i + 1}</span>
+                <span className="part-title">{sectionTitle(k)}</span>
+                <Icon name="arrow" />
+              </button>
+            </li>
+          ))}
+        </ol>
+      ) : kids.map((k) => <SectionView key={k.id} section={k} ctx={ctx} depth={depth + 1} allParts={allParts} />)}
+    </section>
+  );
+}
+
+// Section items in order; runs of references become one reference list.
+function ItemList({ items, ctx, numbered }) {
+  const { model, state } = ctx;
+  const out = [];
+  let refs = [];
+  let n = 0;
+  const flush = () => {
+    if (refs.length) out.push(<ReferenceList key={`refs-${refs[0].id}`} refs={refs} ctx={ctx} />);
+    refs = [];
+  };
+  for (const it of items) {
+    if (!state.shown(it.id)) continue;
+    const row = model.row(it.id);
+    if (it.kind === 'reference') { refs.push(row); continue; }
+    flush();
+    if (it.kind === 'text') out.push(<TextBlock key={it.id} t={row} ctx={ctx} />);
+    else out.push(<QuestionView key={it.id} q={row} ctx={ctx} number={numbered ? ++n : null} />);
+  }
+  flush();
+  return out;
+}
+
+function TextBlock({ t, ctx }) {
+  return (
+    <div className={`element is-text ${ctx.state.enabled(t.id) ? '' : 'is-disabled'}`} data-element={t.id} id={`e-${t.id}`}>
+      {t.title && <h3 className="block-title">{t.title}</h3>}
+      <Html text={t.text} />
+      <HelpIcons ids={t.help} ctx={ctx} />
+    </div>
+  );
+}
+
+function ReferenceList({ refs, ctx }) {
+  return (
+    <ul className="references">
+      {refs.map((r) => (
+        <li key={r.id} id={`e-${r.id}`} data-element={r.id} className={ctx.state.enabled(r.id) ? '' : 'is-disabled'}>
+          <div className="ref-name">
+            {r.see_also && /^(https?:|mailto:)/i.test(r.see_also)
+              ? <a href={r.see_also} target="_blank" rel="noreferrer noopener">{r.name || r.see_also}</a>
+              : <strong>{r.name || r.id}</strong>}
+          </div>
+          <Html className="ref-text" text={r.description} />
+          {r.see_also && <div className="ref-link">{r.see_also}</div>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function QuestionView({ q, ctx, number }) {
+  const { model, state, responses, check, touched } = ctx;
+  if (!state.shown(q.id)) return null;
+  const enabled = state.enabled(q.id);
+  const value = responses.values?.[q.id];
+  const problem = check(q, value);
+  const showProblem = problem && (touched.has(q.id) || q.kind === 'enum' || q.multivalued);
+  const promptId = `prompt-${q.id}`;
+  const selectedChoices = q.choices.filter((c) => state.selected.has(c.id));
+  const hint = q.description;
+  return (
+    <div className={`element question kind-${q.kind} ${enabled ? '' : 'is-disabled'}`} data-element={q.id} id={`e-${q.id}`}>
+      <div className="prompt" id={promptId}>
+        {number && <span className="qnum">{number}</span>}
+        {q.prompt ? <Html text={q.prompt} /> : <span className="html">{q.title}</span>}
+        {q.required && <span className="required" title="Required">*</span>}
+        <HelpIcons ids={q.help} ctx={ctx} />
+      </div>
+      {hint && !q.prompt && <Html className="hint" text={hint} />}
+      <Control q={q} ctx={ctx} disabled={!enabled} value={value} labelledBy={promptId} />
+      {constraintHint(q) && <div className="field-hint">{constraintHint(q)}</div>}
+      {showProblem && <div className="field-problem" role="alert"><Icon name="alert" /> {problem}</div>}
+      {q.finishButton && (
+        <div className="question-buttons">
+          <button className="btn tonal" disabled={!enabled || !state.enabled(`finished:${q.id}`) || !state.shown(`finished:${q.id}`)} onClick={() => ctx.onFinished(q)}>{q.finishButton}</button>
+        </div>
+      )}
+      {selectedChoices.map((c) => {
+        const ups = model.followUps(c.id).filter((f) => state.shown(f.id));
+        if (!ups.length) return null;
+        return (
+          <div key={c.id} className="followups" aria-label={`Follow-up to ${plain(c.label)}`}>
+            {ups.map((f) => <QuestionView key={f.id} q={f} ctx={ctx} number={null} />)}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function constraintHint(q) {
+  const has = (v) => v !== undefined && v !== null && v !== '';
+  if (q.kind === 'integer' || q.kind === 'decimal') {
+    const what = q.kind === 'integer' ? 'A whole number' : 'A number';
+    if (has(q.minimum) && has(q.maximum)) return `${what} from ${q.minimum} to ${q.maximum}.`;
+    if (has(q.minimum)) return `${what}, at least ${q.minimum}.`;
+    if (has(q.maximum)) return `${what}, at most ${q.maximum}.`;
+  }
+  if ((q.kind === 'date' || q.kind === 'daterange') && (has(q.minimum) || has(q.maximum))) {
+    return [has(q.minimum) && `From ${q.minimum}`, has(q.maximum) && `up to ${q.maximum}`].filter(Boolean).join(' ') + '.';
+  }
+  if (q.slot.structured_pattern?.syntax) return `Format: ${q.slot.structured_pattern.syntax}`;
+  if (q.multivalued && q.kind !== 'enum') return 'Type a value and press Enter to add it; add as many as you need.';
+  return '';
+}
+
+function Control({ q, ctx, disabled, value, labelledBy }) {
+  const onValue = (v) => ctx.onValue(q.id, v);
+  const onBlur = () => ctx.onBlur(q.id);
+  if (q.kind === 'enum') {
+    if (q.widget === 'chips') return <ChoiceChips q={q} ctx={ctx} disabled={disabled} labelledBy={labelledBy} />;
+    if (q.widget === 'list') return <ChoiceList q={q} ctx={ctx} disabled={disabled} labelledBy={labelledBy} />;
+    return <EditorField q={q} kind={q.multivalued ? 'multi' : 'select'} value={value} disabled={disabled} onValue={onValue} labelledBy={labelledBy} onBlur={onBlur} />;
+  }
+  if (q.kind === 'date' || q.kind === 'datetime' || q.kind === 'time') {
+    return <EditorField q={q} kind={q.kind} value={value} disabled={disabled} onValue={onValue} labelledBy={labelledBy} onBlur={onBlur} />;
+  }
+  if (q.kind === 'daterange') return <DateRangeField q={q} value={value} disabled={disabled} onValue={onValue} labelledBy={labelledBy} onBlur={onBlur} />;
+  let field;
+  if (q.multivalued) field = <EditorField q={q} kind="chips" value={value} disabled={disabled} onValue={onValue} labelledBy={labelledBy} onBlur={onBlur} />;
+  else if (q.kind === 'textarea') {
+    field = <textarea className="field" rows={4} value={value ?? ''} disabled={disabled} placeholder={q.placeholder} aria-labelledby={labelledBy} onChange={(e) => onValue(e.target.value)} onBlur={onBlur} />;
+  } else {
+    const numeric = q.kind === 'integer' || q.kind === 'decimal';
+    field = (
+      <input className={`field ${numeric ? 'number' : ''}`} type="text" inputMode={q.kind === 'integer' ? 'numeric' : numeric ? 'decimal' : undefined}
+        value={value ?? ''} disabled={disabled} placeholder={q.placeholder} aria-labelledby={labelledBy}
+        onChange={(e) => onValue(e.target.value)} onBlur={onBlur} />
+    );
+  }
+  if (!q.extraChoices) return field;
+  // A typed answer or one of the menu's values (e.g. "Not applicable").
+  return (
+    <div className="with-menu">
+      {field}
+      <div className="or-choose"><span className="muted">or</span><ChoiceChips q={q} ctx={ctx} disabled={disabled} labelledBy={labelledBy} /></div>
+    </div>
+  );
+}
+
+function ChoiceChips({ q, ctx, disabled, labelledBy }) {
+  const { state, responses } = ctx;
+  return (
+    <div className="chips" role={q.multivalued ? 'group' : 'radiogroup'} aria-labelledby={labelledBy}>
+      {q.choices.filter((c) => state.shown(c.id)).map((c) => {
+        const on = state.selected.has(c.id);
+        const byRule = on && !pickedBy(q, responses, c);
+        const off = disabled || !state.enabled(c.id);
+        return (
+          <button key={c.id} type="button" role={q.multivalued && !c.exclusive ? 'checkbox' : 'radio'} aria-checked={on} disabled={off}
+            className={`chip choice ${on ? 'on' : ''} ${byRule ? 'by-rule' : ''}`} onClick={() => ctx.onChoice(c.id)} id={`c-${c.id}`}
+            title={c.exclusive && q.multivalued ? 'Choosing this clears the other choices' : undefined}>
+            {on && <Icon name="check" />}<Html inline text={c.label} />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function pickedBy(q, responses, c) {
+  const v = responses.values?.[q.id];
+  return Array.isArray(v) ? v.includes(c.value) : v === c.value;
+}
+
+function ChoiceList({ q, ctx, disabled, labelledBy }) {
+  const { state, responses } = ctx;
+  return (
+    <div className="options" role={q.multivalued ? 'group' : 'radiogroup'} aria-labelledby={labelledBy}>
+      {q.choices.filter((c) => state.shown(c.id)).map((c) => {
+        const on = state.selected.has(c.id);
+        const byRule = on && !pickedBy(q, responses, c);
+        const off = disabled || !state.enabled(c.id);
+        const role = q.multivalued && !c.exclusive ? 'checkbox' : 'radio';
+        return (
+          <div key={c.id} className={`option ${on ? 'on' : ''} ${off ? 'is-disabled' : ''} ${byRule ? 'by-rule' : ''}`} style={c.depth ? { marginLeft: c.depth * 24 } : undefined}>
+            <button type="button" role={role} aria-checked={on} disabled={off} className="option-hit" onClick={() => ctx.onChoice(c.id)} id={`c-${c.id}`}>
+              <span className={`mark ${role}`} aria-hidden="true">{on && <Icon name={role === 'radio' ? 'dot' : 'check'} />}</span>
+              <span className="option-body">
+                <Html className="option-text" text={c.label} />
+                {c.description && <Html className="option-hint" text={c.description} />}
+              </span>
+            </button>
+            <HelpIcons ids={c.help} ctx={ctx} />
+            {byRule && <span className="rule-note" title="Selected by the form's rules">auto</span>}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// ---- DataHarmonizer editors in a form field ---------------------------------
+
+function columnFor(q, kind) {
+  if (kind === 'select' || kind === 'multi') {
+    const source = q.choices.map((c) => ({ _id: c.value, label: plain(c.label), depth: c.depth }));
+    return makeColumn({ source, multivalued: kind === 'multi' }, 0, { multivaluedDelimiter: DELIM });
+  }
+  if (kind === 'date' || kind === 'datetime' || kind === 'time') {
+    const col = makeColumn({ type: `dh.${kind}` }, 0, DATE_FORMATS);
+    if (q.choices.length) {
+      // The slot's menu (e.g. missing-value codes) beside the calendar.
+      const source = q.choices.map((c) => ({ _id: c.value, label: plain(c.label), depth: c.depth }));
+      const menu = makeColumn({ source }, 0, {});
+      col.source = source;
+      col.optionById = menu.optionById;
+      col.labelOf = menu.labelOf;
+      col.resolve = menu.resolve;
+    }
+    return col;
+  }
+  return makeColumn({ type: 'text' }, 0, { multivaluedDelimiter: DELIM });
+}
+
+const EDITOR = { select: SelectEditor, multi: MultiEditor, chips: ChipEditor, date: DateEditor, datetime: DateEditor, time: DateEditor };
+
+/**
+ * A field box showing the answer; clicking it (or Enter) opens the
+ * DataHarmonizer grid editor for that kind of value in the box.
+ */
+function EditorField({ q, kind, value, disabled, onValue, labelledBy, onBlur, placeholder }) {
+  const [editing, setEditing] = useState(false);
+  const boxRef = useRef(null);
+  const column = useMemo(() => columnFor(q, kind), [q, kind]);
+  const multi = kind === 'multi' || kind === 'chips';
+  const stored = multi ? (Array.isArray(value) ? value.join(DELIM) : value ?? '') : value ?? '';
+  const items = multi ? (Array.isArray(value) ? value : value ? String(value).split(DELIM) : []) : [];
+  const Editor = EDITOR[kind];
+  const commit = (v) => {
+    setEditing(false);
+    onBlur?.();
+    if (multi) onValue(v ? String(v).split(DELIM).map((x) => x.trim()).filter(Boolean) : []);
+    else onValue(v ?? '');
+    setTimeout(() => boxRef.current?.focus(), 0);
+  };
+  const shown = multi
+    ? items.map((v) => (kind === 'multi' ? column.optionById?.get(v)?.label ?? v : v))
+    : displayValue(column, stored);
+  return (
+    <div
+      ref={boxRef}
+      className={`field editor-field kind-${kind} ${editing ? 'editing' : ''} ${disabled ? 'is-disabled' : ''}`}
+      role="button"
+      tabIndex={disabled ? -1 : 0}
+      aria-labelledby={labelledBy}
+      aria-disabled={disabled}
+      onClick={() => !disabled && !editing && setEditing(true)}
+      onKeyDown={(e) => {
+        if (!editing && !disabled && (e.key === 'Enter' || e.key === ' ' || e.key === 'F2')) {
+          e.preventDefault();
+          setEditing(true);
+        }
+      }}
+    >
+      {editing ? (
+        <Editor column={column} value={stored} initial={null} anchor={boxRef.current} commit={commit} cancel={() => setEditing(false)} />
+      ) : multi ? (
+        items.length ? <span className="value-chips">{shown.map((t, i) => <span key={i} className="value-chip">{t}</span>)}</span>
+          : <span className="placeholder">{placeholder || (kind === 'multi' ? 'Choose…' : 'Add…')}</span>
+      ) : (
+        shown ? <span className="value">{shown}</span>
+          : <span className="placeholder">{placeholder || (kind === 'select' ? 'Choose…' : column.format || '')}</span>
+      )}
+      {!editing && <Icon name={kind === 'select' || kind === 'multi' ? 'chevron' : multi ? 'plus' : 'calendar'} />}
+    </div>
+  );
+}
+
+function DateRangeField({ q, value, disabled, onValue, labelledBy, onBlur }) {
+  const [start, end] = splitRange(value);
+  const set = (a, b) => onValue(a || b ? `${a}/${b}` : '');
+  const dq = { ...q, choices: [] };
+  return (
+    <div className="date-range">
+      <span className="muted">From</span>
+      <EditorField q={dq} kind="date" value={start} disabled={disabled} onValue={(v) => set(v, end)} labelledBy={labelledBy} onBlur={onBlur} />
+      <span className="muted">to</span>
+      <EditorField q={dq} kind="date" value={end} disabled={disabled} onValue={(v) => set(start, v)} labelledBy={labelledBy} onBlur={onBlur} />
+    </div>
+  );
+}
+
+// ---- side panel, dialogs ------------------------------------------------------
+
+function HelpIcons({ ids, ctx }) {
+  const msgs = (ids ?? []).map((id) => ctx.model.row(id)).filter(Boolean);
+  if (!msgs.length) return null;
+  return (
+    <span className="help-icons">
+      {msgs.map((m) => {
+        const label = m.title || (m.type === 'document' ? 'Read the document' : 'Help');
+        return (
+          <button key={m.id} type="button" className="icon-btn small" title={label} aria-label={label} onClick={() => ctx.openHelp(m.id)}>
+            <Icon name={m.type === 'document' ? 'book' : 'info'} />
+          </button>
+        );
+      })}
+    </span>
+  );
+}
+
+function MessagePanel({ notes, model, onClose, onOpenDoc }) {
+  if (!notes.length) return null;
+  return (
+    <aside className="message-panel" aria-live="polite">
+      <div className="message-head">
+        <span>Messages</span>
+        <button className="icon-btn" aria-label="Close messages" onClick={onClose}><Icon name="close" /></button>
+      </div>
+      {notes.map((n, i) => {
+        const m = model.row(n.messageId);
+        if (!m) return null;
+        return (
+          <div key={`${n.messageId}-${i}`} className={`message ${n.type}`}>
+            <div className="message-type"><Icon name={n.type === 'alert' ? 'alert' : n.type === 'advice' ? 'bulb' : 'info'} /> {MESSAGE_LABEL[n.type]}{m.title ? `: ${m.title}` : ''}</div>
+            <Html text={m.description} />
+            {m.type === 'document' && <button className="btn text" onClick={() => onOpenDoc(m.id)}>Open as a page</button>}
+          </div>
+        );
+      })}
+    </aside>
+  );
+}
+
+function Dialog({ open, title, onClose, children, returnLabel, wide }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (open && !d.open) d.showModal?.();
+    if (!open && d.open) d.close?.();
+  }, [open]);
+  return (
+    <dialog ref={ref} className={`doc-dialog ${wide ? 'wide' : ''}`} onClose={onClose} onCancel={onClose}>
+      {open && (
+        <>
+          <div className="dialog-head">
+            <h2>{title}</h2>
+            <button className="icon-btn" aria-label="Close" onClick={onClose}><Icon name="close" /></button>
+          </div>
+          <div className="dialog-body">{children}</div>
+          {returnLabel && <div className="dialog-foot"><button className="btn primary" onClick={onClose}><Icon name="back" /> {returnLabel}</button></div>}
+        </>
+      )}
+    </dialog>
+  );
+}
+
+function ConfirmDialog({ title, text, okLabel, onOk, onCancel }) {
+  const ref = useRef(null);
+  useEffect(() => { ref.current?.showModal?.(); }, []);
+  return (
+    <dialog ref={ref} className="doc-dialog small" onClose={onCancel} onCancel={onCancel}>
+      <div className="dialog-head"><h2>{title}</h2></div>
+      <div className="dialog-body"><p>{text}</p></div>
+      <div className="dialog-foot gap">
+        <button className="btn" onClick={onCancel}>Cancel</button>
+        <button className="btn primary danger-fill" onClick={onOk}>{okLabel}</button>
+      </div>
+    </dialog>
+  );
+}
+
+export function FileButton({ label, accept, onFile, className = 'btn' }) {
+  const ref = useRef(null);
+  return (
+    <>
+      <button type="button" className={className} onClick={() => ref.current?.click()}>{label}</button>
+      <input ref={ref} type="file" accept={accept} hidden onChange={(e) => {
+        const f = e.target.files?.[0];
+        if (f) onFile(f);
+        e.target.value = '';
+      }} />
+    </>
+  );
+}
+
+function download(name, text) {
+  const blob = new Blob([text], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+}
+
+export { firstLine };

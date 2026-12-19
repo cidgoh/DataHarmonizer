@@ -1,0 +1,193 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { buildFormModel, formVariations, formClasses, parseCondition } from '@/lib/form/model.js';
+import {
+  emptyResponses, evaluate, messagesFor, toggleChoice, setValue, exportResponses, importResponses,
+  unanswered, answerValues, toDataRow,
+} from '@/lib/form/engine.js';
+import { makeChecker } from '@/lib/form/validate.js';
+import { schemaFromText, embedFormData, readFormData } from '@/lib/form/load.js';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const schema = () => schemaFromText(fs.readFileSync(path.join(here, 'fixture.yaml'), 'utf8'), 'fixture.yaml');
+
+describe('form model', () => {
+  test('lists variations and classes', () => {
+    const s = schema();
+    expect(formVariations(s)).toEqual([{ name: 'intake', title: 'Intake form', class: 'Visit' }]);
+    expect(formClasses(s).map((c) => c.name)).toEqual(['Visit']);
+  });
+
+  test('plain form: one section per slot group, slots typed from the schema', () => {
+    const m = buildFormModel(schema(), {});
+    expect(m.topSections.map((s) => s.title)).toEqual(['Who you are', 'Measurements', 'Other']);
+    const q = (id) => m.row(id);
+    expect(q('person').kind).toBe('text');
+    expect(q('person').required).toBe(true);
+    expect(q('about_you').widget).toBe('chips');
+    expect(q('age').kind).toBe('integer');
+    expect(q('weight').kind).toBe('decimal');
+    expect(q('visit_date').kind).toBe('date');
+    expect(q('stay').kind).toBe('daterange');
+    expect(q('symptoms').multivalued).toBe(true);
+    expect(q('tags').multivalued).toBe(true);
+    expect(q('missing_date').kind).toBe('date');
+    expect(q('missing_date').choices.map((c) => c.value)).toEqual(['Not applicable', 'Missing']);
+    expect(m.problems).toEqual([]);
+  });
+
+  test('form variation: sections, items, follow-ups, buttons, unplaced slots', () => {
+    const m = buildFormModel(schema(), { variation: 'intake' });
+    expect(m.form.title).toBe('Intake form');
+    expect(m.topSections.map((s) => s.id)).toEqual(['intro', 'about', 'smoking', 'more_questions_1']);
+    expect(m.row('about').items.map((i) => i.id)).toEqual(['person', 'about_you', 'age', 'smoker', 'symptoms']);
+    expect(m.row('intro').items.map((i) => i.kind)).toEqual(['text', 'reference']);
+    expect(m.followUps('symptoms=other').map((q) => q.id)).toEqual(['other_symptom']);
+    expect(m.kindOf('finished:symptoms')).toBe('button');
+    expect(m.row('symptoms=none').exclusive).toBe(true);
+    // stay is omitted, other_symptom follows a value
+    expect(m.row('more_questions_1').items.map((i) => i.id)).toEqual(['weight', 'visit_date', 'notes', 'code', 'tags', 'missing_date']);
+    expect(m.statusIds).toEqual(['smoker=yes']);
+    expect(m.problems).toEqual([]);
+  });
+
+  test('reports names that do not resolve', () => {
+    const s = schema();
+    s.extensions.forms.value.intake.rules.push({ name: 'bad', when: ['nope=1'], then: [{ show: ['ghost'] }, { explode: ['x'] }] });
+    const m = buildFormModel(s, { variation: 'intake' });
+    const texts = m.problems.map((p) => p.text).join('\n');
+    expect(texts).toMatch(/"nope=1"/);
+    expect(texts).toMatch(/"ghost"/);
+    expect(texts).toMatch(/unknown action "explode"/);
+  });
+
+  test('condition shorthand', () => {
+    expect(parseCondition('a=b')).toEqual({ subject: 'a=b', operator: 'is_true', value: '' });
+    expect(parseCondition('not a=b').operator).toBe('is_false');
+    expect(parseCondition('!a').operator).toBe('is_false');
+  });
+});
+
+describe('form engine', () => {
+  const setup = () => {
+    const m = buildFormModel(schema(), { variation: 'intake' });
+    return { m, r: emptyResponses(m) };
+  };
+
+  test('a rule shows a hidden section and gives its advice once', () => {
+    const { m, r } = setup();
+    const before = evaluate(m, r);
+    expect(before.shown('smoking')).toBe(false);
+    const r2 = toggleChoice(m, r, 'smoker=yes');
+    const after = evaluate(m, r2);
+    expect(after.shown('smoking')).toBe(true);
+    expect(messagesFor(m, before, after, ['smoker=yes', 'smoker'])).toEqual([{ type: 'advice', messageId: 'm_quit', ruleId: 'r_smoker' }]);
+    // already holding: no repeat
+    expect(messagesFor(m, after, after, ['smoker=yes'])).toEqual([]);
+  });
+
+  test('pick-one toggles; exclusive values clear the others', () => {
+    const { m, r } = setup();
+    let x = toggleChoice(m, r, 'smoker=yes');
+    expect(x.values.smoker).toBe('yes');
+    x = toggleChoice(m, x, 'smoker=no');
+    expect(x.values.smoker).toBe('no');
+    x = toggleChoice(m, x, 'smoker=no');
+    expect(x.values.smoker).toBeUndefined();
+    x = toggleChoice(m, x, 'symptoms=fever');
+    x = toggleChoice(m, x, 'symptoms=cough');
+    expect(x.values.symptoms).toEqual(['cough', 'fever']);
+    x = toggleChoice(m, x, 'symptoms=none');
+    expect(x.values.symptoms).toEqual(['none']);
+    x = toggleChoice(m, x, 'symptoms=cough');
+    expect(x.values.symptoms).toEqual(['cough']);
+  });
+
+  test('follow-up questions show under their value; hidden answers stop counting', () => {
+    const { m, r } = setup();
+    let x = setValue(r, 'other_symptom', 'rash');
+    expect(evaluate(m, x).shown('other_symptom')).toBe(false);
+    expect(answerValues(m, evaluate(m, x), x, 'other_symptom')).toEqual([]);
+    x = toggleChoice(m, x, 'symptoms=other');
+    const st = evaluate(m, x);
+    expect(st.shown('other_symptom')).toBe(true);
+    expect(answerValues(m, st, x, 'other_symptom')).toEqual(['rash']);
+  });
+
+  test('Finished response triggers its rule only when pressed', () => {
+    const { m, r } = setup();
+    let x = toggleChoice(m, r, 'symptoms=cough');
+    x = toggleChoice(m, x, 'symptoms=fever');
+    const st = evaluate(m, x);
+    expect(messagesFor(m, evaluate(m, r), st, ['symptoms=fever', 'symptoms'])).toEqual([]);
+    const pressed = evaluate(m, x, 'finished:symptoms');
+    expect(messagesFor(m, st, pressed, ['finished:symptoms'])).toEqual([{ type: 'alert', messageId: 'm_doc', ruleId: 'r_cough_fever' }]);
+  });
+
+  test('typed answers in conditions; rules set and disable', () => {
+    const { m, r } = setup();
+    const x = setValue(r, 'age', '15');
+    const st = evaluate(m, x);
+    expect(st.selected.has('smoker=no')).toBe(true);
+    expect(st.enabled('smoker')).toBe(false);
+    expect(st.enabled('smoker=yes')).toBe(false);
+    expect(evaluate(m, setValue(r, 'age', '40')).selected.has('smoker=no')).toBe(false);
+  });
+
+  test('required questions, export and import', () => {
+    const { m, r } = setup();
+    expect(unanswered(m, evaluate(m, r), r).map((q) => q.id)).toEqual(['person']);
+    let x = setValue(r, 'person', 'Ana');
+    x = toggleChoice(m, x, 'symptoms=cough');
+    x = setValue(x, 'tags', ['a', 'b']);
+    const st = evaluate(m, x);
+    expect(unanswered(m, st, x)).toEqual([]);
+    const rec = exportResponses(m, st, x);
+    expect(rec.form).toBe('intake');
+    expect(rec.class).toBe('Visit');
+    expect(rec.answers).toEqual({ person: 'Ana', symptoms: ['cough'], tags: ['a', 'b'] });
+    expect(importResponses(JSON.parse(JSON.stringify(rec)))).toEqual({ values: x.values });
+    expect(toDataRow(m, st, x)).toEqual({ person: 'Ana', symptoms: 'cough', tags: 'a|b' });
+  });
+});
+
+describe('answer checks use the DataHarmonizer validator', () => {
+  const m = buildFormModel(schema(), {});
+  const check = makeChecker(m);
+  const q = (id) => m.row(id);
+  test('numbers', () => {
+    expect(check(q('age'), '30')).toBeUndefined();
+    expect(check(q('age'), '130')).toBe('The highest allowed value is 120.');
+    expect(check(q('age'), '-1')).toBe('The lowest allowed value is 0.');
+    expect(check(q('age'), '3.5')).toBe('Enter a whole number.');
+    expect(check(q('weight'), 'abc')).toBe('Enter a number.');
+    expect(check(q('weight'), '70.5')).toBeUndefined();
+  });
+  test('dates, date ranges, patterns, menus', () => {
+    expect(check(q('visit_date'), '2026-12-19')).toBeUndefined();
+    expect(check(q('visit_date'), '19/12/2026')).toBe('Enter a date as yyyy-MM-dd.');
+    expect(check(q('missing_date'), 'Missing')).toBeUndefined();
+    expect(check(q('stay'), '2026-01-01/2026-02-01')).toBeUndefined();
+    expect(check(q('stay'), '2026-03-01/2026-02-01')).toBe('The start date is after the end date.');
+    expect(check(q('stay'), '2026-03-01/')).toBe('Give both a start and an end date.');
+    expect(check(q('code'), 'AB123')).toBeUndefined();
+    expect(check(q('code'), 'ab12')).toBe("This doesn't match the expected form, two capitals and three digits.");
+    expect(check(q('symptoms'), ['cough', 'fever'])).toBeUndefined();
+    expect(check(q('symptoms'), ['sneeze'])).toBe('This value is not on the menu.');
+    expect(check(q('person'), '')).toBeUndefined();
+  });
+});
+
+describe('embedding a schema in the form page', () => {
+  test('round trip through the data element', () => {
+    const page = '<html><head><title>Form</title></head><body><script id="dh-form-data" type="application/json"></script></body></html>';
+    const yaml = fs.readFileSync(path.join(here, 'fixture.yaml'), 'utf8') + '\n# </script> stays inside\n';
+    const html = embedFormData(page, { yaml, variation: 'intake', title: 'Intake <form>' });
+    expect(html).toContain('<title>Intake &lt;form&gt;</title>');
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const got = readFormData(doc, { search: '' }, null);
+    expect(got.initial.variation).toBe('intake');
+    expect(Object.keys(got.schema.classes)).toContain('Visit');
+  });
+});

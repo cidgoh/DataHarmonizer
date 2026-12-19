@@ -1,0 +1,226 @@
+# Form Engine Help
+
+This page shows one table (class) of a DataHarmonizer schema as a form. The first part is for people filling in a form. The second part is for schema authors who set up forms in DataHarmonizer's Schema Editor.
+
+## Filling in a form
+
+### Moving around
+
+- The menu on the left lists the form's sections. **Back** and **Next** at the foot of each section follow the same order.
+- **All in one** shows every section on one page, which is handy for printing or a final check.
+- Some sections open as a list of parts. Choose a part to open it.
+- On a narrow screen, the menu button at the top left opens and closes the menu.
+
+### Answering
+
+- **Chips** are short menu choices. Click one to choose it; click it again to clear it. Where a question takes several answers, each chip turns on and off by itself.
+- **Option lists** work the same way for longer choices. A round mark means pick one; a square mark means pick any.
+- Some choices, such as "None of the above", clear your other choices for that question when you pick them. Picking another choice clears them in turn.
+- **Menus** open DataHarmonizer's searchable list when you click the field. Type to narrow the list, then choose with the mouse or the arrow keys and Enter. In a menu that takes several answers, tick each one, then press Enter or click away.
+- **Dates and times** open a calendar. You can also type the date in the box, in the format shown (for example 2026-12-19).
+- **Date ranges** have a start and an end date. The end date can't be before the start.
+- **Lists of free text** (several answers without a menu) open a chip editor. Type a value and press Enter to add it. Click a chip to change it, or its × to remove it.
+- **Numbers** show the lowest and highest values allowed under the box, when there are limits.
+- A red message under a question means the answer doesn't fit what the form expects, such as a number out of range or text in the wrong format. The banner at the top counts these and any required questions (marked *) still unanswered.
+- A choice with a dashed border, or marked "auto", was chosen by the form's rules from your other answers.
+
+### Questions that appear and disappear
+
+The form can show follow-up questions under a choice, and show or hide whole questions and sections, as you answer. An answer to a question that is hidden again no longer counts, but it is kept: if the question comes back, so does your answer.
+
+### Messages and help
+
+- An **i** button next to a question or choice opens its help in the **Messages** panel.
+- A **book** button opens a longer document. **Return to the form** closes it.
+- Some answers bring up advice or an alert in the Messages panel by themselves.
+
+### The "Finished response" button
+
+Some questions that take several answers end with a **Finished response** button. Press it when you have picked everything that applies to you.
+
+- Pressing it lets the form react to your full set of answers: any advice or alert for that combination appears in the Messages panel.
+- When a message appears, the page waits about 2 seconds so you can see it, then moves to the next question. With no message, it moves on at once.
+- **Move to the next question** in the menu turns this moving off (and the move after pick-one answers too).
+- Pressing the button doesn't save or submit anything, and you can change your answers and press it again.
+
+### Saving your answers
+
+- **Save answers** downloads your answers as a JSON file. Nothing is sent anywhere: the form runs entirely in your browser, from this one page.
+- **Open answers** loads a saved file back into the same form.
+- **Print** prints the current page. Choose **All in one** first to print everything.
+- **Start over** clears every answer, after asking.
+
+## Setting up a form (for schema authors)
+
+### Any schema works
+
+Any DataHarmonizer (LinkML) schema can be shown as a form, with no special marking. In Schema Editor, select a schema and a table (class), then choose **File > Demo selected Form** to try it, or **File > Export as standalone Form** to save it as one HTML page that works offline.
+
+Without any form settings, each slot of the class becomes a question, in rank order, grouped into sections by slot group. How a slot is asked follows its definition:
+
+- **range is an enumeration**: chips for up to 8 short choices, an option list for up to 20, otherwise DataHarmonizer's searchable menu. Multivalued slots take several choices. An enumeration's `is_a` hierarchy is shown indented.
+- **multivalued text** (no menu): the chip editor.
+- **integer, decimal, float, double**: a number box. `minimum_value` and `maximum_value` are checked.
+- **date, datetime, time**: DataHarmonizer's calendar. `minimum_value` and `maximum_value` are checked, as in DataHarmonizer (including `{today}`).
+- **DateRange**: two calendars, saved as an ISO 8601 interval `start/end`, for example `2026-01-01/2026-03-31`.
+- **text with a pattern**: checked against the pattern. A `structured_pattern` syntax is shown as a hint.
+- **any_of a type and a menu** (for example a date or a missing-value code): the type's box plus the menu's choices.
+- `required` slots are marked * and counted while they are shown.
+
+Answers are checked with DataHarmonizer's own Validator, so the form and the grid accept the same values.
+
+To use date ranges, add this type to the schema:
+
+```yaml
+types:
+  DateRange:
+    name: DateRange
+    typeof: string
+    uri: xsd:string
+    description: Two dates as an ISO 8601 interval, start/end.
+    pattern: '^\d{4}-\d{2}-\d{2}/\d{4}-\d{2}-\d{2}$'
+```
+
+### Form settings: extensions.forms
+
+Everything that only a form needs lives in the schema's `extensions`, under `forms`, one entry per form variation. The schema's classes, slots and enumerations stay as they are, so the same schema still works in DataHarmonizer's grid. A schema can hold several variations, for example a short and a full version of a questionnaire.
+
+```yaml
+extensions:
+  forms:
+    tag: forms
+    value:
+      bail_options:              # the variation's name
+        title: Bail Options
+        version: '0.5'
+        class: BailOptions       # the class whose slots are the questions
+        description: <p>Shown above the first section.</p>
+        status: [risk_level=high, risk_level=low]   # values shown as status chips at the top
+        sections: [...]
+        slots: {...}
+        enums: {...}
+        messages: {...}
+        rules: [...]
+        locales: {fr: {...}}     # translated parts of this variation
+```
+
+Text fields marked *html* below may hold simple HTML: paragraphs, line breaks, bold, italic, lists, links, tables and headings. Scripts and styles are dropped.
+
+### Names used in sections, messages and rules
+
+- `slot` names a question.
+- `slot=value` names one menu value of a question (use the permissible value's text).
+- `finished:slot` names a question's Finished response button.
+- Section, text block, reference, message and rule names are the ones you give them. Every name must be unique within a form.
+
+### Sections
+
+```yaml
+sections:
+  - name: introduction
+    title: Introduction
+    section_type: content        # content, questionnaire, report or printable_form
+    description: <p>html</p>
+    items:
+      - text: <p>A block of text (html).</p>
+        name: intro_note         # optional; needed to show or hide it with a rule
+        title: Optional heading
+      - slot: accused_name       # a question (a bare slot name works too)
+      - slot_group: charges      # every slot of a slot group not placed yet
+      - reference:
+          name: Criminal Code s. 515
+          description: Judicial interim release (html)
+          see_also: https://laws-lois.justice.gc.ca/eng/acts/c-46/section-515.html
+    sections: [...]              # parts within the section
+    parts_as_pages: true         # list the parts as cards, each opening as its own page
+    initially: visible           # visible, hidden or disabled
+```
+
+Questions in a questionnaire section are numbered. Slots of the class that no section places are added at the end under "More questions", unless the variation sets `unplaced: omit` or the slot's settings say `omit: true`.
+
+### Question settings: slots
+
+```yaml
+slots:
+  s1_relationship:
+    prompt: <p>The question as asked on the form (html).</p>
+    description: A hint under the question (defaults to the slot's description).
+    placeholder: Shown in an empty box
+    required: true               # on the form only
+    initially: hidden            # visible, hidden or disabled
+    follows: s1_ccd=yes          # a follow-up shown under that choice while it is chosen
+    help: [m_relationship]       # message buttons beside the question
+    widget: list                 # chips, list or menu (for menus); textarea or daterange
+    multiline: true              # a text box of several lines
+    finish_button: true          # a Finished response button; or a label of your own
+    exclusive_values: [none]     # values that clear the question's other choices
+    values:                      # settings for this slot's menu values only
+      none: {label: <b>None</b> of the above}
+```
+
+Without `prompt`, the question shows the slot's title, with its description underneath.
+
+### Menu value settings: enums
+
+```yaml
+enums:
+  ChargeMenu:
+    permissible_values:
+      none_of_the_above:
+        exclusive: true          # picking it clears the other choices; picking another clears it
+        label: <p>None of the above</p>   # html label (defaults to the title, then the text)
+        description: A hint under the choice in an option list (html)
+        help: [m_none]
+        initially: hidden
+        selected: true           # chosen when the form opens
+```
+
+A question where one answer must replace all the others, such as a list of checkboxes ending in "none of the above", is a multivalued slot with that value marked `exclusive`.
+
+### Messages
+
+```yaml
+messages:
+  m_relationship:
+    type: help                   # help or document
+    title: Relationship
+    description: <p>html</p>
+```
+
+A help message opens in the Messages panel. A document opens as a page over the form, with a button back to the form.
+
+### Rules
+
+Rules show, hide, enable, disable, set and clear parts of the form, and give messages, from the answers.
+
+```yaml
+rules:
+  - name: r_young_person
+    match: all                   # all, any or none of the conditions
+    when:
+      - age=17                   # a typed answer equal to 17
+      - s1_ccd=yes               # a menu value is chosen
+      - not s2_x=no              # not chosen
+      - {subject: age, operator: less_than, value: 18}
+      - r_other_rule             # another rule holds
+    then:
+      - show: [section_youth, s3_school]
+      - set: [risk_level=high]
+      - advice: [m_youth]
+    else:
+      - hide: [section_youth]
+    triggers: [finished:s4_flags]  # optional, see below
+```
+
+- **Conditions**: a menu value (`slot=value`) is true while chosen. A question alone is true while answered. A rule is true while it holds, a section or text block while shown, a Finished response button only while it is being pressed. Operators: `is_true`, `is_false`, `equals`, `not_equals`, `less_than`, `at_most`, `greater_than`, `at_least`, `contains`, `matches` (a regular expression), `count_at_least` and `count_at_most` (number of answers).
+- **State actions**: `show`, `hide`, `enable`, `disable` (sections, questions, values, text blocks, buttons), `set` and `clear` (menu values). Rules run in order and a later rule wins over an earlier one. Showing an item also shows the question and sections it sits in, but a follow-up question still needs its choice.
+- **Message actions**: `advice`, `alert`, `info` show a message in the Messages panel; `document` opens a document. A rule without triggers gives its messages when it starts to hold (or, for `else`, stops holding). A rule with `triggers` gives them each time one of those items changes or is pressed while the rule applies. Name `finished:slot` as the trigger to react once the respondent has finished a pick-any question.
+- Rules that set values other rules test are run again until nothing changes. If they never settle, the form lists a problem.
+
+### Translations
+
+When the schema has `extensions.locales`, a Language menu appears. The form uses the locale's slot and enumeration titles and descriptions, then the variation's own `locales.<language>` part for form text.
+
+### Problems
+
+Names that don't resolve, duplicate names and unknown actions are listed under **form problems** in the menu. The form still runs and skips what it can't resolve.

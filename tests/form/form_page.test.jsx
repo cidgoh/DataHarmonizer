@@ -1,0 +1,137 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import React, { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import FormPage, { BUTTON_MOVE_DELAY_MS } from '@/lib/form/FormApp.jsx';
+import { schemaFromText } from '@/lib/form/load.js';
+
+// The form page in jsdom: chips, follow-ups, rules, the Finished response
+// button and DataHarmonizer's menu editor inside a form field.
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const schema = schemaFromText(fs.readFileSync(path.join(here, 'fixture.yaml'), 'utf8'), 'fixture.yaml');
+
+beforeAll(() => {
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  HTMLDialogElement.prototype.showModal ??= function () { this.open = true; };
+  HTMLDialogElement.prototype.close ??= function () { this.open = false; };
+  Element.prototype.scrollIntoView ??= function () {};
+  window.scrollTo = () => {};
+});
+
+let root;
+let host;
+function mount(props) {
+  host = document.createElement('div');
+  document.body.appendChild(host);
+  root = createRoot(host);
+  act(() => root.render(<FormPage schema={schema} {...props} />));
+  return host;
+}
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+  document.body.innerHTML = '';
+  vi.useRealTimers();
+});
+
+const navButton = (name) => [...host.querySelectorAll('.sidenav button')].find((b) => b.textContent.includes(name));
+const click = (el) => act(() => el.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+const q = (id) => host.querySelector(`[data-element="${id}"]`);
+const chip = (id, label) => [...q(id).querySelectorAll('button.chip')].find((b) => b.textContent.trim() === label);
+
+describe('form page', () => {
+  test('opens on the first section of the form variation, with text and references', () => {
+    mount({});
+    expect(host.querySelector('.form-title').textContent).toBe('Intake form');
+    expect(host.querySelector('h1').textContent).toBe('Introduction');
+    expect(host.textContent).toContain('Welcome.');
+    expect(host.querySelector('.references a').getAttribute('href')).toBe('https://example.com/guide');
+  });
+
+  test('a chip answer runs the rules: hidden section shown, advice and status chip', () => {
+    mount({});
+    click(navButton('About you'));
+    expect(navButton('Smoking')).toBeUndefined();
+    click(chip('smoker', 'Yes'));
+    expect(chip('smoker', 'Yes').getAttribute('aria-checked')).toBe('true');
+    expect(navButton('Smoking')).toBeDefined();
+    expect(host.querySelector('.message.advice').textContent).toContain('Ask about quitting.');
+    expect(host.querySelector('.chip.status.on').textContent).toContain('Yes');
+  });
+
+  test('a follow-up appears under its value; exclusive value clears the others', () => {
+    mount({});
+    click(navButton('About you'));
+    expect(q('other_symptom')).toBeNull();
+    click(chip('symptoms', 'other'));
+    expect(q('other_symptom')).not.toBeNull();
+    click(chip('symptoms', 'cough'));
+    click(chip('symptoms', 'None of these'));
+    expect(chip('symptoms', 'cough').getAttribute('aria-checked')).toBe('false');
+    expect(chip('symptoms', 'None of these').getAttribute('aria-checked')).toBe('true');
+    expect(q('other_symptom')).toBeNull();
+  });
+
+  test('Finished response gives its message, then moves on after the delay', () => {
+    vi.useFakeTimers();
+    mount({});
+    click(navButton('All in one')); // so a question follows this one on the page
+    click(chip('symptoms', 'cough'));
+    click(chip('symptoms', 'fever'));
+    expect(host.querySelector('.message.alert')).toBeNull();
+    const finished = [...q('symptoms').querySelectorAll('button')].find((b) => b.textContent === 'Finished response');
+    const spy = vi.fn();
+    Element.prototype.scrollIntoView = spy;
+    click(finished);
+    expect(host.querySelector('.message.alert').textContent).toContain('The guide.');
+    expect(spy).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(BUTTON_MOVE_DELAY_MS));
+    expect(spy).toHaveBeenCalled();
+  });
+
+  test('typed answers are checked, and a rule disables a question', () => {
+    mount({});
+    click(navButton('About you'));
+    const input = q('age').querySelector('input');
+    const type = (el, v) => act(() => {
+      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+      set.call(el, v);
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    type(input, '200');
+    act(() => input.dispatchEvent(new FocusEvent('focusout', { bubbles: true })));
+    expect(q('age').querySelector('.field-problem').textContent).toContain('The highest allowed value is 120.');
+    type(input, '15');
+    expect(q('age').querySelector('.field-problem')).toBeNull();
+    expect(chip('smoker', 'No').getAttribute('aria-checked')).toBe('true');
+    expect(chip('smoker', 'Yes').disabled).toBe(true);
+  });
+
+  test('a long menu opens DataHarmonizer\'s select editor in the field', () => {
+    const s = structuredClone(schema);
+    for (let i = 0; i < 30; i++) s.enums.PronounMenu.permissible_values[`p${i}`] = { text: `p${i}` };
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    root = createRoot(host);
+    act(() => root.render(<FormPage schema={s} initial={{ variation: null }} />));
+    const field = q('about_you').querySelector('.editor-field');
+    click(field);
+    const options = [...document.querySelectorAll('.dhg-dropdown .dhg-option')];
+    expect(options.map((o) => o.textContent)).toContain('they');
+    act(() => {
+      const o = options.find((x) => x.textContent === 'they');
+      o.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      o.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    expect(q('about_you').querySelector('.editor-field').textContent).toContain('they');
+  });
+
+  test('Form Engine Help opens from the menu', () => {
+    mount({});
+    click(navButton('Form Engine Help'));
+    const dlg = [...host.querySelectorAll('dialog')].find((d) => d.open);
+    expect(dlg.textContent).toContain('The "Finished response" button');
+  });
+});

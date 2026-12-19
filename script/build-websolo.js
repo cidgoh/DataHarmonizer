@@ -151,7 +151,7 @@ fs.writeFileSync(
 console.log('\nBuilding...\n');
 
 const cmd =
-  'vite build --config web/vite.config.js && ' +
+  'vite build --config web/vite.config.js --mode form && vite build --config web/vite.config.js && ' +
   'vite build --config web/vite.config.js --mode schema_builder';
 
 let buildOk = false;
