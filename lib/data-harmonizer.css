@@ -419,3 +419,33 @@ td.hide {
 .compare-new.is-created::before { content: "CREATED: "; }
 .compare-old.is-deleted::before { content: "DELETED: "; }
 .compare-summary { font-size: 0.85rem; border-top: 1px solid #dee2e6; padding-top: 6px; }
+
+/* Schema Editor: Form tab (lib/form/FormTab.js) */
+#form-tab-pane { padding: 0; }
+.form-tab { display: flex; flex-direction: column; gap: 4px; }
+.form-tab-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 8px; border-bottom: 1px solid #dee2e6; background: #fff; font-size: 0.875rem; }
+.form-tab-bar label { display: flex; align-items: center; gap: 4px; margin: 0; }
+.form-tab-bar select, .form-tab-bar input { font-size: 0.875rem; padding: 1px 4px; }
+.form-tab-sep { width: 1px; height: 22px; background: #dee2e6; }
+.form-tab-problems { margin-left: auto; color: #2e7d32; cursor: help; }
+.form-tab-problems.has-problems { color: #b8650a; }
+.form-tab-message { padding: 0 8px; color: #6c757d; font-size: 0.875rem; }
+.form-tab-message:empty { display: none; }
+.form-tab-tier-bar { display: flex; align-items: center; gap: 12px; padding: 2px 8px; font-size: 0.875rem; }
+.form-tab-pills .nav-link { padding: 3px 10px; }
+.form-tab-all { margin: 0; display: flex; align-items: center; gap: 4px; }
+.form-tab-related { color: #6c757d; }
+.form-tab-top { height: 40vh; }
+.form-tab-detail { height: 30vh; }
+.form-tab-table td.form-tab-html { cursor: pointer; color: #1d3f9c; }
+
+/* WYSIWYG dialog for form content (lib/form/htmlEditor.js) */
+.dh-html-editor-overlay { position: fixed; inset: 0; z-index: 100000; background: rgb(0 0 0 / 35%); display: flex; align-items: center; justify-content: center; }
+.dh-html-editor { width: min(820px, 94vw); max-height: 90vh; display: flex; flex-direction: column; background: #fff; border-radius: 8px; box-shadow: 0 10px 40px rgb(0 0 0 / 30%); }
+.dh-html-editor-head { padding: 10px 14px; border-bottom: 1px solid #dee2e6; }
+.dh-html-editor-tools { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 10px; border-bottom: 1px solid #dee2e6; align-items: center; }
+.dh-html-editor-source { margin: 0 0 0 auto; font-size: 0.85rem; display: flex; gap: 4px; align-items: center; }
+.dh-html-editor-body, .dh-html-editor-code { min-height: 260px; max-height: 60vh; overflow: auto; padding: 10px 14px; outline: none; }
+.dh-html-editor-code { font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace; border: 0; resize: vertical; }
+.dh-html-editor-body p { margin: 0 0 8px; }
+.dh-html-editor-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 14px; border-top: 1px solid #dee2e6; }

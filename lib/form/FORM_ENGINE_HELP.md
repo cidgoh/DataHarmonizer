@@ -81,6 +81,22 @@ types:
     pattern: '^\d{4}-\d{2}-\d{2}/\d{4}-\d{2}-\d{2}$'
 ```
 
+### The Form tab in Schema Editor
+
+Select a schema, then open the **Form** tab. Choose a form from the **Form** menu, or press **New form…** to start one for the table selected on the Class tab; it starts with one section per slot group. **Demo form** opens it in a new window.
+
+The tab has two tiers of tables:
+
+- **Questions and text** (top): each section's questions, text blocks and references, in order. A question's row holds its form-only settings: wording, input type, the value it follows, Finished response label, help messages, required. Add a text block or reference by typing in the empty row at the end and setting its kind. Slots with no section are listed last and go under "More questions"; tick **Omit** to leave one off the form.
+- **Sections** (top): the form's sections, which section each is part of, its type and description.
+- **Menu values**, **Rules** and **Messages** (second tier): what relates to the row selected above, such as the selected question's menu values, the rules that test or act on it, and the help or document messages it uses. Tick **Show all records** to see every record.
+
+Click a cell of wording, text, description or message content to edit it in a formatting editor. **Edit HTML** shows the source.
+
+In the Rules table, each condition and each action is a chip: a condition such as `smoker=yes` or `age less_than 18`, an action such as `show: section_youth, s3_school`.
+
+The form's problems (names that don't resolve) are counted at the top right of the tab; point at the count to read them. Everything is saved with the schema, under `extensions.forms`.
+
 ### Form settings: extensions.forms
 
 Everything that only a form needs lives in the schema's `extensions`, under `forms`, one entry per form variation. The schema's classes, slots and enumerations stay as they are, so the same schema still works in DataHarmonizer's grid. A schema can hold several variations, for example a short and a full version of a questionnaire.

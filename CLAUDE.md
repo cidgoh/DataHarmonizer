@@ -52,12 +52,21 @@ Yarn is the package manager.
   shown, so rows can be hidden and sorted), `DHGrid.jsx` (drawing),
   `HotShim.jsx` (the Handsontable-style API that DH code calls),
   `editors.jsx`, `columns.js`, `grid.css`. `lib/grid/README.md` describes it.
-- `web/templates/form/` is the Form template: a 1-many schema for
-  authoring forms, surveys and questionnaires (sections of typed elements,
-  rules in three tabs, an `html` type for rich text). Its README explains the
-  tabs and rule semantics; the form engine that presents forms lives in
-  ddooley/survey (branch `react-engine`). `tests/jest/form_template.test.js`
-  validates its example.
+- `lib/form/` shows any schema's class as a form: `model.js` reads the
+  class and its form layout in `extensions.forms.<form name>` (sections,
+  question wording, follow-ups, exclusive values, messages, rules), `engine.js`
+  runs the rules, `validate.js` checks answers with `Validator.js`,
+  `FormApp.jsx` is the form page (it reuses the grid's editors), `FormTab.js`
+  is Schema Editor's Form tab (tables in `formTables.js`, WYSIWYG dialog in
+  `htmlEditor.js`). `FORM_ENGINE_HELP.md` is the user and author guide, shown
+  inside the form. `web/form.html` builds to `web/form-dist/form.html`
+  (`yarn build:form`, run first by `yarn build:web`); Schema Builder carries it
+  as text (`virtual:dh-form-page`) for File > Demo selected Form and Export as
+  standalone Form. Tests are in `tests/form/`.
+- `web/templates/bail_options/` is the Bail Options form as a schema plus
+  `extensions.forms`, converted by `script/form_template_to_schema.py` from a
+  form made with the older Form template (`web/templates/form/`, 1-many
+  tables of sections, elements, choices and rules).
 - `docs/README_developer.md` covers the app's code and the grid's page
   structure for writing Playwright selectors.
 - The `grid` branch of this repository holds the same grid as a demo in
