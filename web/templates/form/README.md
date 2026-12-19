@@ -77,8 +77,10 @@ other text columns keep plain editing.
 
 - `choice_type`: empty follows the question; `exclusive` clears the other
   choices (like "None of the above"); `inclusive` can be picked alongside
-  others in a single-choice question; `button` runs rules when pressed (its
-  `value` is its label); `with_text` adds a text box.
+  others in a single-choice question; `button` says the respondent has finished the
+  question: its rules give their messages, then the engine moves to the next
+  question, two seconds later if a message appeared (its `value` is its
+  label, "Finished response" when empty); `with_text` adds a text box.
 - `initially`: `visible` (default), `hidden` or `disabled`.
 - A follow-up element (one with `parent_choice_id`) appears only while its
   choice is selected, and its answers stop counting when the choice is

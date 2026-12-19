@@ -957,7 +957,7 @@
         },
         "value": {
           "name": "value",
-          "description": "The value stored in collected answers when this choice is selected; the choice ID is used when empty. For a button, its label.",
+          "description": "The value stored in collected answers when this choice is selected; the choice ID is used when empty. For a button, its label (Finished response when empty).",
           "rank": 6
         },
         "choice_type": {
@@ -1102,7 +1102,7 @@
         },
         "value": {
           "name": "value",
-          "description": "The value stored in collected answers when this choice is selected; the choice ID is used when empty. For a button, its label.",
+          "description": "The value stored in collected answers when this choice is selected; the choice ID is used when empty. For a button, its label (Finished response when empty).",
           "title": "Value",
           "from_schema": "https://example.com/Form",
           "rank": 6,
@@ -1116,7 +1116,7 @@
         },
         "choice_type": {
           "name": "choice_type",
-          "description": "Leave empty to follow the question (single or multiple). Exclusive clears the question's other choices when picked, like \"None of the above\". Inclusive can be picked alongside others in a single-choice question. A button runs its rules when pressed. With text adds a text box, like \"Other, please specify\".",
+          "description": "Leave empty to follow the question (single or multiple). Exclusive clears the question's other choices when picked, like \"None of the above\". Inclusive can be picked alongside others in a single-choice question. A button (labelled Finished response unless its value says otherwise) tells the form the respondent has finished the question: its rules give their messages, then the page moves on to the next question. With text adds a text box, like \"Other, please specify\".",
           "title": "Choice type",
           "from_schema": "https://example.com/Form",
           "rank": 7,
@@ -2415,7 +2415,7 @@
     },
     "choice_type": {
       "name": "choice_type",
-      "description": "Leave empty to follow the question (single or multiple). Exclusive clears the question's other choices when picked, like \"None of the above\". Inclusive can be picked alongside others in a single-choice question. A button runs its rules when pressed. With text adds a text box, like \"Other, please specify\".",
+      "description": "Leave empty to follow the question (single or multiple). Exclusive clears the question's other choices when picked, like \"None of the above\". Inclusive can be picked alongside others in a single-choice question. A button (labelled Finished response unless its value says otherwise) tells the form the respondent has finished the question: its rules give their messages, then the page moves on to the next question. With text adds a text box, like \"Other, please specify\".",
       "title": "Choice type",
       "from_schema": "https://example.com/Form",
       "domain_of": [

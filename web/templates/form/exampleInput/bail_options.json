@@ -2306,7 +2306,7 @@
         "order": 8,
         "description": "Press this to proceed to next question.",
         "choice_type": "button",
-        "value": "Done",
+        "value": "Finished response",
         "author_notes": "DONE: Checkboxes 1-6 trigger advice help_8"
       },
       {
@@ -2497,7 +2497,7 @@
         "order": 5,
         "description": " ",
         "choice_type": "button",
-        "value": "Done",
+        "value": "Finished response",
         "author_notes": "Done: alerts help_17 if one of identity/address/immigration status is checked."
       },
       {
