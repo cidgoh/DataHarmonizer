@@ -4,8 +4,9 @@ The Bail Options in British Columbia questionnaire, as a LinkML schema whose
 class `BailOptions` holds one slot per question, with the form's layout,
 wording, messages and rules in `extensions.forms.bail_options`.
 
-It was converted from the original site (ddooley/survey) by way of the Form
-template (`web/templates/form`):
+It was converted from the original site by way of an earlier Form template
+(1-many tables, since replaced by Schema Editor's Form tab), whose data file
+is `forms/bail_options.json` in ddooley/survey:
 
     python script/form_template_to_schema.py path/to/bail_options.json web/templates/bail_options --class BailOptions
 

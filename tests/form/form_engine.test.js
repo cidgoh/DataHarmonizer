@@ -180,6 +180,17 @@ describe('answer checks use the DataHarmonizer validator', () => {
   });
 });
 
+test('menu answers pass when the schema leaves permissible value text to the key (Schema Editor YAML)', () => {
+  const text = fs.readFileSync(path.join(here, 'fixture.yaml'), 'utf8').replace(/\{text: [^,}]+,?\s*/g, '{');
+  expect(text).not.toMatch(/\{text:/);
+  const s = schemaFromText(text, 'fixture.yaml');
+  expect(s.enums.SymptomMenu.permissible_values.cough.text).toBe('cough');
+  const m = buildFormModel(s, {});
+  const check = makeChecker(m);
+  expect(check(m.row('symptoms'), ['cough', 'none'])).toBeUndefined();
+  expect(check(m.row('smoker'), 'yes')).toBeUndefined();
+});
+
 describe('embedding a schema in the form page', () => {
   test('round trip through the data element', () => {
     const page = '<html><head><title>Form</title></head><body><script id="dh-form-data" type="application/json"></script></body></html>';

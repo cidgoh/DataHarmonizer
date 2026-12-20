@@ -64,9 +64,9 @@ Yarn is the package manager.
   as text (`virtual:dh-form-page`) for File > Demo selected Form and Export as
   standalone Form. Tests are in `tests/form/`.
 - `web/templates/bail_options/` is the Bail Options form as a schema plus
-  `extensions.forms`, converted by `script/form_template_to_schema.py` from a
-  form made with the older Form template (`web/templates/form/`, 1-many
-  tables of sections, elements, choices and rules).
+  `extensions.forms`, converted by `script/form_template_to_schema.py` from
+  the JSON of the earlier Form template (1-many tables of sections, elements,
+  choices and rules; removed in favour of the Form tab).
 - `docs/README_developer.md` covers the app's code and the grid's page
   structure for writing Playwright selectors.
 - The `grid` branch of this repository holds the same grid as a demo in

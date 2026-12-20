@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Convert a form made with DataHarmonizer's Form template (web/templates/form,
-saved as JSON) into a LinkML schema whose class holds the form's questions,
+"""Convert a form made with DataHarmonizer's earlier Form template (1-many tables
+Forms, Sections, Elements, Choices, Messages, Rules, RuleConditions,
+RuleActions, saved as JSON; since replaced by Schema Editor's Form tab) into a LinkML schema whose class holds the form's questions,
 with the form's layout, messages and rules in extensions.forms.
 
     python script/form_template_to_schema.py FORM.json OUT_FOLDER [--class NAME] [--form FORM_ID]
