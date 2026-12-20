@@ -47,7 +47,7 @@ describe('Form tab', () => {
   });
 
   test('Form details holds the form settings, rename and delete', () => {
-    const { store } = makeTab();
+    const { tab, store } = makeTab();
     const pills = [...document.querySelectorAll('[data-tier="detail"] [data-table]')].map((a) => a.textContent);
     expect(pills).toEqual(['Form details', 'Sections', 'Question choices', 'Rules', 'Messages']);
     expect([...document.querySelectorAll('[data-tier="top"] [data-table]')].map((a) => a.textContent)).toEqual(['Questions and text']);
@@ -57,6 +57,11 @@ describe('Form tab', () => {
     }
     act(() => document.querySelector('[data-tier="detail"] [data-table="details"]').click());
     expect(details.style.display).toBe('');
+    // The description shows in full, as html with safe tags only.
+    const desc = document.getElementById('form-tab-description-text');
+    expect(desc.textContent).toBe('(none)');
+    act(() => tab.showDescription('<p>First</p><p>Second <b>bold</b><img src=x onerror="alert(1)"></p><script>alert(2)</script>'));
+    expect(desc.innerHTML).toBe('<div class="html"><p>First</p><p>Second <strong>bold</strong></p></div>');
     expect(document.querySelector('.form-tab-all').style.display).toBe('none');
     const title = document.getElementById('form-tab-title');
     act(() => { title.value = 'Clinic intake'; title.dispatchEvent(new Event('change')); });
