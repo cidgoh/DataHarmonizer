@@ -369,7 +369,7 @@
       }
     }
   },
-  "BailOptions": {
+  "bail_options": {
     "folder": "bail_options",
     "id": "https://example.com/bail_options",
     "version": "0.5",
