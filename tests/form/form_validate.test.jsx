@@ -145,6 +145,17 @@ describe('names and questions', () => {
   });
 });
 
+describe('message menus', () => {
+  test('help and Show menus give each message\'s id and title', () => {
+    const { tab } = bail();
+    const m = tab.tables.messages.find((x) => x.id && x.title);
+    const label = tab.dynamicMenus().messages.find((o) => o._id === m.id).label;
+    expect(label.startsWith(`${m.id}: `)).toBe(true);
+    expect(label).toContain(m.title.slice(0, 20));
+    expect(tab.dynamicMenus().rule_show.find((o) => o._id === m.id).label).toBe(label);
+  });
+});
+
 describe('follow-up questions', () => {
   test('Follows question and Follows answer: the answer menu follows the question', () => {
     const { tab, store } = makeTab('tests/form/fixture.yaml', 'form_test', 'Visit');
