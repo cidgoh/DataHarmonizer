@@ -90,7 +90,7 @@ types:
 
 ### The Form tab in Schema Editor
 
-Select a schema, then open the **Form** tab. Choose a form from the **Form** menu, or press **New form…** to start one for the table selected on the Class tab; it starts with one section per slot group. **Demo form** opens it in a new window.
+Select a schema on the Schema tab, then open the **Form** tab; the tab and the File menu's form items stay greyed until a schema is selected. Choose a form from the **Form** menu, or press **New form…** to start one for the table selected on the Class tab; it starts with one section per slot group. **Demo form** opens it in a new window.
 
 The tab has two tiers of tables:
 

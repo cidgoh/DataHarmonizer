@@ -84,14 +84,20 @@ describe('Form tab', () => {
     expect(r[3]).toEqual({ name: 'r_new', when: ['smoker=yes'], then: [{ info: ['m_smoke'] }] });
   });
 
-  test('with no schema row selected, the tab edits the first schema loaded', () => {
+  test('with no schema row selected, the tab and the File menu form items are greyed', () => {
     const { tab, se } = makeTab();
-    se.getSchemaEditorSelectedSchema = () => null;
-    se.context.dhs = { Schema: { slot_name_to_column: { name: 0 }, hot: { countSourceRows: () => 2, getSourceDataAtCell: (r) => ['DH_LinkML', 'form_test'][r] } } };
-    tab.schemaName = null;
+    document.body.insertAdjacentHTML('beforeend',
+      '<span class="dropdown-item disabled" id="demo-form-button"></span><span class="dropdown-item disabled" id="export-form-button"></span>');
+    const greyed = () => ['form-tab-btn', 'demo-form-button', 'export-form-button']
+      .map((id) => document.getElementById(id).classList.contains('disabled'));
     act(() => tab.refresh());
-    expect(document.getElementById('form-tab-btn').classList.contains('disabled')).toBe(false);
-    expect(document.getElementById('form-tab-variation').value).toBe('intake');
+    expect(greyed()).toEqual([false, false, false]);
+    se.getSchemaEditorSelectedSchema = () => null;
+    act(() => tab.refresh());
+    expect(greyed()).toEqual([true, true, true]);
+    expect(document.getElementById('form-tab-message').textContent).toMatch(/Select a schema/);
+    document.getElementById('demo-form-button').remove();
+    document.getElementById('export-form-button').remove();
   });
 
   test('a new form starts from the table\'s slot groups', () => {
