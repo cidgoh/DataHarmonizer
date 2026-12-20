@@ -14,7 +14,7 @@ This page shows one table (class) of a DataHarmonizer schema as a form. The firs
 ### Answering
 
 - **Chips** are short menu choices. Click one to choose it; click it again to clear it. Where a question takes several answers, each chip turns on and off by itself.
-- **Option lists** work the same way for longer choices. A round mark means pick one; a square mark means pick any.
+- **Option lists** work the same way, for choices too long for chips. A round mark means pick one; a square mark means pick any.
 - Some choices, such as "None of the above", clear your other choices for that question when you pick them. Picking another choice clears them in turn.
 - **Menus** open DataHarmonizer's searchable list when you click the field. Type to narrow the list, then choose with the mouse or the arrow keys and Enter. In a menu that takes several answers, tick each one, then press Enter or click away.
 - **Dates and times** open a calendar. You can also type the date in the box, in the format shown (for example 2026-12-19).
@@ -65,13 +65,13 @@ Any DataHarmonizer (LinkML) schema can be shown as a form, with no special marki
 
 Without any form settings, each slot of the class becomes a question, in rank order, grouped into sections by slot group. How a slot is asked follows its definition:
 
-- **range is an enumeration**: chips for up to 8 short choices, an option list for up to 20, otherwise DataHarmonizer's searchable menu. Multivalued slots take several choices. An enumeration's `is_a` hierarchy is shown indented.
+- **range is an enumeration**: chips when its values fit on one row, otherwise DataHarmonizer's pulldown menu (searchable; multivalued slots take several choices). Values with their own help or hint are shown as an option list instead, so the help stays visible; `widget: list` asks for an option list anywhere. An enumeration's `is_a` hierarchy is shown indented.
 - **multivalued text** (no menu): the chip editor.
 - **integer, decimal, float, double**: a number box. `minimum_value` and `maximum_value` are checked.
 - **date, datetime, time**: DataHarmonizer's calendar. `minimum_value` and `maximum_value` are checked, as in DataHarmonizer (including `{today}`).
 - **DateRange**: two calendars, saved as an ISO 8601 interval `start/end`, for example `2026-01-01/2026-03-31`.
 - **text with a pattern**: checked against the pattern. A `structured_pattern` syntax is shown as a hint.
-- **any_of a type and a menu** (for example a date or a missing-value code): the type's box plus the menu's choices.
+- **any_of a type and a menu** (for example a date or text, or a missing-value code): the type's box, then "or" and the menu's values, as chips when they fit on one row, otherwise as a pulldown. The form setting `menu_beside_input: true` (on the Form tab, **Menus beside text boxes**) always puts a pulldown of the menu on the same line as the box.
 - `required` slots are marked * and counted while they are shown.
 
 Answers are checked with DataHarmonizer's own Validator, so the form and the grid accept the same values.
@@ -121,6 +121,7 @@ extensions:
         status: [risk_level=high, risk_level=low]   # values shown as status chips at the top
         randomize_questions: true   # see "Randomized order" below
         randomize_choices: true
+        menu_beside_input: true     # a typed answer's menu as a pulldown on the box's line
         sections: [...]
         slots: {...}
         enums: {...}

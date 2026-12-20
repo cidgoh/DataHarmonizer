@@ -6333,13 +6333,16 @@
                 "info_2",
                 "info_2.1",
                 "info_6"
-              ]
+              ],
+              "widget": "list"
             },
             "IDAYBJEC": {
-              "follows": "IDA5J0HE=yes"
+              "follows": "IDA5J0HE=yes",
+              "widget": "list"
             },
             "IDAIQYVD": {
-              "follows": "IDATO0HE=yes"
+              "follows": "IDATO0HE=yes",
+              "widget": "list"
             },
             "IDAC5V4D": {
               "prompt": "<p>Are you agreeable to a Police Release <strong>with conditions</strong> pursuant to section 499 or 503 of the Criminal Code?</p>",
@@ -6347,10 +6350,12 @@
               "help": [
                 "info_2",
                 "info_6"
-              ]
+              ],
+              "widget": "list"
             },
             "IDATGEGC": {
-              "follows": "IDA4KPAI=yes"
+              "follows": "IDA4KPAI=yes",
+              "widget": "list"
             },
             "IDAIVKAI": {
               "prompt": "<p>Is there any indication that the accused does not understand the process and/or is not able to instruct counsel?</p>",
@@ -6363,17 +6368,20 @@
               "follows": "IDANLEBI=yes"
             },
             "IDA2EBJH": {
-              "follows": "IDAKTZHC=yes"
+              "follows": "IDAKTZHC=yes",
+              "widget": "list"
             },
             "IDAQGBJH": {
               "follows": "IDA2EBJH=s3_isbreachofficer"
             },
             "IDA32EJC": {
               "prompt": "<p>Given the nature of the breach and the accused's history on this file and his/her criminal record, which form of bail would satisfy the accused release?</p>",
-              "follows": "IDAL4EJC=seeking_a_finding_by_the_jjp_under_s_2"
+              "follows": "IDAL4EJC=seeking_a_finding_by_the_jjp_under_s_2",
+              "widget": "list"
             },
             "IDA2CW1C": {
-              "follows": "IDAMMEBI=s1_unendorsed"
+              "follows": "IDAMMEBI=s1_unendorsed",
+              "widget": "list"
             },
             "IDAWABJH": {
               "prompt": "<p>Have they recently been released from a jail sentence? In order to answer this you should consult Justin and obtain a \"Justin Summary\" if possible.</p>",
@@ -6400,7 +6408,11 @@
               "follows": "IDAJNYWC=no"
             },
             "IDAM4ROH": {
-              "follows": "IDAVBQCD=yes"
+              "follows": "IDAVBQCD=yes",
+              "widget": "list"
+            },
+            "IDASSUID": {
+              "widget": "list"
             },
             "IDAMQNUC": {
               "follows": "IDASSUID=theft_under_over_5000_s_334_or_psp_over"
@@ -6415,7 +6427,8 @@
               "follows": "IDASSUID=break_and_enter"
             },
             "IDACUNUC": {
-              "follows": "IDASSUID=assault_utter_threat_criminal"
+              "follows": "IDASSUID=assault_utter_threat_criminal",
+              "widget": "list"
             },
             "IDAYVNUC": {
               "follows": "IDASSUID=weapons_offences"
@@ -6426,29 +6439,37 @@
             "IDAWWNUC": {
               "follows": "IDASSUID=driving_offences"
             },
+            "status": {
+              "widget": "list"
+            },
             "IDAQWAAC": {
               "follows": "status=status_do"
             },
             "JIR_publicationban": {
               "prompt": "<p><strong>PUBLICATION BANS</strong><br>We are seeking a Publication Ban as follows</p>",
-              "initially": "hidden"
+              "initially": "hidden",
+              "widget": "list"
             },
             "JIR_2A": {
               "prompt": "<p>(A) <strong>SEEKING A SECTION 516 (1) ADJOURNMENT OF THE SHOW CAUSE</strong></p>",
-              "initially": "hidden"
+              "initially": "hidden",
+              "widget": "list"
             },
             "IDA0HDHF": {
               "initially": "hidden"
             },
             "IDACWAL": {
-              "follows": "IDA1WPID=JIR_J"
+              "follows": "IDA1WPID=JIR_J",
+              "widget": "list"
             },
             "IDANATEC": {
-              "follows": "IDA1WPID=JIR_K"
+              "follows": "IDA1WPID=JIR_K",
+              "widget": "list"
             },
             "JIR_YB": {
               "prompt": "<p><strong>REPORTING CONDITIONS</strong></p>",
-              "initially": "hidden"
+              "initially": "hidden",
+              "widget": "list"
             },
             "IDAQ14HD_2": {
               "help": [
@@ -6465,6 +6486,7 @@
                 "info_2.8",
                 "info_4"
               ],
+              "widget": "list",
               "finish_button": true
             },
             "IDA4KPAI": {
@@ -6472,7 +6494,8 @@
             },
             "IDAL4EJC": {
               "prompt": "<p>Given the nature of the breach and the accused's history of compliance or non-compliance with the bail order and his or her criminal record how would you like to proceed:</p>",
-              "follows": "IDAKTZHC=yes"
+              "follows": "IDAKTZHC=yes",
+              "widget": "list"
             },
             "IDA0SZFC": {
               "follows": "IDAMMEBI=an_accused_has_been_arrested_without",
@@ -6491,15 +6514,18 @@
             },
             "JIR_2B": {
               "prompt": "<p><strong>(B) SEEKING A NO CONTACT ORDER PURSUANT TO SECTION 516 (2) FOR AN ACCUSED WHO IS BEING REMANDED OR DETAINED</strong></p>",
-              "initially": "hidden"
+              "initially": "hidden",
+              "widget": "list"
             },
             "JIR_B": {
               "prompt": "<p><strong>REPORTING CONDITIONS</strong><br>REPORT to a bail supervisor at (enter the nearest Probation/Bail office): ________________________</p>",
-              "initially": "hidden"
+              "initially": "hidden",
+              "widget": "list"
             },
             "JIR_YC": {
               "prompt": "<p><strong>RESIDING CONDITIONS</strong></p>",
-              "initially": "hidden"
+              "initially": "hidden",
+              "widget": "list"
             },
             "IDA5J0HE": {
               "follows": "IDAQ14HD_2=yes"
@@ -6520,15 +6546,18 @@
             },
             "JIR_2C": {
               "prompt": "<p><strong>(C) ACCUSED WILL HAVE TO BE TRANSFERRED IN CUSTODY TO CORRECTIONAL FACILITY TO DEAL WITH EITHER:</strong></p>",
-              "initially": "hidden"
+              "initially": "hidden",
+              "widget": "list"
             },
             "JIR_C": {
               "prompt": "<p><strong>RESIDING CONDITIONS</strong></p>",
-              "initially": "hidden"
+              "initially": "hidden",
+              "widget": "list"
             },
             "JIR_YL": {
               "prompt": "<p><strong>CURFEWS</strong></p>",
-              "initially": "hidden"
+              "initially": "hidden",
+              "widget": "list"
             },
             "IDATO0HE": {
               "follows": "IDAQ14HD_2=yes",
@@ -6548,15 +6577,18 @@
               ]
             },
             "IDAC3RTC": {
-              "prompt": "<p>In order to establish if there is a history of non-compliance with court orders, do any of the following apply:</p>"
+              "prompt": "<p>In order to establish if there is a history of non-compliance with court orders, do any of the following apply:</p>",
+              "widget": "list"
             },
             "JIR_1": {
               "prompt": "<p><strong>AGREE TO RELEASE</strong></p>",
-              "initially": "hidden"
+              "initially": "hidden",
+              "widget": "list"
             },
             "JIR_D": {
               "prompt": "<p><strong>TRAVEL/PASSPORT RESTRICTIONS</strong></p>",
-              "initially": "hidden"
+              "initially": "hidden",
+              "widget": "list"
             },
             "IDANSKAI": {
               "prompt": "<p>Do you need further information from the bail supervisor, probation officer or CSO supervisor, in order to make full and informed submissions about the accused?</p>"
@@ -6578,59 +6610,77 @@
             },
             "IDABJJCD": {
               "prompt": "<p><strong>SEEKING A S. 524 BREACH FINDING but agreeable to RELEASE</strong></p>",
-              "initially": "hidden"
+              "initially": "hidden",
+              "widget": "list"
             },
             "JIR_E": {
               "prompt": "<p><strong>NO CONTACT CONDITIONS (GENERAL)</strong></p>",
-              "initially": "hidden"
+              "initially": "hidden",
+              "widget": "list"
             },
             "IDA5AGFC": {
               "initially": "disabled"
             },
             "JIR_4": {
               "prompt": "<p><strong>SEEKING A S. 524 BREACH FINDING and seeking to REVOKE BAIL - ACCUSED IN REVERSE ONUS</strong></p>",
-              "initially": "hidden"
+              "initially": "hidden",
+              "widget": "list"
             },
             "JIR_F": {
               "prompt": "<p><strong>CONDITIONS RELATING TO OFFENCES AGAINST CHILDREN</strong></p>",
-              "initially": "hidden"
+              "initially": "hidden",
+              "widget": "list"
+            },
+            "IDAMMEBI": {
+              "widget": "list"
             },
             "IDAWBCGC": {
               "prompt": "<p>Based on the above concerns, is the detention of the accused in custody necessary to ensure his/her attendance in court in order to be dealt with in law?</p>"
             },
+            "IDAOAQCD": {
+              "widget": "list"
+            },
             "JIR_5": {
               "prompt": "<p><strong>SEEKING A S. 524 BREACH FINDING, S. 145 Information Sworn and seeking to REVOKE BAIL - ACCUSED IN REVERSE ONUS</strong></p>",
-              "initially": "hidden"
+              "initially": "hidden",
+              "widget": "list"
             },
             "JIR_G": {
               "prompt": "<p><strong>CONDITIONS RELATING TO GANGS AND CRIMINAL ORGANIZATIONS</strong></p>",
-              "initially": "hidden"
+              "initially": "hidden",
+              "widget": "list"
             },
             "s2_conditions": {
-              "prompt": "<p>In the event the accused is released by the JJP or judge, which of the following conditions are required?</p>"
+              "prompt": "<p>In the event the accused is released by the JJP or judge, which of the following conditions are required?</p>",
+              "widget": "list"
             },
             "JIR_6": {
               "prompt": "<p><strong>REVERSE ONUS SITUATIONS (Check only those that apply)</strong></p>",
-              "initially": "hidden"
+              "initially": "hidden",
+              "widget": "list"
             },
             "JIR_H": {
               "prompt": "<p><strong>GENERAL AREA RESTRICTIONS</strong></p>",
-              "initially": "hidden"
+              "initially": "hidden",
+              "widget": "list"
             },
             "s1_multiple": {
               "prompt": "<p>You have indicated that the accused has multiple charges outstanding and/or is on bail. Please check the following form of bail. In order to determine accused's bail status you should consult Justin and obtain a \"Justin Summary\" if possible.</p>",
-              "initially": "disabled"
+              "initially": "disabled",
+              "widget": "list"
             },
             "IDA5OAND": {
               "prompt": "<p>Based on the above concerns is the accused's detention necessary for the protection of the public, including any victims or witnesses to the offence, having regard to all circumstances including any substantial likelihood that the accused will, if released from custody, commit a criminal offence or interfere with the administration of justice?</p>"
             },
             "JIR_7": {
               "prompt": "<p><strong>REVERSE ONUS and SEEKING DETENTION BASED ON (check all that apply):</strong></p>",
-              "initially": "hidden"
+              "initially": "hidden",
+              "widget": "list"
             },
             "JIR_I": {
               "prompt": "<p><strong>CONDITIONS RELATING TO MOTOR VEHICLES</strong></p>",
-              "initially": "hidden"
+              "initially": "hidden",
+              "widget": "list"
             },
             "s1_adultchargedYCGA": {
               "prompt": "<p>Is the accused an adult being charged with a breach of an order made when he was still a Youth, pursuant to the Youth Criminal Justice Act?</p>",
@@ -6647,41 +6697,50 @@
             },
             "JIR_8": {
               "prompt": "<p><strong>SHOWING CAUSE FOR DETENTION BASED ON (Check all that apply):</strong></p>",
-              "initially": "hidden"
+              "initially": "hidden",
+              "widget": "list"
             },
             "IDA1WPID": {
               "prompt": "<p><strong>WEAPONS RELATED CONDITIONS</strong></p>",
-              "initially": "hidden"
+              "initially": "hidden",
+              "widget": "list"
             },
             "IDAR4RCC": {
               "prompt": "<p>You have indicated you are seeking detention or 516 Adjournment. Are you seeking a no contact order pursuant to Section 515(12) or 516(2)?</p>"
             },
             "JIR_9": {
               "prompt": "<p><strong>REASONS FOR SEEKING DETENTION:</strong></p>",
-              "initially": "hidden"
+              "initially": "hidden",
+              "widget": "list"
             },
             "JIR_L": {
               "prompt": "<p><strong>CURFEWS/ HOUSE ARREST</strong></p>",
-              "initially": "hidden"
+              "initially": "hidden",
+              "widget": "list"
             },
             "s3_qrecent": {
               "prompt": "<p>You have indicated you are seeking this accused's detention. In addition to the charges that you are presenting to the court/crown does the accused have any of the following outstanding?</p>",
-              "initially": "hidden"
+              "initially": "hidden",
+              "widget": "list"
             },
             "JIR_10": {
-              "prompt": "<p><strong>IF THE ACCUSED IS RELEASED: FORM OF RELEASE SOUGHT</strong></p>"
+              "prompt": "<p><strong>IF THE ACCUSED IS RELEASED: FORM OF RELEASE SOUGHT</strong></p>",
+              "widget": "list"
             },
             "JIR_M": {
               "prompt": "<p><strong>ALCOHOL AND DRUGS</strong></p>",
-              "initially": "hidden"
+              "initially": "hidden",
+              "widget": "list"
             },
             "JIR_N": {
               "prompt": "<p><strong>ROGERS ORDER</strong></p>",
-              "initially": "hidden"
+              "initially": "hidden",
+              "widget": "list"
             },
             "JIR_O": {
               "prompt": "<p><strong>Other</strong></p>",
-              "initially": "hidden"
+              "initially": "hidden",
+              "widget": "list"
             }
           },
           "enums": {

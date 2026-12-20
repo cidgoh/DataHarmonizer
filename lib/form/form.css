@@ -339,3 +339,8 @@ textarea.field { max-width: none; resize: vertical; }
 .attention-list .btn.text { color: var(--alert); padding: 2px 8px; text-decoration: underline; }
 .question.needs-attention { border-left: 4px solid var(--alert); padding-left: 12px; background: linear-gradient(90deg, var(--alert-soft), transparent 40%); }
 .nav-badge { margin-left: auto; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--alert); color: #fff; font-size: 0.75rem; text-align: center; }
+
+/* menu_beside_input: the box and the menu's pulldown on one line */
+.with-menu.inline { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 10px; }
+.with-menu.inline > .field, .with-menu.inline > .date-range { flex: 1 1 260px; max-width: 520px; }
+.with-menu.inline .or-choose .editor-field { min-width: 190px; }

@@ -240,6 +240,11 @@ def convert(data, form_id=None, class_name=None):
             over['placeholder'] = q['placeholder']
         if t == 'textarea':
             over['multiline'] = True
+        # Long, sentence-like choices read better as an option list than in a
+        # pulldown, which shows one line per value.
+        opts = [ch for ch in choices_of.get(qid, []) if code(ch.get('choice_type')) != 'button']
+        if any(has_markup(ch.get('description')) or len(one_line(ch.get('description'))) > 60 for ch in opts):
+            over['widget'] = 'list'
         if qid in finish:
             over['finish_button'] = True if finish[qid] == 'Finished response' else finish[qid]
         slot_spec[qid] = over

@@ -583,12 +583,12 @@ function Control({ q, ctx, disabled, value, labelledBy }) {
     if (q.widget === 'list') return <ChoiceList q={q} ctx={ctx} disabled={disabled} labelledBy={labelledBy} />;
     return <EditorField q={q} kind={q.multivalued ? 'multi' : 'select'} value={value} disabled={disabled} onValue={onValue} labelledBy={labelledBy} onBlur={onBlur} />;
   }
-  if (q.kind === 'date' || q.kind === 'datetime' || q.kind === 'time') {
-    return <EditorField q={q} kind={q.kind} value={value} disabled={disabled} onValue={onValue} labelledBy={labelledBy} onBlur={onBlur} />;
-  }
-  if (q.kind === 'daterange') return <DateRangeField q={q} value={value} disabled={disabled} onValue={onValue} labelledBy={labelledBy} onBlur={onBlur} />;
   let field;
-  if (q.multivalued) field = <EditorField q={q} kind="chips" value={value} disabled={disabled} onValue={onValue} labelledBy={labelledBy} onBlur={onBlur} />;
+  if (q.kind === 'date' || q.kind === 'datetime' || q.kind === 'time') {
+    field = <EditorField q={q} kind={q.kind} value={value} disabled={disabled} onValue={onValue} labelledBy={labelledBy} onBlur={onBlur} />;
+  } else if (q.kind === 'daterange') {
+    field = <DateRangeField q={q} value={value} disabled={disabled} onValue={onValue} labelledBy={labelledBy} onBlur={onBlur} />;
+  } else if (q.multivalued) field = <EditorField q={q} kind="chips" value={value} disabled={disabled} onValue={onValue} labelledBy={labelledBy} onBlur={onBlur} />;
   else if (q.kind === 'textarea') {
     field = <textarea className="field" rows={4} value={value ?? ''} disabled={disabled} placeholder={q.placeholder} aria-labelledby={labelledBy} onChange={(e) => onValue(e.target.value)} onBlur={onBlur} />;
   } else {
@@ -600,11 +600,19 @@ function Control({ q, ctx, disabled, value, labelledBy }) {
     );
   }
   if (!q.extraChoices) return field;
-  // A typed answer or one of the menu's values (e.g. "Not applicable").
+  // A typed answer or one of the menu's values (e.g. "Not applicable"):
+  // chips when they fit on one row, else a pulldown.
+  const typed = value !== undefined && value !== null && value !== '' && !q.choices.some((c) => c.value === value);
+  const inline = ctx.model.form.menuBesideInput;
   return (
-    <div className="with-menu">
+    <div className={`with-menu ${inline ? 'inline' : ''}`}>
       {field}
-      <div className="or-choose"><span className="muted">or</span><ChoiceChips q={q} ctx={ctx} disabled={disabled} labelledBy={labelledBy} /></div>
+      <div className="or-choose">
+        <span className="muted">or</span>
+        {q.extraWidget === 'chips' && !inline
+          ? <ChoiceChips q={q} ctx={ctx} disabled={disabled} labelledBy={labelledBy} />
+          : <EditorField q={q} kind="select" value={typed ? '' : value} disabled={disabled} onValue={onValue} labelledBy={labelledBy} onBlur={onBlur} placeholder="Choose…" />}
+      </div>
     </div>
   );
 }

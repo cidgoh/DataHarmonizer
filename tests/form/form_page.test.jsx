@@ -157,6 +157,28 @@ describe('form page', () => {
     expect(host.querySelector('.banner.success').textContent).toContain('saved as intake-submitted.json');
   });
 
+  test('a typed answer with a missing-value menu: chips under the box, or a pulldown beside it', () => {
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    root = createRoot(host);
+    act(() => root.render(<FormPage schema={schema} initial={{ variation: null }} />));
+    click(navButton('All in one'));
+    expect([...q('missing_date').querySelectorAll('.or-choose button.chip')].map((b) => b.textContent)).toEqual(['Not applicable', 'Missing']);
+    act(() => root.unmount());
+    host.remove();
+    const s = structuredClone(schema);
+    s.extensions.forms.value.intake.menu_beside_input = true;
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    root = createRoot(host);
+    act(() => root.render(<FormPage schema={s} />));
+    click(navButton('All in one'));
+    const box = q('missing_date').querySelector('.with-menu');
+    expect(box.classList.contains('inline')).toBe(true);
+    expect(box.querySelector('.or-choose .editor-field.kind-select')).not.toBeNull();
+    expect(box.querySelector('.or-choose button.chip')).toBeNull();
+  });
+
   test('Form Engine Help opens from the menu', () => {
     mount({});
     click(navButton('Form Engine Help'));
