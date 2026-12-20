@@ -84,6 +84,16 @@ describe('Form tab', () => {
     expect(r[3]).toEqual({ name: 'r_new', when: ['smoker=yes'], then: [{ info: ['m_smoke'] }] });
   });
 
+  test('with no schema row selected, the tab edits the first schema loaded', () => {
+    const { tab, se } = makeTab();
+    se.getSchemaEditorSelectedSchema = () => null;
+    se.context.dhs = { Schema: { slot_name_to_column: { name: 0 }, hot: { countSourceRows: () => 2, getSourceDataAtCell: (r) => ['DH_LinkML', 'form_test'][r] } } };
+    tab.schemaName = null;
+    act(() => tab.refresh());
+    expect(document.getElementById('form-tab-btn').classList.contains('disabled')).toBe(false);
+    expect(document.getElementById('form-tab-variation').value).toBe('intake');
+  });
+
   test('a new form starts from the table\'s slot groups', () => {
     const { tab, store } = makeTab();
     vi.spyOn(window, 'prompt').mockReturnValue('short');
