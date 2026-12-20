@@ -133,6 +133,9 @@ describe('names and questions', () => {
     const t = tab.views.items.findIndex((r) => r.kind === 'text');
     expect(hot.getCellMeta(t, hot.propToCol('name')).readOnly).toBeFalsy();
     expect(hot.getCellMeta(t, hot.propToCol('kind')).source.map((o) => o._id)).not.toContain('question');
+    // Question-only tick boxes aren't drawn on text rows.
+    expect(hot.getCellMeta(t, hot.propToCol('omit')).className).toContain('form-tab-no-check');
+    expect(hot.getCellMeta(q, hot.propToCol('omit')).className ?? '').not.toContain('form-tab-no-check');
     const n = tab.tables.items.length;
     act(() => hot.alter('remove_row', q, 1));
     expect(tab.tables.items.length).toBe(n);

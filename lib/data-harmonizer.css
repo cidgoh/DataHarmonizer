@@ -441,6 +441,8 @@ td.hide {
 .form-tab-problem-list li.form-tab-problem-unplaced { cursor: default; }
 .form-tab-problem-place { font-weight: 600; margin-right: 4px; }
 .form-tab-problem-place::after { content: ":"; }
+/* Question-only tick boxes (Required, Omit) on text and reference rows. */
+.form-tab-table .dhg-cell.form-tab-no-check .dhg-check { visibility: hidden; }
 /* A Form details field with a problem, after Validate. */
 .form-tab-details .form-tab-invalid { outline: 2px solid #e4606d; outline-offset: 1px; background: #ffadb5; }
 .form-tab-message { padding: 0 8px; color: #6c757d; font-size: 0.875rem; }

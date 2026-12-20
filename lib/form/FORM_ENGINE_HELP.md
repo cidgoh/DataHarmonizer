@@ -114,6 +114,8 @@ Click a column header, or a field's name in Form details, to see what it does. T
 - from the Form tab's schema: a required column left empty, a name that isn't a valid id (it starts with a letter or "_" and has no spaces), and a value that isn't on its column's menu;
 - from the form engine: names that point at nothing in the form (a rule's Show, a condition's question, a help message), names used twice, and settings that can't apply.
 
+**Keeping forms in step with the schema.** A form follows edits made on Schema Builder's other tabs. New fields and slot groups show up the next time the Form tab opens. Renaming a table, field, enumeration or menu value renames it everywhere the schema's forms use it: field settings, section placement, follows, rule conditions, rule targets and triggers, choice settings and translations. Deleting a field or menu value removes its own form settings; a rule that mentions it is left as it is, and Validate points it out. On the Form tab itself, questions are the table's fields: their name can't be changed or the row removed there (tick Omit to leave one off the form), and every name in a form must be unique.
+
 Click a cell of wording, text, description or message content to edit it in a formatting editor. **Edit HTML** shows the source.
 
 The Rules table has one row per condition. A rule's first row holds its name and its actions; the rows under it with no name are more conditions, and the rule holds when all of them do. A row named `or` starts an alternative: the rule also holds when all the conditions from there on do.
