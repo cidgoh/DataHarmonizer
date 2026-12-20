@@ -127,6 +127,14 @@ describe('Form tab', () => {
     expect(tab.views.sections.map((s) => s.name)).toEqual(['intro', 'about', 'smoking']);
   });
 
+  test('the Form tab sits right after the Translation tab', () => {
+    const { tab } = makeTab();
+    const bar = document.getElementById('data-harmonizer-tabs');
+    bar.insertAdjacentHTML('afterbegin', '<li id="tab-bar-Schema"></li><li id="tab-bar-Translation"></li><li id="tab-bar-Class"></li>');
+    act(() => tab.refresh());
+    expect([...bar.children].map((li) => li.id)).toEqual(['tab-bar-Schema', 'tab-bar-Translation', 'tab-bar-Form', 'tab-bar-Class']);
+  });
+
   test('with no schema row selected, the tab and the File menu form items are greyed', () => {
     const { tab, se } = makeTab();
     document.body.insertAdjacentHTML('beforeend',
