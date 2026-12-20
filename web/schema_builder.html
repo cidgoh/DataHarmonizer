@@ -2,41 +2,19 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Schema Builder</title>
+    <!-- The Schema Builder is DataHarmonizer's index.html with
+         ?template=schema_editor/Schema. This page only sends you there,
+         keeping any other address parameters, so old links still work. -->
+    <script>
+      (function () {
+        var q = new URLSearchParams(location.search);
+        if (!q.has('template')) q.set('template', 'schema_editor/Schema');
+        location.replace('index.html?' + q.toString() + location.hash);
+      })();
+    </script>
   </head>
-  <body class="schema-editor">
-    <div class="container-fluid" id="dh-layout">
-      <div class="row mt-3" id="dh-layout-toolbar">
-        <div class="col">
-          <div id="data-harmonizer-toolbar"></div>
-        </div>
-      </div>
-
-      <div class="row mt-3" id="dh-layout-grid">
-        <div class="col">
-          <ul
-            id="data-harmonizer-tabs"
-            class="nav nav-tabs"
-            role="tablist"
-          ></ul>
-          <div id="dh-primary-show-all" style="display:none">
-            <label>
-              <input type="checkbox" id="show-all-records-cb">
-              Show all records
-            </label>
-          </div>
-          <div id="data-harmonizer-grid" class="tab-content"></div>
-        </div>
-      </div>
-
-      <div class="row mt-2" id="dh-layout-footer">
-        <div class="col">
-          <div id="data-harmonizer-footer"></div>
-        </div>
-      </div>
-    </div>
-    <script type="module" src="./index.js"></script>
+  <body>
+    <p>Opening the <a href="index.html?template=schema_editor/Schema">Schema Builder</a>…</p>
   </body>
 </html>

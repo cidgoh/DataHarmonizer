@@ -111,8 +111,10 @@ export function dataHarmonizerStatic({ webDir, templatesDir = 'templates', write
       for (const file of walk(path.join(webDir, 'images'))) {
         copy(file, path.join(outDir, 'images', path.relative(path.join(webDir, 'images'), file)));
       }
-      if (fs.existsSync(path.join(webDir, 'main.html'))) {
-        copy(path.join(webDir, 'main.html'), path.join(outDir, 'main.html'));
+      // Small pages copied as they are: main.html, and schema_builder.html,
+      // which sends the browser to index.html?template=schema_editor/Schema.
+      for (const page of ['main.html', 'schema_builder.html']) {
+        if (fs.existsSync(path.join(webDir, page))) copy(path.join(webDir, page), path.join(outDir, page));
       }
       this.info?.(`dist-schemas: ${built} schema scripts`);
       console.log(`dist-schemas: ${built} schema scripts written`);

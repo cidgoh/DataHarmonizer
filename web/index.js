@@ -9,6 +9,8 @@ import { initI18n } from '../lib/utils/i18n';
 import { Template } from '../lib/utils/templates';
 import { getGettingStartedMarkup } from '../lib/toolbarGettingStarted';
 import { Footer, Toolbar, AppContext } from '../lib';
+import { menu } from 'schemas';
+import { dhAlert } from '../lib/utils/dialog';
 
 // Order matters: place this at bottom of imports for CSS overrides
 import './index.css';
@@ -39,6 +41,33 @@ export function createDataHarmonizerTab(dhId, tab_title, class_name, tooltip, is
 
   dhNavTabs.appendChild(dhTab);
   return $(`#tab-bar-${class_name} > a`)[0];
+}
+
+// ?template=<folder>/<Template> opens that template; schema_builder.html
+// redirects here with ?template=schema_editor/Schema, the Schema Builder.
+const SCHEMA_EDITOR = 'schema_editor/Schema';
+const templateParam = new URLSearchParams(location.search).get('template');
+const isSchemaEditor = templateParam === SCHEMA_EDITOR;
+
+/** A template path the menu lists ("folder/Template"), or the Schema Builder's. */
+function knownTemplate(path) {
+  if (path === SCHEMA_EDITOR) return true;
+  const [folder, name] = String(path).split('/');
+  return Object.values(menu ?? {}).some((m) => m.folder === folder && m.templates && name in m.templates);
+}
+
+if (isSchemaEditor) {
+  document.body.classList.add('schema-editor');
+  document.title = 'Schema Builder';
+  // The Schema Builder's per-tab "Show all records" box (see SchemaEditor.js),
+  // under the tab bar.
+  dhNavTabs.insertAdjacentHTML('afterend', `
+    <div id="dh-primary-show-all" style="display:none">
+      <label>
+        <input type="checkbox" id="show-all-records-cb">
+        Show all records
+      </label>
+    </div>`);
 }
 
 // loading screen
@@ -112,8 +141,10 @@ const main = async function () {
     return;
   }
 
-  const isSchemaEditor = window.location.pathname.endsWith('schema_builder.html');
-  context.reload(isSchemaEditor ? 'schema_editor/Schema' : context.appConfig.template_path)
+  let startPath = context.appConfig.template_path;
+  const unknown = templateParam && !knownTemplate(templateParam);
+  if (templateParam && !unknown) startPath = templateParam;
+  context.reload(startPath)
     .then(async (context) => {
     // FUTURE: Connect to locale of browser? Takes `lang` as argument (unused)
     initI18n((/* lang */) => {
@@ -136,6 +167,7 @@ const main = async function () {
     });
 
     new Footer(dhFooterRoot, context);
+    if (unknown) dhAlert(`There is no template "${templateParam}", so the default template is open.`);
     return context;
   });
 };

@@ -1,8 +1,10 @@
 # DataHarmonizer: notes for Claude
 
 DataHarmonizer (DH) is a browser-based tool for entering and validating tabular
-data against a LinkML schema. It has two apps: the data entry page
-(`web/index.html`) and the Schema Builder (`web/schema_builder.html`).
+data against a LinkML schema. It has two apps in one page,
+`web/index.html`: data entry, and the Schema Builder
+(`index.html?template=schema_editor/Schema`; `web/schema_builder.html` only
+redirects there). `?template=<folder>/<Template>` opens any menu template.
 
 This branch (grid-beta) replaces Handsontable with DH's own React grid in
 `lib/grid`, so DH can be used without a commercial licence. No Handsontable
@@ -12,9 +14,9 @@ code or CSS should come back.
 
 Yarn is the package manager.
 
-- `yarn build:web` builds both apps into `web/dist` (one self-contained
-  `index.html` and `schema_builder.html`, plus schema script files in
-  `web/dist/dist-schemas`). `web/dist` is not committed, so rebuild after each pull.
+- `yarn build:web` builds into `web/dist`: one self-contained `index.html`,
+  the `schema_builder.html` redirect, the form page `form.html`, and schema
+  script files in `web/dist/dist-schemas`. `web/dist` is not committed, so rebuild after each pull.
 - `yarn dev` runs the Vite dev server on port 8080.
 - `npx vitest run` (or `yarn test`) runs the unit tests in `tests/grid` and
   `tests/jest`.
