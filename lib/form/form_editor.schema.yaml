@@ -164,6 +164,7 @@ classes:
       - content
       - widget
       - follows
+      - follows_value
       - initially
       - finish_button
       - help
@@ -227,26 +228,29 @@ classes:
       follows:
         name: follows
         rank: 8
+      follows_value:
+        name: follows_value
+        rank: 9
       initially:
         name: initially
-        rank: 9
+        rank: 10
         description: Whether the question or text starts hidden or disabled, until a rule shows or enables it.
       finish_button:
         name: finish_button
-        rank: 10
+        rank: 11
       help:
         name: help
-        rank: 11
+        rank: 12
         description: Help messages (from the Messages table) offered beside the question.
       required:
         name: required
-        rank: 12
+        rank: 13
       placeholder:
         name: placeholder
-        rank: 13
+        rank: 14
       see_also:
         name: see_also
-        rank: 14
+        rank: 15
       omit:
         name: omit
         rank: 3
@@ -619,17 +623,31 @@ slots:
         value: 90
   follows:
     name: follows
-    title: Follows
+    title: Follows question
     description: >-
-      Show this question as a follow-up under a choice of another question
-      (question=value), only while that choice is picked.
+      Show this question as a follow-up under one answer of another question:
+      pick that question here and the answer in "Follows answer". The
+      follow-up sits under that answer and shows only while it is picked.
     annotations:
       menu:
         tag: menu
-        value: choices
+        value: choice_questions
       column_width:
         tag: column_width
         value: 170
+  follows_value:
+    name: follows_value
+    title: Follows answer
+    description: >-
+      The answer of the "Follows question" this question follows up on. The
+      menu lists that question's answers.
+    annotations:
+      menu:
+        tag: menu
+        value: follows_values
+      column_width:
+        tag: column_width
+        value: 140
   finish_button:
     name: finish_button
     title: Finish button

@@ -145,6 +145,29 @@ describe('names and questions', () => {
   });
 });
 
+describe('follow-up questions', () => {
+  test('Follows question and Follows answer: the answer menu follows the question', () => {
+    const { tab, store } = makeTab('tests/form/fixture.yaml', 'form_test', 'Visit');
+    const hot = tab.hots.items;
+    const i = tab.views.items.findIndex((r) => r.name === 'other_symptom');
+    expect(tab.views.items[i]).toMatchObject({ follows: 'symptoms', follows_value: 'other' });
+    const answers = hot.getCellMeta(i, hot.propToCol('follows_value')).source.map((o) => o._id);
+    expect(answers).toContain('other');
+    // Only questions with answers to pick are offered to follow.
+    const questions = tab.dynamicMenus().choice_questions.filter((o) => !o.isGroupHeader).map((o) => o._id);
+    expect(questions).toContain('symptoms');
+    expect(questions.every((q) => !q || tab.valuesOf.has(q))).toBe(true);
+    // Picking another answer is saved as question=value.
+    const other = answers.find((v) => v && v !== 'other');
+    act(() => hot.setDataAtCell(i, hot.propToCol('follows_value'), other));
+    expect(store.get('form_test').intake.slots.other_symptom.follows).toBe(`symptoms=${other}`);
+    // A new question to follow clears the answer.
+    const q2 = questions.find((q) => q && q !== 'symptoms');
+    act(() => hot.setDataAtCell(i, hot.propToCol('follows'), q2));
+    expect(tab.views.items[i].follows_value).toBe('');
+  });
+});
+
 describe('cell checks from the Form tab schema', () => {
   test('unique keys: a repeated name or enumeration value is flagged where it repeats', () => {
     const tables = {

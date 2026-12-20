@@ -91,7 +91,7 @@ describe('form tables', () => {
     expect(t.items.filter((r) => r.kind === 'question').map((r) => r.name)).toEqual([
       'person', 'about_you', 'age', 'smoker', 'symptoms', 'other_symptom', 'weight', 'visit_date', 'stay', 'notes', 'code', 'tags', 'missing_date', 'satisfaction',
     ]);
-    expect(t.items.find((r) => r.name === 'other_symptom')).toMatchObject({ section: 'about', follows: 'symptoms=other' });
+    expect(t.items.find((r) => r.name === 'other_symptom')).toMatchObject({ section: 'about', follows: 'symptoms', follows_value: 'other' });
     expect(t.items.find((r) => r.name === 'symptoms').finish_button).toBe('Finished response');
     expect(t.values.find((r) => r.enum === 'SymptomMenu' && r.value === 'none').exclusive).toBe(true);
     expect(t.messages.map((m) => m.id)).toEqual(['m_smoke', 'm_quit', 'm_doc']);
