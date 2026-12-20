@@ -46,12 +46,12 @@ describe('Form tab', () => {
     expect(document.getElementById('form-tab-problems').textContent).toBe('No form problems');
   });
 
-  test('Form details holds the table, title, version, rename and delete', () => {
+  test('Form details holds the form settings, rename and delete', () => {
     const { store } = makeTab();
     const pills = [...document.querySelectorAll('[data-tier="detail"] [data-table]')].map((a) => a.textContent);
     expect(pills).toEqual(['Form details', 'Question choices', 'Rules', 'Messages']);
     const details = document.getElementById('form-tab-table-details');
-    for (const id of ['form-tab-class', 'form-tab-title', 'form-tab-version', 'form-tab-rename', 'form-tab-delete']) {
+    for (const id of ['form-tab-class', 'form-tab-title', 'form-tab-version', 'form-tab-choices-as', 'form-tab-rand-questions', 'form-tab-rand-choices', 'form-tab-menu-beside', 'form-tab-rename', 'form-tab-delete']) {
       expect(details.contains(document.getElementById(id))).toBe(true);
     }
     act(() => document.querySelector('[data-tier="detail"] [data-table="details"]').click());

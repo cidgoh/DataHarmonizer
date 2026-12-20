@@ -96,7 +96,7 @@ The tab has two tiers of tables:
 
 - **Questions and text** (top): each section's questions, text blocks and references, in order. A question's row holds its form-only settings: wording, input type, the value it follows, Finished response label, help messages, required. Add a text block or reference by typing in the empty row at the end and setting its kind. Slots with no section are listed last and go under "More questions"; tick **Omit** to leave one off the form.
 - **Sections** (top): the form's sections, which section each is part of, its type and description.
-- **Form details** (second tier): the form's table, title and version, and **Rename form…** and **Delete form**.
+- **Form details** (second tier): the form's table, title and version, **Choices as**, **Randomize questions**, **Randomize choices** and **Menus beside text boxes**, and **Rename form…** and **Delete form**.
 - **Question choices**, **Rules** and **Messages** (second tier): what relates to the row selected above, such as the selected question's choices, the rules that test or act on it, and the help or document messages it uses. Tick **Show all records** to see every record.
 
 Click a cell of wording, text, description or message content to edit it in a formatting editor. **Edit HTML** shows the source.
