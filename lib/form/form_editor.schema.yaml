@@ -152,6 +152,7 @@ classes:
     slots:
       - section
       - kind
+      - omit
       - name
       - title
       - content
@@ -163,7 +164,6 @@ classes:
       - required
       - placeholder
       - see_also
-      - omit
     slot_usage:
       section:
         name: section
@@ -174,7 +174,7 @@ classes:
         required: true
       name:
         name: name
-        rank: 3
+        rank: 4
         title: Name (slot)
         description: >-
           For a question, the slot it asks for. For a text block or reference,
@@ -185,7 +185,7 @@ classes:
             value: 150
       title:
         name: title
-        rank: 4
+        rank: 5
         title: Title
         description: >-
           For a question, the slot's title (edit it on the Field tab). For a
@@ -196,7 +196,7 @@ classes:
             value: 180
       content:
         name: content
-        rank: 5
+        rank: 6
         title: Wording / text
         description: >-
           For a question, its wording on the form, when it should differ from
@@ -208,33 +208,33 @@ classes:
             value: 300
       widget:
         name: widget
-        rank: 6
+        rank: 7
       follows:
         name: follows
-        rank: 7
+        rank: 8
       initially:
         name: initially
-        rank: 8
+        rank: 9
         description: Whether the question or text starts hidden or disabled, until a rule shows or enables it.
       finish_button:
         name: finish_button
-        rank: 9
+        rank: 10
       help:
         name: help
-        rank: 10
+        rank: 11
         description: Help messages (from the Messages table) offered beside the question.
       required:
         name: required
-        rank: 11
+        rank: 12
       placeholder:
         name: placeholder
-        rank: 12
+        rank: 13
       see_also:
         name: see_also
-        rank: 13
+        rank: 14
       omit:
         name: omit
-        rank: 14
+        rank: 3
 
   QuestionChoice:
     name: QuestionChoice
