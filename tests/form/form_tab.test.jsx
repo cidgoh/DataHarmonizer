@@ -3,6 +3,10 @@ import path from 'node:path';
 import { act } from 'react';
 import YAML from 'yaml';
 import { FormTab } from '@/lib/form/FormTab.js';
+import { dhAlert } from '@/lib/utils/dialog';
+
+// Schema Builder's dialogs need its page; here they are only recorded.
+vi.mock('@/lib/utils/dialog', () => ({ dhAlert: vi.fn(async () => {}), dhConfirm: vi.fn(async () => true) }));
 
 // Schema Editor's Form tab, with a stand-in for SchemaEditor: two tiers of
 // tables, the second following the row selected in the first, and edits
@@ -52,20 +56,35 @@ describe('Form tab', () => {
     expect(pills).toEqual(['Form details', 'Sections', 'Question choices', 'Rules', 'Messages']);
     expect([...document.querySelectorAll('[data-tier="top"] [data-table]')].map((a) => a.textContent)).toEqual(['Questions and text']);
     const details = document.getElementById('form-tab-table-details');
-    for (const id of ['form-tab-class', 'form-tab-title', 'form-tab-version', 'form-tab-description', 'form-tab-choices-as', 'form-tab-rand-questions', 'form-tab-rand-choices', 'form-tab-menu-beside', 'form-tab-rename', 'form-tab-delete']) {
+    for (const id of ['form-tab-class', 'form-tab-title', 'form-tab-version', 'form-tab-description', 'form-tab-choices-as', 'form-tab-rand-questions', 'form-tab-rand-choices', 'form-tab-menu-beside', 'form-tab-name', 'form-tab-delete']) {
       expect(details.contains(document.getElementById(id))).toBe(true);
     }
     act(() => document.querySelector('[data-tier="detail"] [data-table="details"]').click());
     expect(details.style.display).toBe('');
     // The description shows in full, as html with safe tags only.
-    const desc = document.getElementById('form-tab-description-text');
+    const desc = document.getElementById('form-tab-description');
     expect(desc.textContent).toBe('(none)');
     act(() => tab.showDescription('<p>First</p><p>Second <b>bold</b><img src=x onerror="alert(1)"></p><script>alert(2)</script>'));
     expect(desc.innerHTML).toBe('<div class="html"><p>First</p><p>Second <strong>bold</strong></p></div>');
+    // Clicking it opens the formatting editor (no separate Edit button).
+    act(() => desc.click());
+    expect(document.querySelector('.dh-html-editor')).not.toBeNull();
+    act(() => document.querySelector('.dh-html-editor [data-act="cancel"]').click());
     expect(document.querySelector('.form-tab-all').style.display).toBe('none');
     const title = document.getElementById('form-tab-title');
     act(() => { title.value = 'Clinic intake'; title.dispatchEvent(new Event('change')); });
     expect(store.get('form_test').intake.title).toBe('Clinic intake');
+    const menuText = () => [...document.querySelectorAll('#form-tab-variation option')].map((o) => o.textContent);
+    expect(menuText()).toEqual(['Clinic intake (intake)']);
+    // Name renames the form; a name that can't go in an address is refused.
+    const name = document.getElementById('form-tab-name');
+    expect(name.value).toBe('intake');
+    act(() => { name.value = 'clinic intake'; name.dispatchEvent(new Event('change')); });
+    expect(name.value).toBe('intake');
+    expect(dhAlert).toHaveBeenCalledWith(expect.stringMatching(/address/));
+    act(() => { name.value = 'clinic_intake'; name.dispatchEvent(new Event('change')); });
+    expect(Object.keys(store.get('form_test'))).toEqual(['clinic_intake']);
+    expect(menuText()).toEqual(['Clinic intake (clinic_intake)']);
     act(() => document.querySelector('[data-tier="detail"] [data-table="values"]').click());
     expect(details.style.display).toBe('none');
     expect(document.querySelector('.form-tab-all').style.display).toBe('');
