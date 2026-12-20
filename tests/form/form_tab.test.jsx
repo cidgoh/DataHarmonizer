@@ -46,7 +46,26 @@ describe('Form tab', () => {
     expect(document.getElementById('form-tab-problems').textContent).toBe('No form problems');
   });
 
-  test('selecting a question shows its menu values, rules and messages', () => {
+  test('Form details holds the table, title, version, rename and delete', () => {
+    const { store } = makeTab();
+    const pills = [...document.querySelectorAll('[data-tier="detail"] [data-table]')].map((a) => a.textContent);
+    expect(pills).toEqual(['Form details', 'Question choices', 'Rules', 'Messages']);
+    const details = document.getElementById('form-tab-table-details');
+    for (const id of ['form-tab-class', 'form-tab-title', 'form-tab-version', 'form-tab-rename', 'form-tab-delete']) {
+      expect(details.contains(document.getElementById(id))).toBe(true);
+    }
+    act(() => document.querySelector('[data-tier="detail"] [data-table="details"]').click());
+    expect(details.style.display).toBe('');
+    expect(document.querySelector('.form-tab-all').style.display).toBe('none');
+    const title = document.getElementById('form-tab-title');
+    act(() => { title.value = 'Clinic intake'; title.dispatchEvent(new Event('change')); });
+    expect(store.get('form_test').intake.title).toBe('Clinic intake');
+    act(() => document.querySelector('[data-tier="detail"] [data-table="values"]').click());
+    expect(details.style.display).toBe('none');
+    expect(document.querySelector('.form-tab-all').style.display).toBe('');
+  });
+
+  test('selecting a question shows its choices, rules and messages', () => {
     const { tab } = makeTab();
     const row = tab.views.items.findIndex((r) => r.name === 'smoker');
     act(() => tab.hots.items.selectCell(row, 2));

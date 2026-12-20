@@ -435,6 +435,10 @@ td.hide {
 .form-tab-pills .nav-link { padding: 3px 10px; }
 .form-tab-all { margin: 0; display: flex; align-items: center; gap: 4px; }
 .form-tab-related { color: #6c757d; }
+.form-tab-details { display: grid; grid-template-columns: max-content auto; gap: 8px 12px; align-items: center; justify-items: start; padding: 10px 16px; font-size: 0.875rem; }
+.form-tab-details label { display: contents; }
+.form-tab-details select, .form-tab-details input { font-size: 0.875rem; padding: 2px 4px; }
+.form-tab-details-buttons { grid-column: 2; display: flex; gap: 8px; }
 .form-tab-top { height: 40vh; }
 .form-tab-detail { height: 30vh; }
 .form-tab-table td.form-tab-html { cursor: pointer; color: #1d3f9c; }

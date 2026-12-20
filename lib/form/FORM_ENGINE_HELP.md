@@ -96,7 +96,8 @@ The tab has two tiers of tables:
 
 - **Questions and text** (top): each section's questions, text blocks and references, in order. A question's row holds its form-only settings: wording, input type, the value it follows, Finished response label, help messages, required. Add a text block or reference by typing in the empty row at the end and setting its kind. Slots with no section are listed last and go under "More questions"; tick **Omit** to leave one off the form.
 - **Sections** (top): the form's sections, which section each is part of, its type and description.
-- **Menu values**, **Rules** and **Messages** (second tier): what relates to the row selected above, such as the selected question's menu values, the rules that test or act on it, and the help or document messages it uses. Tick **Show all records** to see every record.
+- **Form details** (second tier): the form's table, title and version, and **Rename form…** and **Delete form**.
+- **Question choices**, **Rules** and **Messages** (second tier): what relates to the row selected above, such as the selected question's choices, the rules that test or act on it, and the help or document messages it uses. Tick **Show all records** to see every record.
 
 Click a cell of wording, text, description or message content to edit it in a formatting editor. **Edit HTML** shows the source.
 
@@ -275,7 +276,7 @@ Two form settings vary the order respondents see, to even out order effects:
 - `randomize_questions: true` shuffles the questions within each section. Text blocks and references keep their places, and follow-up questions stay under the choice they follow.
 - `randomize_choices: true` shuffles the choices of each chip or option-list question. Exclusive choices, such as "None of the above", keep their places. An ordered scale is never shuffled: it is shown either as written or reversed. Long searchable menus and menus with nested values keep their order.
 
-Each respondent gets one order for the whole time they fill in the form. **Save answers** records it under `presentation` (its `seed`, and the questions shown reversed), and **Open answers** brings the same order back. On the Form tab these are the **Randomize questions** and **Randomize choices** boxes, and **Ordered scale** on the Menu values table.
+Each respondent gets one order for the whole time they fill in the form. **Save answers** records it under `presentation` (its `seed`, and the questions shown reversed), and **Open answers** brings the same order back. On the Form tab these are the **Randomize questions** and **Randomize choices** boxes, and **Ordered scale** on the Question choices table.
 
 ### Translations
 
