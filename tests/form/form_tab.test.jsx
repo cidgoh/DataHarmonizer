@@ -49,9 +49,10 @@ describe('Form tab', () => {
   test('Form details holds the form settings, rename and delete', () => {
     const { store } = makeTab();
     const pills = [...document.querySelectorAll('[data-tier="detail"] [data-table]')].map((a) => a.textContent);
-    expect(pills).toEqual(['Form details', 'Question choices', 'Rules', 'Messages']);
+    expect(pills).toEqual(['Form details', 'Sections', 'Question choices', 'Rules', 'Messages']);
+    expect([...document.querySelectorAll('[data-tier="top"] [data-table]')].map((a) => a.textContent)).toEqual(['Questions and text']);
     const details = document.getElementById('form-tab-table-details');
-    for (const id of ['form-tab-class', 'form-tab-title', 'form-tab-version', 'form-tab-choices-as', 'form-tab-rand-questions', 'form-tab-rand-choices', 'form-tab-menu-beside', 'form-tab-rename', 'form-tab-delete']) {
+    for (const id of ['form-tab-class', 'form-tab-title', 'form-tab-version', 'form-tab-description', 'form-tab-choices-as', 'form-tab-rand-questions', 'form-tab-rand-choices', 'form-tab-menu-beside', 'form-tab-rename', 'form-tab-delete']) {
       expect(details.contains(document.getElementById(id))).toBe(true);
     }
     act(() => document.querySelector('[data-tier="detail"] [data-table="details"]').click());
@@ -95,12 +96,35 @@ describe('Form tab', () => {
     const rules = tab.hots.rules;
     const spare = tab.views.rules.length;
     act(() => rules.setDataAtCell(spare, rules.propToCol('name'), 'r_new', 'edit'));
-    act(() => rules.setDataAtCell(spare, rules.propToCol('when'), 'smoker=yes', 'edit'));
-    act(() => rules.setDataAtCell(spare, rules.propToCol('then'), 'info: m_smoke', 'edit'));
+    act(() => rules.setDataAtCell(spare, rules.propToCol('question'), 'smoker', 'edit'));
+    act(() => rules.setDataAtCell(spare, rules.propToCol('test'), 'equals', 'edit'));
+    act(() => rules.setDataAtCell(spare, rules.propToCol('values'), 'yes', 'edit'));
+    act(() => rules.setDataAtCell(spare, rules.propToCol('show'), 'm_smoke', 'edit'));
     const r = store.get('form_test').intake.rules;
     // It goes after the last rule shown above it.
     expect(r.map((x) => x.name)).toEqual(['r_smoker', 'r_cough_fever', 'r_minor', 'r_new']);
-    expect(r[3]).toEqual({ name: 'r_new', when: ['smoker=yes'], then: [{ info: ['m_smoke'] }] });
+    expect(r[3]).toEqual({ name: 'r_new', preconditions: { slot_conditions: { smoker: { equals_string: 'yes' } } }, then: [{ show: ['m_smoke'] }] });
+  });
+
+  test('the Rules table offers the tests and values of each row\'s question; no table sorts', () => {
+    const { tab } = makeTab();
+    act(() => document.querySelector('[data-tier="detail"] [data-table="rules"]').click());
+    act(() => { const a = document.getElementById('form-tab-show-all'); a.checked = true; a.dispatchEvent(new Event('change')); });
+    const row = (name) => tab.views.rules.findIndex((r) => r.name === name);
+    const ids = (m) => m.source.map((o) => o._id);
+    expect(ids(tab.ruleCell(row('r_smoker'), 'test'))).toEqual(['equals', 'not equals', 'answered', 'not answered']);
+    expect(ids(tab.ruleCell(row('r_smoker'), 'values'))).toEqual(['yes', 'no']);
+    expect(ids(tab.ruleCell(row('r_minor'), 'test'))).toContain('less than');
+    expect(tab.ruleCell(row('r_minor'), 'values')).toEqual({ editor: 'text' });
+    const menus = tab.ruleMenus();
+    expect(menus.questions.find((o) => o._id === 'smoker').label).toMatch(/^smoker: /);
+    expect(menus.questions.some((o) => o.isGroupHeader && o.label === 'Rules')).toBe(true);
+    expect(menus.show.some((o) => o._id === 'm_doc')).toBe(true);
+    expect(menus.choices.every((o) => o.isGroupHeader || o._id.includes('='))).toBe(true);
+    for (const hot of Object.values(tab.hots)) expect(hot.settings.columnSorting).toBe(false);
+    // Sections lists every section, whatever is selected above.
+    act(() => document.querySelector('[data-tier="detail"] [data-table="sections"]').click());
+    expect(tab.views.sections.map((s) => s.name)).toEqual(['intro', 'about', 'smoking']);
   });
 
   test('with no schema row selected, the tab and the File menu form items are greyed', () => {

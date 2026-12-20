@@ -1,7 +1,13 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import FilterMenu from './FilterMenu.jsx';
 import { EDITORS } from './editors.jsx';
-import { displayValue, splitMulti, joinMulti } from './columns.js';
+import { displayValue, splitMulti, joinMulti, makeColumn } from './columns.js';
+
+/** A cell whose cells() meta gives its own menu (source) edits with that menu. */
+function editorColumn(col, meta, settings) {
+  if (!Array.isArray(meta?.source) || meta.source === col.source) return col;
+  return makeColumn({ ...col, source: meta.source }, col.index, settings);
+}
 import { parseTSV, toTSV } from './clipboard.js';
 
 const ROW_H = 24;
@@ -738,7 +744,7 @@ export default function DHGrid({ hot }) {
                         onDoubleClick={() => startEdit(row, c)}
                       >
                         {Editor ? (
-                          <EditorHost Editor={Editor} column={col} value={value} initial={editing.initial} commit={commit} cancel={cancel} />
+                          <EditorHost Editor={Editor} column={editorColumn(col, info.meta, hot.settings)} value={value} initial={editing.initial} commit={commit} cancel={cancel} />
                         ) : isCheck ? (
                           <div className="dhg-text dhg-check">
                             <input

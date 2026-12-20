@@ -95,13 +95,20 @@ Select a schema on the Schema tab, then open the **Form** tab; the tab and the F
 The tab has two tiers of tables:
 
 - **Questions and text** (top): each section's questions, text blocks and references, in order. A question's row holds its form-only settings: wording, input type, the value it follows, Finished response label, help messages, required. Add a text block or reference by typing in the empty row at the end and setting its kind. Slots with no section are listed last and go under "More questions"; tick **Omit** to leave one off the form.
-- **Sections** (top): the form's sections, which section each is part of, its type and description.
-- **Form details** (second tier): the form's table, title and version, **Choices as**, **Randomize questions**, **Randomize choices** and **Menus beside text boxes**, and **Rename form…** and **Delete form**.
+- **Form details** (second tier): the form's table, title, version and description, **Choices as**, **Randomize questions**, **Randomize choices** and **Menus beside text boxes**, and **Rename form…** and **Delete form**.
+- **Sections** (second tier): every section of the form, which section each is part of, its type and description.
 - **Question choices**, **Rules** and **Messages** (second tier): what relates to the row selected above, such as the selected question's choices, the rules that test or act on it, and the help or document messages it uses. Tick **Show all records** to see every record.
 
 Click a cell of wording, text, description or message content to edit it in a formatting editor. **Edit HTML** shows the source.
 
-In the Rules table, each condition and each action is a chip: a condition such as `smoker=yes` or `age less_than 18`, an action such as `show: section_youth, s3_school`.
+The Rules table has one row per condition. A rule's first row holds its name and its actions; the rows under it with no name are more conditions, and the rule holds when all of them do. A row named `or` starts an alternative: the rule also holds when all the conditions from there on do.
+
+- **When**: a question (listed as its name and wording, by section), another rule, or a Finished response button.
+- **Test**: equals or not equals (one or more of the question's values; "equals" with several values means any of them), answered or not answered, and for typed answers less than, at most, at least, greater than, matches or doesn't match. A rule holds or does not hold; a button is pressed or not.
+- **Values**: picked from the question's own menu, or typed for a typed answer.
+- **Set**, **Clear**, **Show**, **Hide**, **Enable**, **Disable**: what the rule does, picked from menus headed by section. Show also lists the messages: a message shows in its own style, set in the Messages table's **Shown as** column (advice, alert, info or document).
+
+Rows keep the form's order: the Form tab's tables don't sort.
 
 The form's problems (names that don't resolve) are counted at the top right of the tab; point at the count to read them. Everything is saved with the schema, under `extensions.forms`.
 
@@ -235,39 +242,44 @@ A question where one answer must replace all the others, such as a list of check
 messages:
   m_relationship:
     type: help                   # help or document
+    style: advice                # how a rule's show presents it: advice, alert, info or document
     title: Relationship
     description: <p>html</p>
 ```
 
-A help message opens in the Messages panel. A document opens as a page over the form, with a button back to the form.
+A help message opens in the Messages panel. A document opens as a page over the form, with a button back to the form. A message's style defaults to `document` for a document and `info` for help.
 
 ### Rules
 
-Rules show, hide, enable, disable, set and clear parts of the form, and give messages, from the answers.
+Rules show, hide, enable, disable, set and clear parts of the form, and give messages, from the answers. A rule's conditions are stored like a LinkML ClassRule's `preconditions`, so they could later share an editor with a schema's own rules; its actions are the form's own.
 
 ```yaml
 rules:
   - name: r_young_person
-    match: all                   # all, any or none of the conditions
-    when:
-      - age=17                   # a typed answer equal to 17
-      - s1_ccd=yes               # a menu value is chosen
-      - not s2_x=no              # not chosen
-      - {subject: age, operator: less_than, value: 18}
-      - r_other_rule             # another rule holds
+    preconditions:
+      slot_conditions:           # every slot listed must match
+        age:
+          none_of: [{minimum_value: 18}]         # less than 18
+        s1_ccd: {equals_string: "yes"}           # a menu value is chosen
+        s2_x: {none_of: [{equals_string: "no"}]} # not chosen
+        s4_flags:                                # a multivalued slot
+          has_member: {equals_string_in: [a, b]} # a or b among its answers
+      form_conditions:           # form-only conditions
+        r_other_rule: true       # another rule holds (false: does not hold)
+        finished:s4_flags: true  # the Finished response button is pressed
     then:
-      - show: [section_youth, s3_school]
+      - show: [section_youth, s3_school, m_youth]  # m_youth: a message
       - set: [risk_level=high]
-      - advice: [m_youth]
-    else:
-      - hide: [section_youth]
     triggers: [finished:s4_flags]  # optional, see below
 ```
 
-- **Conditions**: a menu value (`slot=value`) is true while chosen. A question alone is true while answered. A rule is true while it holds, a section or text block while shown, a Finished response button only while it is being pressed. Operators: `is_true`, `is_false`, `equals`, `not_equals`, `less_than`, `at_most`, `greater_than`, `at_least`, `contains`, `matches` (a regular expression), `count_at_least` and `count_at_most` (number of answers).
-- **State actions**: `show`, `hide`, `enable`, `disable` (sections, questions, values, text blocks, buttons), `set` and `clear` (menu values). Rules run in order and a later rule wins over an earlier one. Showing an item also shows the question and sections it sits in, but a follow-up question still needs its choice.
-- **Message actions**: `advice`, `alert`, `info` show a message in the Messages panel; `document` opens a document. A rule without triggers gives its messages when it starts to hold (or, for `else`, stops holding). A rule with `triggers` gives them each time one of those items changes or is pressed while the rule applies. Name `finished:slot` as the trigger to react once the respondent has finished a pick-any question.
+- **Slot conditions**: `equals_string`, `equals_string_in` (any of the values), `has_member` (for a multivalued slot), `value_presence` (`PRESENT` answered, `ABSENT` not answered), `minimum_value`, `maximum_value`, `pattern` (a regular expression), `minimum_cardinality` and `maximum_cardinality` (number of answers), combined with `all_of`, `any_of` and `none_of`. Several conditions on one slot go under `all_of`.
+- **Alternatives**: `any_of` directly under `preconditions` lists alternatives, each with its own `slot_conditions` and `form_conditions`; the rule holds when any of them does.
+- **form_conditions**: a rule holds, a Finished response button is being pressed, or a section or text block is shown (`true`), or not (`false`).
+- **Actions**: `show`, `hide`, `enable`, `disable` (sections, questions, values, text blocks, buttons), `set` and `clear` (menu values). Rules run in order and a later rule wins over an earlier one. Showing an item also shows the question and sections it sits in, but a follow-up question still needs its choice.
+- **Messages**: `show` on a message gives it in its style: `advice`, `alert` and `info` in the Messages panel, `document` as a page. A rule without triggers gives its messages when it starts to hold. A rule with `triggers` gives them each time one of those items changes or is pressed while the rule applies. Name `finished:slot` as the trigger to react once the respondent has finished a pick-any question.
 - Rules that set values other rules test are run again until nothing changes. If they never settle, the form lists a problem.
+- **Older forms** may write conditions as `when` (with `match: all | any | none`), messages as `advice: [...]`, `alert: [...]` and so on, and an `else` branch. These still run, and the Form tab rewrites them in the form above: an `else` becomes a rule of its own, named with `_else`, that holds when the first does not.
 
 ### Randomized order
 
