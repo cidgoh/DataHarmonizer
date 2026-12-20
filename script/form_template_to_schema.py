@@ -96,7 +96,7 @@ def code(v):
 QUESTION_TYPES = {'single', 'multiple', 'text', 'textarea', 'number', 'date'}
 
 
-def convert(data, form_id=None, class_name=None):
+def convert(data, form_id=None, class_name=None, choices_as='list'):
     c = data.get('container', data)
     forms = c.get('Forms', [])
     if not forms:
@@ -240,11 +240,6 @@ def convert(data, form_id=None, class_name=None):
             over['placeholder'] = q['placeholder']
         if t == 'textarea':
             over['multiline'] = True
-        # Long, sentence-like choices read better as an option list than in a
-        # pulldown, which shows one line per value.
-        opts = [ch for ch in choices_of.get(qid, []) if code(ch.get('choice_type')) != 'button']
-        if any(has_markup(ch.get('description')) or len(one_line(ch.get('description'))) > 60 for ch in opts):
-            over['widget'] = 'list'
         if qid in finish:
             over['finish_button'] = True if finish[qid] == 'Finished response' else finish[qid]
         slot_spec[qid] = over
@@ -362,6 +357,9 @@ def convert(data, form_id=None, class_name=None):
     if form.get('version'):
         variation['version'] = str(form['version'])
     variation['class'] = cls
+    # The Form template's forms showed radio buttons and checkboxes, which also print.
+    if choices_as:
+        variation['choices_as'] = choices_as
     if form.get('description'):
         variation['description'] = form['description']
     if as_list(form.get('status_choice_ids')):
@@ -449,10 +447,12 @@ def main():
     ap.add_argument('out_folder')
     ap.add_argument('--class', dest='class_name')
     ap.add_argument('--form', dest='form_id')
+    ap.add_argument('--choices-as', dest='choices_as', default='list',
+                    help='how the form shows menus: list (default), chips_or_list, chips_or_menu or menu')
     a = ap.parse_args()
     with open(a.form_json) as fh:
         data = json.load(fh)
-    schema = convert(data, a.form_id, a.class_name)
+    schema = convert(data, a.form_id, a.class_name, a.choices_as)
     write(schema, a.out_folder)
     print(f'Wrote {a.out_folder}/schema.yaml and schema.json: {len(schema["slots"])} slots, '
           f'{len(schema["enums"])} enumerations.')

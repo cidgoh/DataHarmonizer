@@ -168,6 +168,23 @@ test('needsAttention lists required and wrong answers by section, in form order'
   expect(needsAttention(m, evaluate(m, r), r, check).questions.size).toBe(0);
 });
 
+test('choices_as sets how every menu shows; a question\'s widget overrides it', () => {
+  const widgets = (choices_as, extra = {}) => {
+    const s = schema();
+    const v = s.extensions.forms.value.intake;
+    if (choices_as) v.choices_as = choices_as;
+    Object.assign(v.slots, extra);
+    for (let i = 0; i < 30; i++) s.enums.PronounMenu.permissible_values[`p${i}`] = { text: `p${i}` };
+    const m = buildFormModel(s, { variation: 'intake' });
+    return [m.row('smoker').widget, m.row('about_you').widget, m.row('missing_date').extraWidget];
+  };
+  expect(widgets(null)).toEqual(['chips', 'menu', 'chips']);
+  expect(widgets('chips_or_list')).toEqual(['chips', 'list', 'chips']);
+  expect(widgets('list')).toEqual(['list', 'list', 'list']);
+  expect(widgets('menu')).toEqual(['menu', 'menu', 'menu']);
+  expect(widgets('list', { smoker: { widget: 'chips' } })[0]).toBe('chips');
+});
+
 describe('answer checks use the DataHarmonizer validator', () => {
   const m = buildFormModel(schema(), {});
   const check = makeChecker(m);

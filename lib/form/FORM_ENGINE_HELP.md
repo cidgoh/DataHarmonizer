@@ -65,7 +65,7 @@ Any DataHarmonizer (LinkML) schema can be shown as a form, with no special marki
 
 Without any form settings, each slot of the class becomes a question, in rank order, grouped into sections by slot group. How a slot is asked follows its definition:
 
-- **range is an enumeration**: chips when its values fit on one row, otherwise DataHarmonizer's pulldown menu (searchable; multivalued slots take several choices). Values with their own help or hint are shown as an option list instead, so the help stays visible; `widget: list` asks for an option list anywhere. An enumeration's `is_a` hierarchy is shown indented.
+- **range is an enumeration**: by default, chips when its values fit on one row, otherwise DataHarmonizer's pulldown menu (searchable; multivalued slots take several choices). Values with their own help or hint are shown as an option list instead, so the help stays visible. The form setting `choices_as` changes this for the whole form (see "How menus show"). An enumeration's `is_a` hierarchy is shown indented.
 - **multivalued text** (no menu): the chip editor.
 - **integer, decimal, float, double**: a number box. `minimum_value` and `maximum_value` are checked.
 - **date, datetime, time**: DataHarmonizer's calendar. `minimum_value` and `maximum_value` are checked, as in DataHarmonizer (including `{today}`).
@@ -104,6 +104,17 @@ In the Rules table, each condition and each action is a chip: a condition such a
 
 The form's problems (names that don't resolve) are counted at the top right of the tab; point at the count to read them. Everything is saved with the schema, under `extensions.forms`.
 
+### How menus show
+
+The form setting `choices_as` (on the Form tab, **Choices as**) picks how every menu question is shown:
+
+- `chips_or_menu` (the default): chips when the values fit on one row, such as yes / no / maybe, otherwise a pulldown.
+- `chips_or_list`: chips when the values fit on one row, otherwise radio buttons or checkboxes.
+- `list`: radio buttons or checkboxes everywhere. Use it for a form that may be printed and filled in by hand, since a pulldown can't show its choices on paper.
+- `menu`: pulldowns everywhere.
+
+A question's own `widget` (chips, list or menu; the **Input** column on the Form tab) overrides the setting. A typed answer's own menu, such as missing-value codes, follows the same setting.
+
 ### Form settings: extensions.forms
 
 Everything that only a form needs lives in the schema's `extensions`, under `forms`, one entry per form variation. The schema's classes, slots and enumerations stay as they are, so the same schema still works in DataHarmonizer's grid. A schema can hold several variations, for example a short and a full version of a questionnaire.
@@ -121,6 +132,7 @@ extensions:
         status: [risk_level=high, risk_level=low]   # values shown as status chips at the top
         randomize_questions: true   # see "Randomized order" below
         randomize_choices: true
+        choices_as: list            # how menus show; see "How menus show" below
         menu_beside_input: true     # a typed answer's menu as a pulldown on the box's line
         sections: [...]
         slots: {...}

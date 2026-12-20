@@ -344,3 +344,7 @@ textarea.field { max-width: none; resize: vertical; }
 .with-menu.inline { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 10px; }
 .with-menu.inline > .field, .with-menu.inline > .date-range { flex: 1 1 260px; max-width: 520px; }
 .with-menu.inline .or-choose .editor-field { min-width: 190px; }
+
+/* A typed answer's own menu as radio buttons, on one line where it fits */
+.options.inline { flex-direction: row; flex-wrap: wrap; }
+.options.inline .option { flex: 0 0 auto; }

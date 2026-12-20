@@ -611,7 +611,9 @@ function Control({ q, ctx, disabled, value, labelledBy }) {
         <span className="muted">or</span>
         {q.extraWidget === 'chips' && !inline
           ? <ChoiceChips q={q} ctx={ctx} disabled={disabled} labelledBy={labelledBy} />
-          : <EditorField q={q} kind="select" value={typed ? '' : value} disabled={disabled} onValue={onValue} labelledBy={labelledBy} onBlur={onBlur} placeholder="Choose…" />}
+          : q.extraWidget === 'list'
+            ? <ChoiceList q={q} ctx={ctx} disabled={disabled} labelledBy={labelledBy} inline />
+            : <EditorField q={q} kind="select" value={typed ? '' : value} disabled={disabled} onValue={onValue} labelledBy={labelledBy} onBlur={onBlur} placeholder="Choose…" />}
       </div>
     </div>
   );
@@ -642,10 +644,10 @@ function pickedBy(q, responses, c) {
   return Array.isArray(v) ? v.includes(c.value) : v === c.value;
 }
 
-function ChoiceList({ q, ctx, disabled, labelledBy }) {
+function ChoiceList({ q, ctx, disabled, labelledBy, inline = false }) {
   const { state, responses } = ctx;
   return (
-    <div className="options" role={q.multivalued ? 'group' : 'radiogroup'} aria-labelledby={labelledBy}>
+    <div className={`options ${inline ? 'inline' : ''}`} role={q.multivalued ? 'group' : 'radiogroup'} aria-labelledby={labelledBy}>
       {ctx.order.choices(q).filter((c) => state.shown(c.id)).map((c) => {
         const on = state.selected.has(c.id);
         const byRule = on && !pickedBy(q, responses, c);
