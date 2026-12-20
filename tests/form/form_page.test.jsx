@@ -179,6 +179,31 @@ describe('form page', () => {
     expect(box.querySelector('.or-choose button.chip')).toBeNull();
   });
 
+  test('a menu of forms: several ask the respondent to pick; one opens straight away; Save as one page', () => {
+    const two = structuredClone(schema);
+    two.extensions.forms.value.short = { ...structuredClone(two.extensions.forms.value.intake), title: 'Short form' };
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    root = createRoot(host);
+    const onSavePage = vi.fn();
+    act(() => root.render(<FormPage schema={two} initial={{ menu: ['short', 'intake', 'nope'] }} onSavePage={onSavePage} />));
+    expect(host.querySelector('.form-chooser p').textContent).toMatch(/no form named nope/);
+    const buttons = [...host.querySelectorAll('.form-chooser button')];
+    expect(buttons.map((b) => b.textContent)).toEqual(['Short form', 'Intake form']);
+    click(buttons[0]);
+    // Only the forms on the menu are offered, without the plain-fields choice.
+    const options = [...host.querySelectorAll('.form-pickers select option')].map((o) => o.textContent);
+    expect(options).toEqual(['Short form', 'Intake form']);
+    click(navButton('Save as one page'));
+    expect(onSavePage).toHaveBeenCalledWith(expect.objectContaining({ variation: 'short' }));
+    act(() => root.unmount());
+    root = createRoot(host);
+    act(() => root.render(<FormPage schema={two} initial={{ menu: ['intake'] }} />));
+    expect(host.querySelector('.form-chooser')).toBeNull();
+    expect(host.querySelector('.form-pickers')).toBeNull();
+    expect(navButton('Save as one page')).toBeUndefined();
+  });
+
   test('Form Engine Help opens from the menu', () => {
     mount({});
     click(navButton('Form Engine Help'));

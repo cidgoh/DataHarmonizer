@@ -61,7 +61,15 @@ Some forms end a section with a **Submit** button (it may have another label). P
 
 ### Any schema works
 
-Any DataHarmonizer (LinkML) schema can be shown as a form, with no special marking. In Schema Editor, select a schema and a table (class), then choose **File > Demo selected Form** to try it, or **File > Export as standalone Form** to save it as one HTML page that works offline.
+Any DataHarmonizer (LinkML) schema can be shown as a form, with no special marking. In Schema Editor, select a schema, open the **Form** tab and press **Demo form** to try it.
+
+The form page is `form.html`, built beside DataHarmonizer's `index.html` in `web/dist`:
+
+- `form.html?schema=bail_options&form=bail_options` runs a template's form, from `dist-schemas/bail_options_schema.yaml.js`. This works with the page opened from disk. `&class=` picks a table and `&lang=` a language.
+- `&menu=form_a,form_b` offers only those forms: with one, it opens straight away; with several and no `&form=`, the page asks which to fill in.
+- On a page served by a web server, `?schema=` can also be the address of a schema file, such as `?schema=schemas/my_schema.yaml`.
+- With nothing in the address, the page asks for a schema file.
+- **Save as one page**, in the page's menu, saves the form with its schema in one HTML file that works offline, to share. The saved page opens on the form showing when it was saved, and keeps the same menu of forms.
 
 Without any form settings, each slot of the class becomes a question, in rank order, grouped into sections by slot group. How a slot is asked follows its definition:
 

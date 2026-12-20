@@ -12,8 +12,8 @@ export const menu = menu_;
 
 const pending = {};
 
-/** Key such as 'canada_covid19/locales/fr/schema.json' -> script file name. */
-export const schemaScriptName = (key) => key.replace(/\//g, '__') + '.js';
+/** Key such as 'canada_covid19/locales/fr/schema.json' -> canada_covid19_locales_fr_schema.json.js. */
+export const schemaScriptName = (key) => key.replace(/\//g, '_') + '.js';
 
 const available = new Set(schemaKeys);
 

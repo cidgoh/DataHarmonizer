@@ -348,3 +348,6 @@ textarea.field { max-width: none; resize: vertical; }
 /* A typed answer's own menu as radio buttons, on one line where it fits */
 .options.inline { flex-direction: row; flex-wrap: wrap; }
 .options.inline .option { flex: 0 0 auto; }
+
+/* A menu of forms (form.html?menu=a,b): the respondent picks one. */
+.form-chooser ul { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }

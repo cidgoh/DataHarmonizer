@@ -252,4 +252,3 @@ tests/playwright/tmp/
 lib/utils/1m_dep.js
 script/google_api_key.json
 /test-results
-web/form-dist/

@@ -23,21 +23,37 @@ import helpText from './FORM_ENGINE_HELP.md?raw';
 export const BUTTON_MOVE_DELAY_MS = 2000;
 const MESSAGE_LABEL = { advice: 'Advice', alert: 'Alert', info: 'Information', document: 'Document' };
 const DELIM = '|';
+const CHOOSE = '\u0000choose'; // pick.variation while a menu of forms waits for a choice
 
 /**
  * The whole page. schema: a LinkML schema with induced class attributes.
- * initial: { variation, className, locale } to start with.
+ * initial: { variation, className, locale } to start with; menu: the names of
+ * the forms to offer (one: that form; several: the respondent picks one).
  * onOpenSchema(file): optional, offers "Open a schema" in the menu.
+ * onSavePage(pick): optional, offers "Save as one page" (this form, schema included).
  */
-export default function FormPage({ schema, initial = {}, onOpenSchema, notice: outerNotice }) {
-  const variations = useMemo(() => formVariations(schema), [schema]);
+export default function FormPage({ schema, initial = {}, onOpenSchema, onSavePage, notice: outerNotice }) {
+  const allVariations = useMemo(() => formVariations(schema), [schema]);
+  const menu = useMemo(() => (Array.isArray(initial.menu) && initial.menu.length ? initial.menu.map(String) : null), [initial.menu]);
+  const variations = useMemo(
+    () => (menu ? menu.map((n) => allVariations.find((v) => v.name === n)).filter(Boolean) : allVariations),
+    [menu, allVariations],
+  );
   const classes = useMemo(() => formClasses(schema), [schema]);
   const locales = useMemo(() => schemaLocales(schema), [schema]);
   const [pick, setPick] = useState(() => {
-    const variation = initial.variation !== undefined ? initial.variation : variations[0]?.name ?? null;
+    let variation = initial.variation !== undefined ? initial.variation : variations[0]?.name ?? null;
+    // A menu of several forms, none named to start with: the respondent picks.
+    if (menu && (initial.variation === undefined || !variations.some((v) => v.name === initial.variation))) {
+      variation = variations.length === 1 ? variations[0].name : CHOOSE;
+    }
     return { variation, className: initial.className ?? null, locale: initial.locale ?? null };
   });
+  const missing = menu ? menu.filter((n) => !allVariations.some((v) => v.name === n)) : [];
+  const menuNotice = missing.length ? `This schema has no form named ${missing.join(', ')}.` : '';
+
   const model = useMemo(() => {
+    if (pick.variation === CHOOSE) return null;
     try {
       return buildFormModel(schema, pick);
     } catch (e) {
@@ -45,6 +61,22 @@ export default function FormPage({ schema, initial = {}, onOpenSchema, notice: o
     }
   }, [schema, pick]);
 
+  if (pick.variation === CHOOSE) {
+    return (
+      <div className="app-error form-chooser">
+        <h1>{schema.title || schema.name || 'Forms'}</h1>
+        {menuNotice && <p>{menuNotice}</p>}
+        {variations.length ? <p>Choose a form:</p> : <p>None of the forms asked for is in this schema.</p>}
+        <ul>
+          {variations.map((v) => (
+            <li key={v.name}>
+              <button className="btn" onClick={() => setPick({ ...pick, variation: v.name })}>{v.title}</button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
   if (model.error) {
     return (
       <div className="app-error">
@@ -54,19 +86,20 @@ export default function FormPage({ schema, initial = {}, onOpenSchema, notice: o
       </div>
     );
   }
-  const choose = { variations, classes, locales, pick, setPick };
+  const choose = { variations, classes, locales, pick, setPick, locked: !!menu };
   return (
     <FormView
       key={`${pick.variation}:${model.className}:${pick.locale}:${model.items.size}`}
       model={model}
       choose={choose}
       onOpenSchema={onOpenSchema}
-      outerNotice={outerNotice}
+      onSavePage={onSavePage}
+      outerNotice={[outerNotice, menuNotice].filter(Boolean).join(' ')}
     />
   );
 }
 
-function FormView({ model, choose, onOpenSchema, outerNotice }) {
+function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice }) {
   const { form } = model;
   const [responses, setResponses] = useState(() => emptyResponses(model));
   const [notes, setNotes] = useState([]); // messages shown in the side panel
@@ -275,7 +308,7 @@ function FormView({ model, choose, onOpenSchema, outerNotice }) {
     );
   }
 
-  const { variations, classes, locales, pick, setPick } = choose;
+  const { variations, classes, locales, pick, setPick, locked } = choose;
   return (
     <div className={`app ${navOpen ? 'nav-open' : ''}`}>
       <header className="topbar">
@@ -297,18 +330,18 @@ function FormView({ model, choose, onOpenSchema, outerNotice }) {
       </header>
 
       <aside className="sidenav">
-        {(variations.length > 0 || classes.length > 1 || locales.length > 0) && (
+        {((locked ? variations.length > 1 : variations.length > 0) || (!locked && classes.length > 1) || locales.length > 0) && (
           <div className="form-pickers">
-            {variations.length > 0 && (
+            {(locked ? variations.length > 1 : variations.length > 0) && (
               <label className="form-select">
                 <span>Form</span>
                 <select value={pick.variation ?? ''} onChange={(e) => setPick({ ...pick, variation: e.target.value || null, className: null })}>
                   {variations.map((v) => <option key={v.name} value={v.name}>{v.title}</option>)}
-                  <option value="">No form layout (plain fields)</option>
+                  {!locked && <option value="">No form layout (plain fields)</option>}
                 </select>
               </label>
             )}
-            {!pick.variation && classes.length > 1 && (
+            {!locked && !pick.variation && classes.length > 1 && (
               <label className="form-select">
                 <span>Table</span>
                 <select value={model.className} onChange={(e) => setPick({ ...pick, className: e.target.value })}>
@@ -356,6 +389,11 @@ function FormView({ model, choose, onOpenSchema, outerNotice }) {
         <div className="nav-tools">
           <button className="btn text" onClick={() => setHelpOpen(true)}><Icon name="help" /> Form Engine Help</button>
           {onOpenSchema && <FileButton className="btn text" label={<><Icon name="open" /> Open a schema</>} accept=".yaml,.yml,.json" onFile={onOpenSchema} />}
+          {onSavePage && (
+            <button className="btn text" title="Save this form, with its schema, as one HTML page to share" onClick={() => onSavePage(choose.pick)}>
+              <Icon name="save" /> Save as one page
+            </button>
+          )}
           {problems.length > 0 && (
             <button className="btn text warn" onClick={() => setShowProblems(true)}><Icon name="alert" /> {problems.length} form {problems.length === 1 ? 'problem' : 'problems'}</button>
           )}

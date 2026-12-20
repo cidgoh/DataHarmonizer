@@ -7,7 +7,9 @@ import {
   unanswered, answerValues, toDataRow, needsAttention,
 } from '@/lib/form/engine.js';
 import { makeChecker } from '@/lib/form/validate.js';
-import { schemaFromText, embedFormData, readFormData } from '@/lib/form/load.js';
+import {
+  schemaFromText, embedFormData, readFormData, loadFromAddress, receiveFromOpener, onePageHtml, FORM_READY, FORM_PAYLOAD,
+} from '@/lib/form/load.js';
 import { presentationOrder, seededRandom } from '@/lib/form/order.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -230,9 +232,71 @@ describe('embedding a schema in the form page', () => {
     const html = embedFormData(page, { yaml, variation: 'intake', title: 'Intake <form>' });
     expect(html).toContain('<title>Intake &lt;form&gt;</title>');
     const doc = new DOMParser().parseFromString(html, 'text/html');
-    const got = readFormData(doc, { search: '' }, null);
+    const got = readFormData(doc);
     expect(got.initial.variation).toBe('intake');
     expect(Object.keys(got.schema.classes)).toContain('Visit');
+    expect(got.text).toBe(yaml);
+  });
+
+  test('"Save as one page" copies the built page\'s script and styles, with the schema', () => {
+    document.head.innerHTML = '<style>.x{color:red}</style><script type="module">console.log("</scr" + "ipt>")</script>';
+    const yaml = fs.readFileSync(path.join(here, 'fixture.yaml'), 'utf8');
+    const html = onePageHtml(document, { yaml, variation: 'intake', title: 'Intake' });
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    expect(doc.querySelector('head style').textContent).toBe('.x{color:red}');
+    expect(doc.querySelector('script[type="module"]').textContent).toBe(document.querySelector('script[type="module"]').textContent);
+    expect(doc.getElementById('form-root')).not.toBeNull();
+    expect(readFormData(doc).initial.variation).toBe('intake');
+    // On the dev server the app is not one script: nothing to copy.
+    document.head.innerHTML = '<script type="module" src="./form.jsx"></script>';
+    expect(onePageHtml(document, { yaml })).toBeNull();
+    document.head.innerHTML = '';
+  });
+});
+
+describe('getting the schema from the address or from Schema Builder', () => {
+  const yaml = fs.readFileSync(path.join(here, 'fixture.yaml'), 'utf8');
+
+  test('?schema=<template folder> loads its dist-schemas yaml script, even from disk', async () => {
+    // Stand in for the <script src="dist-schemas/form_test_schema.yaml.js"> the page adds.
+    const doc = {
+      head: { appendChild: (el) => { win.DH_SCHEMAS[el.src.includes('form_test_schema.yaml') ? 'form_test/schema.yaml' : 'x'] = yaml; el.onload(); } },
+      createElement: () => ({ remove() {} }),
+    };
+    const win = {};
+    const added = [];
+    const origAppend = doc.head.appendChild;
+    doc.head.appendChild = (el) => { added.push(el.src); origAppend(el); };
+    const got = await loadFromAddress({ search: '?schema=form_test&form=intake&lang=fr', protocol: 'file:' }, doc, win);
+    expect(added).toEqual(['dist-schemas/form_test_schema.yaml.js']);
+    expect(got.initial).toEqual({ variation: 'intake', className: null, locale: 'fr' });
+    expect(Object.keys(got.schema.classes)).toContain('Visit');
+    expect(await loadFromAddress({ search: '' }, doc, win)).toBeNull();
+  });
+
+  test('?schema=<path> reads the file on a served page, and says why not from disk', async () => {
+    const fetchFn = vi.fn(async () => ({ ok: true, text: async () => yaml }));
+    const got = await loadFromAddress({ search: '?schema=schemas/x.yaml', protocol: 'https:' }, null, {}, fetchFn);
+    expect(fetchFn).toHaveBeenCalledWith('schemas/x.yaml');
+    expect(got.schema.name).toBe('form_test');
+    await expect(loadFromAddress({ search: '?schema=x.yaml', protocol: 'file:' }, null, {}, fetchFn)).rejects.toThrow(/from disk/);
+  });
+
+  test('Schema Builder hands the schema over by message, and only its window is heard', async () => {
+    const listeners = [];
+    const opener = { postMessage: vi.fn() };
+    const win = {
+      opener,
+      addEventListener: (t, f) => listeners.push(f),
+      removeEventListener: (t, f) => listeners.splice(listeners.indexOf(f), 1),
+    };
+    const p = receiveFromOpener(win);
+    expect(opener.postMessage).toHaveBeenCalledWith({ type: FORM_READY }, '*');
+    listeners[0]({ source: {}, data: { type: FORM_PAYLOAD, payload: { yaml: 'not: a schema' } } }); // someone else: ignored
+    listeners[0]({ source: opener, data: { type: FORM_PAYLOAD, payload: { yaml, variation: 'intake' } } });
+    const got = await p;
+    expect(got.initial.variation).toBe('intake');
+    expect(listeners).toHaveLength(0);
   });
 });
 

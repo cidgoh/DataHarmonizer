@@ -6,9 +6,9 @@
 //                   schemas are separate classic scripts in web/dist/dist-schemas,
 //                   loaded when picked.
 // The second page is built with --mode schema_builder, because a one-file page
-// needs a build of its own. --mode form builds the standalone form page
-// (web/form.html) into web/form-dist/form.html first: Schema Builder carries
-// that page as text, for "Demo selected Form" and "Export as standalone Form".
+// needs a build of its own; --mode form builds the form page (web/form.html)
+// into web/dist/form.html the same way. form.html?schema=<template folder>
+// runs that template's form; Schema Builder's "Demo form" opens it.
 // DH_TEMPLATES_DIR (used by yarn build:websolo) builds from another folder
 // under web/ in place of web/templates.
 import path from 'node:path';
@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { viteSingleFile } from 'vite-plugin-singlefile';
-import { htmlAsText, dataHarmonizerStatic, formPageText } from '../tools/vite-plugins.js';
+import { htmlAsText, dataHarmonizerStatic } from '../tools/vite-plugins.js';
 
 const webDir = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.dirname(webDir);
@@ -40,15 +40,15 @@ export default defineConfig(({ command, mode }) => {
     },
     plugins: [
       htmlAsText(),
-      formPageText({ file: path.join(webDir, 'form-dist', 'form.html'), wanted: isBuild && page === 'schema_builder' }),
       react(),
       ...(isBuild ? [viteSingleFile()] : []),
       // Schemas, images and main.html are written once, with the first page.
       ...(isBuild && page !== 'form' ? [dataHarmonizerStatic({ webDir, templatesDir, writeFiles: page === 'index' })] : []),
     ],
     build: {
-      outDir: page === 'form' ? 'form-dist' : 'dist',
-      emptyOutDir: page !== 'schema_builder',
+      outDir: 'dist',
+      // index is built first and starts web/dist afresh; the other pages join it.
+      emptyOutDir: page === 'index',
       chunkSizeWarningLimit: 8000,
       rollupOptions: { input: path.join(webDir, `${page}.html`) },
     },

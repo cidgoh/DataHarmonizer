@@ -10,8 +10,9 @@ is `forms/bail_options.json` in ddooley/survey:
 
     python script/form_template_to_schema.py path/to/bail_options.json web/templates/bail_options --class BailOptions
 
-Edit it in Schema Builder: load the schema, then use the Form tab, and
-File > Demo selected Form to try it. `lib/form/FORM_ENGINE_HELP.md`
+Edit it in Schema Builder: load the schema, then use the Form tab, and its
+Demo form button to try it. After `yarn build:web`,
+`web/dist/form.html?schema=bail_options` runs it straight from disk. `lib/form/FORM_ENGINE_HELP.md`
 describes the form settings.
 
 The original site's logic refers to a few items it never defined (for

@@ -135,21 +135,17 @@ describe('Form tab', () => {
     expect([...bar.children].map((li) => li.id)).toEqual(['tab-bar-Schema', 'tab-bar-Translation', 'tab-bar-Form', 'tab-bar-Class']);
   });
 
-  test('with no schema row selected, the tab and the File menu form items are greyed', () => {
+  test('with no schema row selected, the tab is greyed', () => {
     const { tab, se } = makeTab();
-    document.body.insertAdjacentHTML('beforeend',
-      '<span class="dropdown-item disabled" id="demo-form-button"></span><span class="dropdown-item disabled" id="export-form-button"></span>');
-    const greyed = () => ['form-tab-btn', 'demo-form-button', 'export-form-button']
-      .map((id) => document.getElementById(id).classList.contains('disabled'));
+    const greyed = () => document.getElementById('form-tab-btn').classList.contains('disabled');
     act(() => tab.refresh());
-    expect(greyed()).toEqual([false, false, false]);
+    expect(greyed()).toBe(false);
     se.getSchemaEditorSelectedSchema = () => null;
     act(() => tab.refresh());
-    expect(greyed()).toEqual([true, true, true]);
+    expect(greyed()).toBe(true);
     expect(document.getElementById('form-tab-message').textContent).toMatch(/Select a schema/);
-    document.getElementById('demo-form-button').remove();
-    document.getElementById('export-form-button').remove();
   });
+
 
   test('a new form starts from the table\'s slot groups', () => {
     const { tab, store } = makeTab();

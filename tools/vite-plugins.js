@@ -41,7 +41,7 @@ function copy(from, to) {
 /**
  * After the app bundle is written:
  *  - each templates/<folder>[/locales/<lang>]/schema.json, schema.yaml (as
- *    text) and export.js becomes dist-schemas/<key with / as __>.js, a classic
+ *    text) and export.js becomes dist-schemas/<key with / as _>.js, a classic
  *    script that sets window.DH_SCHEMAS[key] (read by web/schemas.js);
  *  - schema.json, schema.yaml, PDFs and exampleInput files are copied to
  *    dist/templates (used when the app is served over http);
@@ -75,6 +75,7 @@ export function dataHarmonizerStatic({ webDir, templatesDir = 'templates', write
       const schemaOut = path.join(outDir, 'dist-schemas');
       fs.mkdirSync(schemaOut, { recursive: true });
       let built = 0;
+      const scriptOf = new Map(); // script file name -> template key
       for (const file of files) {
         const rel = path.relative(templates, file).split(path.sep).join('/');
         const name = path.basename(file);
@@ -84,6 +85,12 @@ export function dataHarmonizerStatic({ webDir, templatesDir = 'templates', write
         }
         if (name === 'schema.json' || name === 'schema.yaml' || name === 'export.js') {
           const key = rel;
+          // bail_options/schema.yaml -> bail_options_schema.yaml.js
+          const scriptName = key.replace(/\//g, '_') + '.js';
+          if (scriptOf.has(scriptName)) {
+            throw new Error(`dist-schemas: ${key} and ${scriptOf.get(scriptName)} would both be ${scriptName}; rename a template folder.`);
+          }
+          scriptOf.set(scriptName, key);
           await esbuild({
             stdin: {
               contents: `import data from ${JSON.stringify(file)};\n(window.DH_SCHEMAS = window.DH_SCHEMAS || {})[${JSON.stringify(key)}] = data;\n`,
@@ -96,7 +103,7 @@ export function dataHarmonizerStatic({ webDir, templatesDir = 'templates', write
             minify: true,
             legalComments: 'none',
             logLevel: 'error',
-            outfile: path.join(schemaOut, key.replace(/\//g, '__') + '.js'),
+            outfile: path.join(schemaOut, scriptName),
           });
           built++;
         }
@@ -109,31 +116,6 @@ export function dataHarmonizerStatic({ webDir, templatesDir = 'templates', write
       }
       this.info?.(`dist-schemas: ${built} schema scripts`);
       console.log(`dist-schemas: ${built} schema scripts written`);
-    },
-  };
-}
-
-/**
- * `import page from 'virtual:dh-form-page'` gives the built standalone form
- * page (web/form-dist/form.html) as text, for Schema Builder's form demo and
- * export. Only Schema Builder's build carries it (wanted); elsewhere, and on
- * the dev server, it is null and the demo opens web/form.html instead.
- */
-export function formPageText({ file, wanted }) {
-  const ID = 'virtual:dh-form-page';
-  return {
-    name: 'dh-form-page',
-    resolveId(id) {
-      return id === ID ? '\0' + ID : null;
-    },
-    load(id) {
-      if (id !== '\0' + ID) return null;
-      if (!wanted) return 'export default null;';
-      if (!fs.existsSync(file)) {
-        this.error(`${file} is missing: build the form page first (vite build --config web/vite.config.js --mode form).`);
-      }
-      this.addWatchFile(file);
-      return `export default ${JSON.stringify(fs.readFileSync(file, 'utf8'))};`;
     },
   };
 }

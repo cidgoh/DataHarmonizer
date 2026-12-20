@@ -59,10 +59,13 @@ Yarn is the package manager.
   `FormApp.jsx` is the form page (it reuses the grid's editors), `FormTab.js`
   is Schema Editor's Form tab (tables in `formTables.js`, WYSIWYG dialog in
   `htmlEditor.js`). `FORM_ENGINE_HELP.md` is the user and author guide, shown
-  inside the form. `web/form.html` builds to `web/form-dist/form.html`
-  (`yarn build:form`, run first by `yarn build:web`); Schema Builder carries it
-  as text (`virtual:dh-form-page`) for File > Demo selected Form and Export as
-  standalone Form. Tests are in `tests/form/`.
+  inside the form. `web/form.html` builds to `web/dist/form.html` (last step
+  of `yarn build:web`; `yarn build:form` alone). `form.html?schema=<template
+  folder>&form=<form name>` runs a template's form from
+  `dist-schemas/<folder>_schema.yaml.js`, also from disk; the Form tab's
+  "Demo form" opens `form.html?from=schema-builder` and hands it the edited
+  schema by window message; the page's "Save as one page" writes itself with
+  the schema embedded (`lib/form/load.js`). Tests are in `tests/form/`.
 - `web/templates/bail_options/` is the Bail Options form as a schema plus
   `extensions.forms`, converted by `script/form_template_to_schema.py` from
   the JSON of the earlier Form template (1-many tables of sections, elements,
