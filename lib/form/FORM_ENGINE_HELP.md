@@ -107,6 +107,8 @@ The tab has two tiers of tables:
 - **Sections** (second tier): every section of the form, which section each is part of, its type and description.
 - **Question choices**, **Rules** and **Messages** (second tier): what relates to the row selected above, such as the selected question's choices, the rules that test or act on it, and the help or document messages it uses. Tick **Show all records** to see every record.
 
+Click a column header, or a field's name in Form details, to see what it does. These fields and their help come from a small LinkML schema of the Form tab itself, `lib/form/form_editor.schema.yaml`.
+
 Click a cell of wording, text, description or message content to edit it in a formatting editor. **Edit HTML** shows the source.
 
 The Rules table has one row per condition. A rule's first row holds its name and its actions; the rows under it with no name are more conditions, and the rule holds when all of them do. A row named `or` starts an alternative: the rule also holds when all the conditions from there on do.

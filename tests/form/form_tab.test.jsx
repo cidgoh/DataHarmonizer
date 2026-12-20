@@ -182,6 +182,52 @@ describe('Form tab', () => {
   });
 });
 
+describe('the Form tab\'s schema', () => {
+  test('every table column and Form details field comes from it, with help', async () => {
+    const { tableFields, editorFields, TABLE_CLASS } = await import('@/lib/form/editorSchema.js');
+    const { ALL_TESTS } = await import('@/lib/form/conditions.js');
+    const { CHOICES_AS } = await import('@/lib/form/model.js');
+    const { tab } = makeTab();
+    for (const key of Object.keys(TABLE_CLASS)) {
+      const fields = key === 'details' ? editorFields('FormDetails') : tableFields(key);
+      expect(fields.length).toBeGreaterThan(2);
+      for (const f of fields) {
+        expect(f.title, `${key}.${f.name}`).toBeTruthy();
+        expect(f.description.length, `${key}.${f.name} has help`).toBeGreaterThan(20);
+      }
+      if (key !== 'details') {
+        const { columns, colHeaders } = tab.columns(key);
+        expect(columns.map((c) => c.data)).toEqual(fields.map((f) => f.name));
+        expect(colHeaders).toEqual(fields.map((f) => f.title));
+      }
+    }
+    // The schema's menus are the ones the form engine knows.
+    const values = (cls, slot) => editorFields(cls).find((f) => f.name === slot).enumValues.map((v) => v.value);
+    expect(values('FormRule', 'test').sort()).toEqual([...ALL_TESTS].sort());
+    expect(values('FormDetails', 'choices_as').sort()).toEqual([...CHOICES_AS].sort());
+    expect(values('FormMessage', 'style')).toEqual(['advice', 'alert', 'info', 'document']);
+  });
+
+  test('a click on a column header or a Form details label shows its help', () => {
+    const { tab } = makeTab();
+    act(() => document.querySelector('[data-tier="detail"] [data-table="rules"]').click());
+    const th = [...document.querySelectorAll('#form-tab-table-rules th.dhg-colhead')].find((h) => h.textContent.includes('Test'));
+    expect(th).toBeTruthy();
+    act(() => th.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    let help = document.querySelector('.form-tab-help');
+    expect(help.querySelector('.form-tab-help-title').textContent).toBe('Test');
+    expect(help.textContent).toMatch(/does not hold/);
+    act(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
+    expect(document.querySelector('.form-tab-help')).toBeNull();
+    const label = document.querySelector('.form-tab-help-label[data-slot="randomize_choices"]');
+    expect(label.textContent).toBe('Randomize choices');
+    act(() => label.click());
+    help = document.querySelector('.form-tab-help');
+    expect(help.textContent).toMatch(/ordered scales are only flipped/);
+    expect(tab.hots.rules).toBeTruthy();
+  });
+});
+
 describe('html editor', () => {
   test('saves the edited html, tidied; cancel gives null', async () => {
     const { openHtmlEditor } = await import('@/lib/form/htmlEditor.js');

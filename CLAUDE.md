@@ -59,7 +59,8 @@ Yarn is the package manager.
   question wording, follow-ups, exclusive values, messages, rules), `engine.js`
   runs the rules, `validate.js` checks answers with `Validator.js`,
   `FormApp.jsx` is the form page (it reuses the grid's editors), `FormTab.js`
-  is Schema Editor's Form tab (tables in `formTables.js`, WYSIWYG dialog in
+  is Schema Editor's Form tab (tables in `formTables.js`, their columns and
+  help from the LinkML schema `form_editor.schema.yaml`, WYSIWYG dialog in
   `htmlEditor.js`). `FORM_ENGINE_HELP.md` is the user and author guide, shown
   inside the form. `web/form.html` builds to `web/dist/form.html` (last step
   of `yarn build:web`; `yarn build:form` alone). `form.html?schema=<template

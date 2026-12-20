@@ -1,0 +1,994 @@
+id: https://example.com/DH_Form_Editor
+name: DH_Form_Editor
+title: Form editor for DataHarmonizer
+description: >-
+  The tables of Schema Builder's Form tab. A form is stored in a schema's
+  extensions.forms, under its name, as an overlay that lays out one class
+  (table) of the schema as a form. Each class here is one table of the Form
+  tab (or, for FormDetails, its Form details panel); its slots, in order, are
+  the table's columns. A slot's title is the column header, and its
+  description is the help shown when the header is clicked. Slot names follow
+  the keys used in extensions.forms, so these classes can later join
+  DH_LinkML (web/templates/schema_editor/schema.yaml).
+version: 0.1.0
+in_language: en
+imports:
+  - linkml:types
+prefixes:
+  linkml: https://w3id.org/linkml/
+  dh_form: https://example.com/DH_Form_Editor/
+default_prefix: dh_form
+default_range: string
+
+# Annotations the Form tab reads:
+#   column_width   the column's starting width, in pixels
+#   menu           a menu the Form tab builds from the form itself: sections,
+#                  choices (slot=value), messages, rule_questions, rule_choices,
+#                  rule_page, rule_show, rule_triggers, question_values
+#   readonly       true: shown, but set elsewhere (the schema itself)
+
+types:
+  Html:
+    name: Html
+    typeof: string
+    description: >-
+      Text that may hold simple HTML (paragraphs, bold, italics, lists, links,
+      tables). In the Form tab a click on the cell opens a formatting editor.
+
+classes:
+  FormDetails:
+    name: FormDetails
+    title: Form details
+    description: Settings of the whole form, in the Form details panel.
+    slots:
+      - name
+      - class
+      - title
+      - version
+      - description
+      - choices_as
+      - randomize_questions
+      - randomize_choices
+      - menu_beside_input
+    slot_usage:
+      name:
+        name: name
+        rank: 1
+        title: Name
+        description: >-
+          The form's id in the schema's extensions.forms, as used in an address
+          such as form.html?schema=my_schema&form=my_form. It starts with a
+          letter or "_" and has only letters, digits, "_" and "-". Changing it
+          renames the form.
+        required: true
+      class:
+        name: class
+        rank: 2
+        title: Table
+        description: >-
+          The class (table) of the schema that this form lays out. Its slots
+          are the form's questions.
+      title:
+        name: title
+        rank: 3
+        title: Title
+        description: The form's title, shown at the top of the form and in the Form menu.
+      version:
+        name: version
+        rank: 4
+        title: Version
+        description: The form's version, saved with each set of answers. Defaults to the schema's version.
+      description:
+        name: description
+        rank: 5
+        title: Description
+        description: An introduction shown under the form's title. Click it to edit it with formatting.
+        range: Html
+
+  FormSection:
+    name: FormSection
+    title: Sections
+    description: >-
+      The form's sections, in order. A section can be part of another section;
+      its questions and text are listed in the Questions and text table.
+    slots:
+      - name
+      - parent
+      - title
+      - section_type
+      - initially
+      - parts_as_pages
+      - submit_button
+      - content
+    slot_usage:
+      name:
+        name: name
+        rank: 1
+        title: Name
+        description: The section's id, used by rules (to show or hide it) and by questions placed in it.
+        required: true
+      parent:
+        name: parent
+        rank: 2
+        title: Part of
+        description: The section this one is part of, if any. Leave it empty for a top-level section.
+      title:
+        name: title
+        rank: 3
+        title: Title
+        description: The section's heading, shown on the form and in its menu.
+      section_type:
+        name: section_type
+        rank: 4
+      initially:
+        name: initially
+        rank: 5
+        description: Whether the section starts hidden or disabled, until a rule shows or enables it.
+      parts_as_pages:
+        name: parts_as_pages
+        rank: 6
+      submit_button:
+        name: submit_button
+        rank: 7
+      content:
+        name: content
+        rank: 8
+        title: Description
+        description: Text shown at the top of the section. Click the cell to edit it with formatting.
+        annotations:
+          column_width:
+            tag: column_width
+            value: 320
+
+  FormItem:
+    name: FormItem
+    title: Questions and text
+    description: >-
+      Each section's questions, text blocks and references, in form order. A
+      question is a slot of the form's table; its row holds the settings the
+      form adds to the slot. Slots no section places are listed last.
+    slots:
+      - section
+      - kind
+      - name
+      - title
+      - content
+      - widget
+      - follows
+      - initially
+      - finish_button
+      - help
+      - required
+      - placeholder
+      - see_also
+      - omit
+    slot_usage:
+      section:
+        name: section
+        rank: 1
+      kind:
+        name: kind
+        rank: 2
+        required: true
+      name:
+        name: name
+        rank: 3
+        title: Name (slot)
+        description: >-
+          For a question, the slot it asks for. For a text block or reference,
+          its id, which rules can use to show or hide it.
+        annotations:
+          column_width:
+            tag: column_width
+            value: 150
+      title:
+        name: title
+        rank: 4
+        title: Title
+        description: >-
+          For a question, the slot's title (edit it on the Field tab). For a
+          reference, the name of the work cited.
+        annotations:
+          column_width:
+            tag: column_width
+            value: 180
+      content:
+        name: content
+        rank: 5
+        title: Wording / text
+        description: >-
+          For a question, its wording on the form, when it should differ from
+          the slot's title. For a text block, its text; for a reference, its
+          description. Click the cell to edit it with formatting.
+        annotations:
+          column_width:
+            tag: column_width
+            value: 300
+      widget:
+        name: widget
+        rank: 6
+      follows:
+        name: follows
+        rank: 7
+      initially:
+        name: initially
+        rank: 8
+        description: Whether the question or text starts hidden or disabled, until a rule shows or enables it.
+      finish_button:
+        name: finish_button
+        rank: 9
+      help:
+        name: help
+        rank: 10
+        description: Help messages (from the Messages table) offered beside the question.
+      required:
+        name: required
+        rank: 11
+      placeholder:
+        name: placeholder
+        rank: 12
+      see_also:
+        name: see_also
+        rank: 13
+      omit:
+        name: omit
+        rank: 14
+
+  QuestionChoice:
+    name: QuestionChoice
+    title: Question choices
+    description: >-
+      The form's settings for each menu value (permissible value) of the
+      enumerations its questions use. The values themselves are edited on the
+      Enum tab.
+    slots:
+      - enum
+      - value
+      - title
+      - label
+      - description
+      - exclusive
+      - initially
+      - selected
+      - help
+      - ordered
+    slot_usage:
+      enum:
+        name: enum
+        rank: 1
+      value:
+        name: value
+        rank: 2
+      title:
+        name: title
+        rank: 3
+        title: Title
+        description: The value's title in the schema (edit it on the Enum tab).
+        annotations:
+          readonly:
+            tag: readonly
+            value: true
+          column_width:
+            tag: column_width
+            value: 220
+      label:
+        name: label
+        rank: 4
+      description:
+        name: description
+        rank: 5
+        title: Hint
+        description: A short hint shown under the choice. Click the cell to edit it with formatting.
+        range: Html
+        annotations:
+          column_width:
+            tag: column_width
+            value: 200
+      exclusive:
+        name: exclusive
+        rank: 6
+      initially:
+        name: initially
+        rank: 7
+        description: Whether the choice starts hidden or disabled, until a rule shows or enables it.
+      selected:
+        name: selected
+        rank: 8
+      help:
+        name: help
+        rank: 9
+        description: Help messages (from the Messages table) offered beside the choice.
+      ordered:
+        name: ordered
+        rank: 10
+
+  FormRule:
+    name: FormRule
+    title: Rules
+    description: >-
+      Rules show, hide, enable, disable, set and clear parts of the form, and
+      show messages, from the answers. One row per condition: a rule's first
+      row holds its name and actions; rows under it with no name are more
+      conditions, all of which must hold; a row named "or" starts an
+      alternative. Conditions are stored like a LinkML ClassRule's
+      preconditions (slot_conditions).
+    slots:
+      - name
+      - description
+      - question
+      - test
+      - values
+      - set
+      - clear
+      - show
+      - hide
+      - enable
+      - disable
+      - triggers
+    slot_usage:
+      name:
+        name: name
+        rank: 1
+        title: Rule
+        description: >-
+          The rule's name, on its first row. Leave it empty on rows that add
+          conditions to the rule above; write "or" to start an alternative
+          set of conditions.
+        annotations:
+          column_width:
+            tag: column_width
+            value: 150
+      description:
+        name: description
+        rank: 2
+        title: Description
+        description: What the rule is for, in a few words. For authors only; the form doesn't show it.
+        annotations:
+          column_width:
+            tag: column_width
+            value: 200
+      question:
+        name: question
+        rank: 3
+      test:
+        name: test
+        rank: 4
+      values:
+        name: values
+        rank: 5
+      set:
+        name: set
+        rank: 6
+      clear:
+        name: clear
+        rank: 7
+      show:
+        name: show
+        rank: 8
+      hide:
+        name: hide
+        rank: 9
+      enable:
+        name: enable
+        rank: 10
+      disable:
+        name: disable
+        rank: 11
+      triggers:
+        name: triggers
+        rank: 12
+
+  FormMessage:
+    name: FormMessage
+    title: Messages
+    description: >-
+      Help and document messages. Questions and choices offer help messages
+      beside them; a rule's Show gives a message in its own style.
+    slots:
+      - id
+      - type
+      - style
+      - title
+      - content
+    slot_usage:
+      id:
+        name: id
+        rank: 1
+      type:
+        name: type
+        rank: 2
+      style:
+        name: style
+        rank: 3
+      title:
+        name: title
+        rank: 4
+        title: Title
+        description: The message's heading, and the label of its help or document button.
+        annotations:
+          column_width:
+            tag: column_width
+            value: 220
+      content:
+        name: content
+        rank: 5
+        title: Content
+        description: The message's text. Click the cell to edit it with formatting.
+        annotations:
+          column_width:
+            tag: column_width
+            value: 420
+
+slots:
+  # Shared names: each class gives its own title and description (slot_usage).
+  name:
+    name: name
+    title: Name
+    description: An id.
+    annotations:
+      column_width:
+        tag: column_width
+        value: 150
+  title:
+    name: title
+    title: Title
+    description: A title.
+  description:
+    name: description
+    title: Description
+    description: A description.
+  content:
+    name: content
+    title: Content
+    description: Text, possibly with formatting.
+    range: Html
+  initially:
+    name: initially
+    title: Initially
+    description: Whether the item starts hidden or disabled, until a rule shows or enables it.
+    range: InitiallyMenu
+    annotations:
+      column_width:
+        tag: column_width
+        value: 90
+  help:
+    name: help
+    title: Help
+    description: Help messages offered beside the item.
+    multivalued: true
+    annotations:
+      menu:
+        tag: menu
+        value: messages
+      column_width:
+        tag: column_width
+        value: 140
+
+  # Form details
+  class:
+    name: class
+    title: Table
+    description: The class (table) the form lays out.
+  version:
+    name: version
+    title: Version
+    description: The form's version.
+  choices_as:
+    name: choices_as
+    title: Choices as
+    description: >-
+      How the form shows menu questions. A question's own Input setting
+      overrides it. Pick radio buttons and checkboxes for a form that will be
+      printed and filled in by hand.
+    range: ChoicesAsMenu
+  randomize_questions:
+    name: randomize_questions
+    title: Randomize questions
+    description: >-
+      Show each respondent the questions of each section in a random order.
+      Text blocks, references and follow-up questions stay in place. Each
+      respondent keeps one order, saved with their answers.
+    range: boolean
+  randomize_choices:
+    name: randomize_choices
+    title: Randomize choices
+    description: >-
+      Show the choices of each chip or option-list question in a random order.
+      Exclusive choices stay in place, and ordered scales are only flipped.
+    range: boolean
+  menu_beside_input:
+    name: menu_beside_input
+    title: Menus beside text boxes
+    description: >-
+      Where a typed answer can also be a menu value (such as a missing-value
+      code), put a pulldown of the menu on the same line as the box, instead
+      of "or" and the menu under it.
+    range: boolean
+
+  # Sections
+  parent:
+    name: parent
+    title: Part of
+    description: The section this one is part of.
+    annotations:
+      menu:
+        tag: menu
+        value: sections
+      column_width:
+        tag: column_width
+        value: 140
+  section_type:
+    name: section_type
+    title: Type
+    description: What the section holds, which sets how the form shows it.
+    range: SectionTypeMenu
+    annotations:
+      column_width:
+        tag: column_width
+        value: 120
+  parts_as_pages:
+    name: parts_as_pages
+    title: Parts as pages
+    description: Show each part (subsection) of this section as a page of its own, with Back and Next, rather than all on one page.
+    range: boolean
+    annotations:
+      column_width:
+        tag: column_width
+        value: 110
+  submit_button:
+    name: submit_button
+    title: Submit button
+    description: >-
+      Give the section a Submit button with this label ("true" or "Submit"
+      for the plain label). Submit checks the whole form, points to the
+      questions that need attention, and saves the answers when all is well.
+    annotations:
+      column_width:
+        tag: column_width
+        value: 120
+
+  # Questions and text
+  section:
+    name: section
+    title: Section
+    description: The section the question or text is in.
+    annotations:
+      menu:
+        tag: menu
+        value: sections
+      column_width:
+        tag: column_width
+        value: 130
+  kind:
+    name: kind
+    title: Kind
+    description: A question (a slot of the table), a text block, or a reference to a work cited.
+    range: ItemKindMenu
+    annotations:
+      column_width:
+        tag: column_width
+        value: 90
+  widget:
+    name: widget
+    title: Input
+    description: >-
+      How the question is answered, when it should differ from what the form
+      picks from the slot's range and the form's Choices as setting.
+    range: WidgetMenu
+    annotations:
+      column_width:
+        tag: column_width
+        value: 90
+  follows:
+    name: follows
+    title: Follows
+    description: >-
+      Show this question as a follow-up under a choice of another question
+      (question=value), only while that choice is picked.
+    annotations:
+      menu:
+        tag: menu
+        value: choices
+      column_width:
+        tag: column_width
+        value: 170
+  finish_button:
+    name: finish_button
+    title: Finish button
+    description: >-
+      For a question that takes several answers: put a button with this label
+      ("Finished response" by default) after it. Rules can react to its press
+      (finished:question), once the respondent has picked everything that applies.
+    annotations:
+      column_width:
+        tag: column_width
+        value: 130
+  required:
+    name: required
+    title: Required
+    description: The question must be answered before the form can be submitted, even if the slot itself is optional.
+    range: boolean
+    annotations:
+      column_width:
+        tag: column_width
+        value: 80
+  placeholder:
+    name: placeholder
+    title: Placeholder
+    description: Greyed text shown in an empty answer box, as an example of what to type.
+    annotations:
+      column_width:
+        tag: column_width
+        value: 120
+  see_also:
+    name: see_also
+    title: Link (reference)
+    description: For a reference, the address of the work cited.
+    annotations:
+      column_width:
+        tag: column_width
+        value: 180
+  omit:
+    name: omit
+    title: Omit
+    description: Leave this slot off the form.
+    range: boolean
+    annotations:
+      column_width:
+        tag: column_width
+        value: 60
+
+  # Question choices
+  enum:
+    name: enum
+    title: Enumeration
+    description: The enumeration (menu) the value belongs to.
+    annotations:
+      readonly:
+        tag: readonly
+        value: true
+      column_width:
+        tag: column_width
+        value: 160
+  value:
+    name: value
+    title: Value
+    description: The menu value, as stored in the answers.
+    annotations:
+      readonly:
+        tag: readonly
+        value: true
+      column_width:
+        tag: column_width
+        value: 160
+  label:
+    name: label
+    title: Label (html)
+    description: >-
+      The choice's wording on the form, when it should differ from the value's
+      title. Click the cell to edit it with formatting.
+    range: Html
+    annotations:
+      column_width:
+        tag: column_width
+        value: 220
+  exclusive:
+    name: exclusive
+    title: Exclusive
+    description: >-
+      Picking this choice clears the question's other choices, and picking
+      another clears this one, as with "None of the above".
+    range: boolean
+    annotations:
+      column_width:
+        tag: column_width
+        value: 80
+  selected:
+    name: selected
+    title: Selected
+    description: The choice is picked when the form opens.
+    range: boolean
+    annotations:
+      column_width:
+        tag: column_width
+        value: 80
+  ordered:
+    name: ordered
+    title: Ordered scale
+    description: >-
+      The enumeration is an ordered scale (such as a Likert scale): Randomize
+      choices never shuffles it, only flips it. A setting of the whole
+      enumeration.
+    range: boolean
+    annotations:
+      column_width:
+        tag: column_width
+        value: 110
+
+  # Rules
+  question:
+    name: question
+    title: When
+    description: >-
+      What the condition tests: a question (listed by section), another rule,
+      or a Finished response button.
+    annotations:
+      menu:
+        tag: menu
+        value: rule_questions
+      column_width:
+        tag: column_width
+        value: 220
+  test:
+    name: test
+    title: Test
+    description: >-
+      How the condition tests it. The menu lists the tests that suit the
+      question: equals and not equals for a menu, comparisons for a typed
+      answer, holds for a rule, pressed for a button.
+    range: RuleTestMenu
+    annotations:
+      column_width:
+        tag: column_width
+        value: 110
+  values:
+    name: values
+    title: Values
+    description: >-
+      The question's values the test compares with ("equals" with several
+      values means any of them), or a typed value or pattern.
+    multivalued: true
+    annotations:
+      menu:
+        tag: menu
+        value: question_values
+      column_width:
+        tag: column_width
+        value: 160
+  set:
+    name: set
+    title: Set
+    description: Choices (question=value) the rule picks while it holds.
+    multivalued: true
+    annotations:
+      menu:
+        tag: menu
+        value: rule_choices
+      column_width:
+        tag: column_width
+        value: 170
+  clear:
+    name: clear
+    title: Clear
+    description: Choices (question=value) the rule unpicks while it holds.
+    multivalued: true
+    annotations:
+      menu:
+        tag: menu
+        value: rule_choices
+      column_width:
+        tag: column_width
+        value: 150
+  show:
+    name: show
+    title: Show
+    description: >-
+      Sections, questions, choices, text and buttons the rule shows while it
+      holds, and messages it gives (each in its own style, from the Messages
+      table) when it starts to hold.
+    multivalued: true
+    annotations:
+      menu:
+        tag: menu
+        value: rule_show
+      column_width:
+        tag: column_width
+        value: 200
+  hide:
+    name: hide
+    title: Hide
+    description: Sections, questions, choices, text and buttons the rule hides while it holds.
+    multivalued: true
+    annotations:
+      menu:
+        tag: menu
+        value: rule_page
+      column_width:
+        tag: column_width
+        value: 150
+  enable:
+    name: enable
+    title: Enable
+    description: Sections, questions, choices, text and buttons the rule enables while it holds.
+    multivalued: true
+    annotations:
+      menu:
+        tag: menu
+        value: rule_page
+      column_width:
+        tag: column_width
+        value: 150
+  disable:
+    name: disable
+    title: Disable
+    description: Sections, questions, choices, text and buttons the rule disables (greys out) while it holds.
+    multivalued: true
+    annotations:
+      menu:
+        tag: menu
+        value: rule_page
+      column_width:
+        tag: column_width
+        value: 150
+  triggers:
+    name: triggers
+    title: Triggers
+    description: >-
+      Optional. Give the rule's messages each time one of these changes or is
+      pressed while the rule holds, rather than only when it starts to hold.
+      Pick finished:question to react once a respondent has finished a
+      pick-any question.
+    multivalued: true
+    annotations:
+      menu:
+        tag: menu
+        value: rule_triggers
+      column_width:
+        tag: column_width
+        value: 150
+
+  # Messages
+  id:
+    name: id
+    title: Message
+    description: The message's id, as used by Help columns and by rules' Show.
+    annotations:
+      column_width:
+        tag: column_width
+        value: 160
+  type:
+    name: type
+    title: Type
+    description: A help message opens in the Messages panel; a document opens as a page over the form.
+    range: MessageTypeMenu
+    annotations:
+      column_width:
+        tag: column_width
+        value: 100
+  style:
+    name: style
+    title: Shown as
+    description: How a rule's Show gives the message.
+    range: MessageStyleMenu
+    annotations:
+      column_width:
+        tag: column_width
+        value: 100
+
+enums:
+  InitiallyMenu:
+    name: InitiallyMenu
+    title: Initially
+    permissible_values:
+      hidden:
+        text: hidden
+        description: Not shown until a rule shows it.
+      disabled:
+        text: disabled
+        description: Shown greyed out until a rule enables it.
+  SectionTypeMenu:
+    name: SectionTypeMenu
+    title: Section type
+    permissible_values:
+      questionnaire:
+        text: questionnaire
+        description: Questions to answer (the default).
+      content:
+        text: content
+        description: Text to read, such as an introduction or instructions.
+      report:
+        text: report
+        description: A summary built from the answers.
+      printable_form:
+        text: printable_form
+        description: A page laid out for printing, such as a paper form to sign.
+  ItemKindMenu:
+    name: ItemKindMenu
+    title: Item kind
+    permissible_values:
+      question:
+        text: question
+        description: A slot of the form's table.
+      text:
+        text: text
+        description: A block of text between questions.
+      reference:
+        text: reference
+        description: A work cited, with its name, description and link.
+  WidgetMenu:
+    name: WidgetMenu
+    title: Input
+    permissible_values:
+      chips:
+        text: chips
+        description: Choices as a row of buttons.
+      list:
+        text: list
+        description: Choices as radio buttons or checkboxes (printable).
+      menu:
+        text: menu
+        description: Choices in a pulldown menu.
+      textarea:
+        text: textarea
+        description: A text box of several lines.
+      daterange:
+        text: daterange
+        description: A start and an end date.
+  ChoicesAsMenu:
+    name: ChoicesAsMenu
+    title: Choices as
+    permissible_values:
+      chips_or_menu:
+        text: chips_or_menu
+        title: chips, or a pulldown
+        description: Chips when the values fit on one row, such as yes / no / maybe, otherwise a pulldown (the default).
+      chips_or_list:
+        text: chips_or_list
+        title: chips, or radio buttons and checkboxes
+        description: Chips when the values fit on one row, otherwise radio buttons or checkboxes.
+      list:
+        text: list
+        title: radio buttons and checkboxes (printable)
+        description: Radio buttons and checkboxes everywhere, so the form can be printed and filled in by hand.
+      menu:
+        text: menu
+        title: pulldowns
+        description: Pulldown menus everywhere.
+  MessageTypeMenu:
+    name: MessageTypeMenu
+    title: Message type
+    permissible_values:
+      help:
+        text: help
+        description: Opens in the Messages panel.
+      document:
+        text: document
+        description: Opens as a page over the form, with a button back.
+  MessageStyleMenu:
+    name: MessageStyleMenu
+    title: Shown as
+    permissible_values:
+      advice:
+        text: advice
+        description: Advice in the Messages panel.
+      alert:
+        text: alert
+        description: An alert in the Messages panel.
+      info:
+        text: info
+        description: Information in the Messages panel.
+      document:
+        text: document
+        description: A page over the form.
+  RuleTestMenu:
+    name: RuleTestMenu
+    title: Rule test
+    permissible_values:
+      equals: {text: equals, description: One of the values is picked or typed.}
+      not equals: {text: not equals, description: None of the values is picked or typed.}
+      answered: {text: answered, description: The question has an answer.}
+      not answered: {text: not answered, description: The question has no answer.}
+      less than: {text: less than, description: A typed answer is below the value.}
+      at most: {text: at most, description: A typed answer is at most the value.}
+      at least: {text: at least, description: A typed answer is at least the value.}
+      greater than: {text: greater than, description: A typed answer is above the value.}
+      matches: {text: matches, description: A typed answer matches the pattern (a regular expression).}
+      doesn't match: {text: "doesn't match", description: A typed answer doesn't match the pattern.}
+      picks at least: {text: picks at least, description: At least this many choices are picked.}
+      picks at most: {text: picks at most, description: At most this many choices are picked.}
+      holds: {text: holds, description: The rule holds.}
+      does not hold: {text: does not hold, description: The rule doesn't hold.}
+      pressed: {text: pressed, description: The Finished response button is being pressed.}
+      not pressed: {text: not pressed, description: The button is not being pressed.}
+      shown: {text: shown, description: The section or text is shown.}
+      not shown: {text: not shown, description: The section or text is hidden.}

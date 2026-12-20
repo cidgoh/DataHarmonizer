@@ -466,3 +466,13 @@ td.hide {
 .dh-html-editor-body p { margin: 0 0 8px; }
 .dh-html-editor-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 14px; border-top: 1px solid #dee2e6; }
 .form-tab-details-top { align-self: start; padding-top: 5px; }
+/* Form tab field help (lib/form/editorSchema.js): a click on a column header
+   or a Form details label. */
+.form-tab-table .dhg-colhead { cursor: help; }
+.form-tab-help-label { cursor: help; text-decoration: underline dotted #888; text-underline-offset: 3px; }
+.form-tab-help { position: fixed; z-index: 2000; background: #fff; border: 1px solid #888; border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,0.18); padding: 10px 12px; font-size: 0.85rem; max-height: 60vh; overflow: auto; }
+.form-tab-help-title { font-weight: 600; margin-bottom: 4px; }
+.form-tab-help p { margin: 0 0 6px; }
+.form-tab-help dl { margin: 0; display: grid; grid-template-columns: max-content auto; gap: 2px 10px; }
+.form-tab-help dt { font-weight: 600; }
+.form-tab-help dd { margin: 0; color: #444; }
