@@ -101,6 +101,12 @@ classes:
       - parts_as_pages
       - submit_button
       - content
+    unique_keys:
+      section_name:
+        unique_key_name: section_name
+        description: A section is identified by its name.
+        unique_key_slots:
+          - name
     slot_usage:
       name:
         name: name
@@ -164,6 +170,12 @@ classes:
       - required
       - placeholder
       - see_also
+    unique_keys:
+      item_name:
+        unique_key_name: item_name
+        description: A question or text is identified by its name; a question's name is its slot's.
+        unique_key_slots:
+          - name
     slot_usage:
       section:
         name: section
@@ -177,8 +189,11 @@ classes:
         rank: 4
         title: Name (slot)
         description: >-
-          For a question, the slot it asks for. For a text block or reference,
-          its id, which rules can use to show or hide it.
+          For a question, the slot it asks for: questions come from the
+          table's fields, so rename or delete one on the Field tab, and tick
+          Omit to leave it off the form. For a text block or reference, its
+          id, which rules can use to show or hide it. Names are unique within
+          a form.
         annotations:
           column_width:
             tag: column_width
@@ -254,6 +269,13 @@ classes:
       - selected
       - help
       - ordered
+    unique_keys:
+      choice_value:
+        unique_key_name: choice_value
+        description: A choice is identified by its enumeration and value.
+        unique_key_slots:
+          - enum
+          - value
     slot_usage:
       enum:
         name: enum
@@ -327,6 +349,12 @@ classes:
       - enable
       - disable
       - triggers
+    unique_keys:
+      rule_name:
+        unique_key_name: rule_name
+        description: A rule is identified by its name (rows that continue a rule leave it empty).
+        unique_key_slots:
+          - name
     slot_usage:
       name:
         name: name
@@ -393,6 +421,12 @@ classes:
       - style
       - title
       - content
+    unique_keys:
+      message_id:
+        unique_key_name: message_id
+        description: A message is identified by its id.
+        unique_key_slots:
+          - id
     slot_usage:
       id:
         name: id

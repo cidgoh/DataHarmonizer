@@ -106,7 +106,53 @@ describe('Form tab validation', () => {
   });
 });
 
+describe('names and questions', () => {
+  const fixture = () => makeTab('tests/form/fixture.yaml', 'form_test', 'Visit');
+
+  test('an edit that repeats a name anywhere in the form is refused', () => {
+    const { tab, store } = fixture();
+    const question = tab.tables.items.find((r) => r.kind === 'question').name;
+    tab.showAll = true;
+    act(() => { tab.detail = 'sections'; tab.showDetail(); });
+    const col = tab.hots.sections.propToCol('name');
+    const before = tab.tables.sections[0].name;
+    act(() => tab.hots.sections.setDataAtCell(0, col, question));
+    expect(tab.tables.sections[0].name).toBe(before);
+    expect(document.getElementById('form-tab-message').textContent).toContain(`"${question}" is already the name of a question`);
+    act(() => tab.hots.sections.setDataAtCell(0, col, 'brand_new_name'));
+    expect(tab.tables.sections[0].name).toBe('brand_new_name');
+    expect(JSON.stringify(store.get('form_test'))).toContain('brand_new_name');
+  });
+
+  test('questions are the table\'s fields: name and kind locked, rows not removable', () => {
+    const { tab } = fixture();
+    const hot = tab.hots.items;
+    const q = tab.views.items.findIndex((r) => r.kind === 'question');
+    expect(hot.getCellMeta(q, hot.propToCol('name')).readOnly).toBe(true);
+    expect(hot.getCellMeta(q, hot.propToCol('kind')).readOnly).toBe(true);
+    const t = tab.views.items.findIndex((r) => r.kind === 'text');
+    expect(hot.getCellMeta(t, hot.propToCol('name')).readOnly).toBeFalsy();
+    expect(hot.getCellMeta(t, hot.propToCol('kind')).source.map((o) => o._id)).not.toContain('question');
+    const n = tab.tables.items.length;
+    act(() => hot.alter('remove_row', q, 1));
+    expect(tab.tables.items.length).toBe(n);
+    expect(document.getElementById('form-tab-message').textContent).toContain('tick Omit');
+    act(() => hot.alter('remove_row', t, 1));
+    expect(tab.tables.items.length).toBe(n - 1);
+  });
+});
+
 describe('cell checks from the Form tab schema', () => {
+  test('unique keys: a repeated name or enumeration value is flagged where it repeats', () => {
+    const tables = {
+      sections: [{ name: 'a' }, { name: 'b' }, { name: 'a' }],
+      values: [{ enum: 'E', value: 'x' }, { enum: 'F', value: 'x' }, { enum: 'E', value: 'x' }],
+      rules: [{ name: 'r1' }, { name: 'or' }, { name: 'or' }, { name: 'r1' }],
+    };
+    const out = checkCells(tables, null, () => null).filter((p) => p.text.includes('unique'));
+    expect(out.map((p) => `${p.table}:${p.index}:${p.field}`)).toEqual(['sections:2:name', 'values:2:value', 'rules:3:name']);
+  });
+
   test('required, pattern and menu', () => {
     const tables = {
       sections: [{ name: 'part one' }, { title: 'No name' }],
