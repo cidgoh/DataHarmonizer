@@ -69,6 +69,9 @@ Yarn is the package manager.
   "Demo form" opens `form.html?from=schema-builder` and hands it the edited
   schema by window message; the page's "Save as one page" writes itself with
   the schema embedded (`lib/form/load.js`). Tests are in `tests/form/`.
+  `SHOW_FORM_TAB` at the top of `lib/SchemaEditor.js` turns the Form tab off
+  while forms in `extensions.forms` are still loaded, kept in step with
+  renames and deletes (`lib/form/formSync.js`), and saved.
 - `web/templates/bail_options/` is the Bail Options form as a schema plus
   `extensions.forms`, converted by `script/form_template_to_schema.py` from
   the JSON of the earlier Form template (1-many tables of sections, elements,
