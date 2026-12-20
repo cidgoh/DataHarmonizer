@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { buildFormModel, formVariations, formClasses, parseCondition } from '@/lib/form/model.js';
 import {
   emptyResponses, evaluate, messagesFor, toggleChoice, setValue, exportResponses, importResponses,
-  unanswered, answerValues, toDataRow,
+  unanswered, answerValues, toDataRow, needsAttention,
 } from '@/lib/form/engine.js';
 import { makeChecker } from '@/lib/form/validate.js';
 import { schemaFromText, embedFormData, readFormData } from '@/lib/form/load.js';
@@ -151,6 +151,21 @@ describe('form engine', () => {
     expect(importResponses(JSON.parse(JSON.stringify(rec)))).toEqual({ values: x.values });
     expect(toDataRow(m, st, x)).toEqual({ person: 'Ana', symptoms: 'cough', tags: 'a|b' });
   });
+});
+
+test('needsAttention lists required and wrong answers by section, in form order', () => {
+  const m = buildFormModel(schema(), { variation: 'intake' });
+  const check = makeChecker(m);
+  expect(m.row('smoking').submitButton).toBe('Send my answers');
+  let r = setValue(emptyResponses(m), 'age', '200');
+  r = setValue(r, 'code', 'x1');
+  const att = needsAttention(m, evaluate(m, r), r, check);
+  expect([...att.questions.keys()]).toEqual(['person', 'age', 'code']);
+  expect(att.questions.get('person')).toBe('This question needs an answer.');
+  expect(att.sections.get('about')).toBe(2);
+  expect(att.sections.get('more_questions_1')).toBe(1);
+  r = setValue(setValue(setValue(r, 'person', 'Ana'), 'age', '40'), 'code', 'AB123');
+  expect(needsAttention(m, evaluate(m, r), r, check).questions.size).toBe(0);
 });
 
 describe('answer checks use the DataHarmonizer validator', () => {

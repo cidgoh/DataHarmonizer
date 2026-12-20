@@ -11,7 +11,7 @@ import {
 
 const load = (p) => schemaFromText(fs.readFileSync(path.join(process.cwd(), p), 'utf8'), p);
 const summary = (m) => ({
-  sections: m.sections.map((s) => [s.id, s.parentId, s.title, s.type, s.initially, s.partsAsPages, s.items.map((i) => i.id)]),
+  sections: m.sections.map((s) => [s.id, s.parentId, s.title, s.type, s.initially, s.partsAsPages, s.submitButton, s.items.map((i) => i.id)]),
   questions: m.questions.map((q) => [q.id, q.prompt, q.follows, q.finishButton, q.help, q.initially, q.widget, q.sectionId]),
   choices: m.choices.map((c) => [c.id, c.exclusive, c.label, c.initially, c.help]),
   messages: m.messages,

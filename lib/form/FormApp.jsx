@@ -7,7 +7,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { buildFormModel, formVariations, formClasses, schemaLocales } from './model.js';
 import {
   emptyResponses, evaluate, messagesFor, toggleChoice, setValue,
-  exportResponses, importResponses, unanswered, answerValues,
+  exportResponses, importResponses, unanswered, answerValues, needsAttention,
 } from './engine.js';
 import { makeChecker, splitRange, DATE_FORMATS } from './validate.js';
 import { Html, plain, firstLine } from './html.jsx';
@@ -86,6 +86,11 @@ function FormView({ model, choose, onOpenSchema, outerNotice }) {
   const order = useMemo(() => presentationOrder(model, seed), [model, seed]);
 
   const state = useMemo(() => evaluate(model, responses), [model, responses]);
+  // After a Submit press finds problems, the form points them out until they're fixed.
+  const [attempted, setAttempted] = useState(false);
+  const [submitted, setSubmitted] = useState(null);
+  const [scrollTo, setScrollTo] = useState(null);
+  const attention = useMemo(() => (attempted ? needsAttention(model, state, responses, check) : null), [attempted, model, state, responses, check]);
 
   const showMessages = useCallback((fired) => {
     const docs = fired.filter((f) => f.type === 'document');
@@ -152,8 +157,9 @@ function FormView({ model, choose, onOpenSchema, outerNotice }) {
   };
 
   const ctx = {
-    model, state, responses, check, touched, order,
+    model, state, responses, check, touched, order, attention,
     onChoice,
+    onSubmit: (section) => submit(section),
     onFinished,
     onValue: (qid, v) => change(setValue(responses, qid, v), [qid]),
     onBlur: (qid) => setTouched((t) => (t.has(qid) ? t : new Set([...t, qid]))),
@@ -196,6 +202,51 @@ function FormView({ model, choose, onOpenSchema, outerNotice }) {
     setNotes([]);
     setConfirmReset(false);
   };
+
+  // The section that the menu lists for a section: itself, or the part or top section around it.
+  const navSectionOf = (id) => {
+    let cur = id;
+    for (let i = 0; cur && i < 100; i++) {
+      if (model.kindOf(cur) === 'section' && nav.some((x) => x.s.id === cur)) return cur;
+      cur = model.parentOf(cur);
+    }
+    return null;
+  };
+  const showQuestion = (qid) => {
+    const sec = navSectionOf(qid);
+    if (view.kind !== 'all' && sec) go({ kind: 'section', id: sec });
+    setScrollTo(qid);
+  };
+  const submit = () => {
+    const att = needsAttention(model, state, responses, check);
+    if (att.questions.size) {
+      setAttempted(true);
+      setSubmitted(null);
+      setTouched(new Set(model.questions.map((q) => q.id)));
+      showQuestion([...att.questions.keys()][0]);
+      return;
+    }
+    const at = new Date().toISOString();
+    const record = { ...exportResponses(model, state, responses), submitted: at };
+    if (order.randomized) record.presentation = { seed, flipped: [...order.flipped] };
+    const file = `${form.name}-submitted.json`;
+    download(file, JSON.stringify(record, null, 2));
+    setAttempted(false);
+    setSubmitted({ at, file });
+    mainRef.current?.scrollTo?.({ top: 0 });
+    window.scrollTo?.({ top: 0 });
+  };
+  // Scroll to a question that needs attention once its section is showing.
+  useEffect(() => {
+    if (!scrollTo) return;
+    const el = [...(mainRef.current?.querySelectorAll('[data-element]') ?? [])].find((x) => x.dataset.element === scrollTo);
+    setScrollTo(null);
+    if (el) {
+      el.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+      el.classList.add('flash');
+      setTimeout(() => el.classList.remove('flash'), 900);
+    }
+  }, [scrollTo, view]);
 
   const problems = state.looped
     ? [{ level: 'error', text: 'The rules keep changing each other\'s results and never settle. Check rules that set or clear values other rules test.' }, ...model.problems]
@@ -282,6 +333,7 @@ function FormView({ model, choose, onOpenSchema, outerNotice }) {
             <li key={s.id} className={depth ? 'part' : ''}>
               <button className={view.kind === 'section' && view.id === s.id ? 'active' : ''} onClick={() => go({ kind: 'section', id: s.id })}>
                 <Icon name={SECTION_ICON[s.type] || 'list'} /> {sectionTitle(s)}
+                {attention?.sections.get(s.id) > 0 && <span className="nav-badge" title="Questions that need attention">{attention.sections.get(s.id)}</span>}
               </button>
             </li>
           ))}
@@ -312,7 +364,32 @@ function FormView({ model, choose, onOpenSchema, outerNotice }) {
 
       <main className="content" ref={mainRef}>
         {notice && <div className="banner error" role="alert">{notice}<button className="icon-btn" aria-label="Dismiss" onClick={() => setNotice(null)}><Icon name="close" /></button></div>}
-        {(missing.length > 0 || invalid.length > 0) && (
+        {submitted && (
+          <div className="banner success" role="status">
+            <Icon name="check" /> Submitted {new Date(submitted.at).toLocaleString()}. Your answers were saved as {submitted.file}.
+            <button className="icon-btn" aria-label="Dismiss" onClick={() => setSubmitted(null)}><Icon name="close" /></button>
+          </div>
+        )}
+        {attention && attention.questions.size > 0 && (
+          <div className="banner attention" role="alert">
+            <div>
+              <strong>{attention.questions.size} {attention.questions.size === 1 ? 'question needs' : 'questions need'} attention before you can submit.</strong>
+              <ul className="attention-list">
+                {nav.filter(({ s }) => attention.sections.get(s.id)).map(({ s }) => (
+                  <li key={s.id}>
+                    <button className="btn text" onClick={() => showQuestion([...attention.questions.keys()].find((q) => navSectionOf(q) === s.id))}>
+                      {sectionTitle(s)}: {attention.sections.get(s.id)}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        )}
+        {attention && attention.questions.size === 0 && (
+          <div className="banner success" role="status"><Icon name="check" /> Everything that needed attention is done. Press Submit again to submit.</div>
+        )}
+        {!attention && (missing.length > 0 || invalid.length > 0) && (
           <div className="banner muted-banner">
             {[
               missing.length ? `${missing.length} required ${missing.length === 1 ? 'question is' : 'questions are'} not answered yet.` : '',
@@ -381,6 +458,11 @@ function SectionView({ section, ctx, depth, allParts = false, onOpenPart }) {
           ))}
         </ol>
       ) : kids.map((k) => <SectionView key={k.id} section={k} ctx={ctx} depth={depth + 1} allParts={allParts} />)}
+      {section.submitButton && (
+        <div className="submit-row">
+          <button className="btn primary" disabled={disabled} onClick={() => ctx.onSubmit(section)}><Icon name="send" /> {section.submitButton}</button>
+        </div>
+      )}
     </section>
   );
 }
@@ -442,11 +524,12 @@ function QuestionView({ q, ctx, number }) {
   const value = responses.values?.[q.id];
   const problem = check(q, value);
   const showProblem = problem && (touched.has(q.id) || q.kind === 'enum' || q.multivalued);
+  const attentionWhy = ctx.attention?.questions.get(q.id);
   const promptId = `prompt-${q.id}`;
   const selectedChoices = q.choices.filter((c) => state.selected.has(c.id));
   const hint = q.description;
   return (
-    <div className={`element question kind-${q.kind} ${enabled ? '' : 'is-disabled'}`} data-element={q.id} id={`e-${q.id}`}>
+    <div className={`element question kind-${q.kind} ${enabled ? '' : 'is-disabled'} ${attentionWhy ? 'needs-attention' : ''}`} data-element={q.id} id={`e-${q.id}`}>
       <div className="prompt" id={promptId}>
         {number && <span className="qnum">{number}</span>}
         {q.prompt ? <Html text={q.prompt} /> : <span className="html">{q.title}</span>}
@@ -457,6 +540,7 @@ function QuestionView({ q, ctx, number }) {
       <Control q={q} ctx={ctx} disabled={!enabled} value={value} labelledBy={promptId} />
       {constraintHint(q) && <div className="field-hint">{constraintHint(q)}</div>}
       {showProblem && <div className="field-problem" role="alert"><Icon name="alert" /> {problem}</div>}
+      {attentionWhy && !showProblem && <div className="field-problem" role="alert"><Icon name="alert" /> {attentionWhy}</div>}
       {q.finishButton && (
         <div className="question-buttons">
           <button className="btn tonal" disabled={!enabled || !state.enabled(`finished:${q.id}`) || !state.shown(`finished:${q.id}`)} onClick={() => ctx.onFinished(q)}>{q.finishButton}</button>

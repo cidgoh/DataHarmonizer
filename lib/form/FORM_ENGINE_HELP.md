@@ -43,6 +43,13 @@ Some questions that take several answers end with a **Finished response** button
 - **Move to the next question** in the menu turns this moving off (and the move after pick-one answers too).
 - Pressing the button doesn't save or submit anything, and you can change your answers and press it again.
 
+### Submitting
+
+Some forms end a section with a **Submit** button (it may have another label). Pressing it checks the whole form first:
+
+- If questions need attention, a banner says how many, each section in the menu shows a red count, and the page moves to the first one. Those questions get a red edge with the reason: a required question without an answer, or an answer that doesn't fit, such as a number out of range. Questions that are hidden or disabled don't count. The counts go down as you fix them.
+- When nothing needs attention, the form saves your answers as a file marked as submitted, with the time, and says so at the top of the page. Nothing is sent over the internet: pass the file on as the form's instructions say.
+
 ### Saving your answers
 
 - **Save answers** downloads your answers as a JSON file. Nothing is sent anywhere: the form runs entirely in your browser, from this one page.
@@ -151,8 +158,11 @@ sections:
           see_also: https://laws-lois.justice.gc.ca/eng/acts/c-46/section-515.html
     sections: [...]              # parts within the section
     parts_as_pages: true         # list the parts as cards, each opening as its own page
+    submit_button: true          # a Submit button at the end of the section; or a label of your own
     initially: visible           # visible, hidden or disabled
 ```
+
+A Submit button checks the whole form before it saves the answers (see "Submitting" above); the saved file has a `submitted` time. On the Form tab it is the **Submit button** column of the Sections table.
 
 Questions in a questionnaire section are numbered. Slots of the class that no section places are added at the end under "More questions", unless the variation sets `unplaced: omit` or the slot's settings say `omit: true`.
 

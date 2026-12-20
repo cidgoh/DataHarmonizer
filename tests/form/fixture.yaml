@@ -114,6 +114,7 @@ extensions:
           - name: smoking
             title: Smoking
             initially: hidden
+            submit_button: Send my answers
             items:
               - text: <p>Smoking questions.</p>
         slots:

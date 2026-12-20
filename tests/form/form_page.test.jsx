@@ -128,6 +128,35 @@ describe('form page', () => {
     expect(q('about_you').querySelector('.editor-field').textContent).toContain('they');
   });
 
+  test('Submit points to what needs attention, then saves the answers', () => {
+    mount({});
+    click(navButton('About you'));
+    click(chip('smoker', 'Yes')); // shows the Smoking section, which has the Submit button
+    click(navButton('Smoking'));
+    const send = [...host.querySelectorAll('.submit-row button')].find((b) => b.textContent.includes('Send my answers'));
+    click(send);
+    // Moves to the section of the first question that needs attention
+    expect(host.querySelector('h1').textContent).toBe('About you');
+    expect(host.querySelector('.banner.attention').textContent).toContain('1 question needs attention');
+    expect(q('person').classList.contains('needs-attention')).toBe(true);
+    expect(navButton('About you').querySelector('.nav-badge').textContent).toBe('1');
+    const input = q('person').querySelector('input');
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'Ana');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(q('person').classList.contains('needs-attention')).toBe(false);
+    expect(host.querySelector('.banner.success').textContent).toContain('Press Submit again');
+    const saved = [];
+    URL.createObjectURL = (b) => { saved.push(b); return 'blob:x'; };
+    URL.revokeObjectURL = () => {};
+    HTMLAnchorElement.prototype.click = function () {};
+    click(navButton('Smoking'));
+    click([...host.querySelectorAll('.submit-row button')][0]);
+    expect(saved.length).toBe(1);
+    expect(host.querySelector('.banner.success').textContent).toContain('saved as intake-submitted.json');
+  });
+
   test('Form Engine Help opens from the menu', () => {
     mount({});
     click(navButton('Form Engine Help'));

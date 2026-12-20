@@ -330,3 +330,12 @@ textarea.field { max-width: none; resize: vertical; }
 .markdown code { background: var(--bg); border-radius: 4px; padding: 1px 4px; font-size: 0.9em; }
 .markdown pre { background: var(--bg); border-radius: 8px; padding: 10px 12px; overflow: auto; font-size: 0.85rem; }
 .markdown pre code { background: none; padding: 0; }
+
+/* Submit and attention ------------------------------------------------------ */
+.submit-row { display: flex; justify-content: flex-end; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
+.banner.success { background: var(--ok-soft); color: var(--ok); }
+.banner.attention { background: var(--alert-soft); color: var(--alert); align-items: flex-start; }
+.attention-list { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.attention-list .btn.text { color: var(--alert); padding: 2px 8px; text-decoration: underline; }
+.question.needs-attention { border-left: 4px solid var(--alert); padding-left: 12px; background: linear-gradient(90deg, var(--alert-soft), transparent 40%); }
+.nav-badge { margin-left: auto; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--alert); color: #fff; font-size: 0.75rem; text-align: center; }
