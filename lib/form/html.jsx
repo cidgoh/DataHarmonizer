@@ -35,7 +35,7 @@ function convert(node, key) {
   const kids = [...node.childNodes].map((c, i) => convert(c, `${key}.${i}`)).filter((c) => c !== null && c !== '');
   if (!(tag in TAGS) || TAGS[tag] === null) return kids.length ? <React.Fragment key={key}>{kids}</React.Fragment> : null;
   const Out = TAGS[tag];
-  const props = { key };
+  const props = {};
   if (tag === 'a') {
     const href = node.getAttribute('href') || '';
     if (!SAFE_URL.test(href) || /^\s*javascript:/i.test(href)) return <React.Fragment key={key}>{kids}</React.Fragment>;
@@ -49,13 +49,13 @@ function convert(node, key) {
       if (v > 1) props[a === 'colspan' ? 'colSpan' : 'rowSpan'] = v;
     }
   }
-  if (VOID.has(Out)) return <Out {...props} />;
+  if (VOID.has(Out)) return <Out key={key} {...props} />;
   if (Out === 'table') {
     // React wants rows inside a tbody
     const hasBody = [...node.children].some((c) => /^(thead|tbody)$/i.test(c.tagName));
     return <div className="html-table-wrap" key={key}><table>{hasBody ? kids : <tbody>{kids}</tbody>}</table></div>;
   }
-  return <Out {...props}>{kids}</Out>;
+  return <Out key={key} {...props}>{kids}</Out>;
 }
 
 export function Html({ text, className, inline = false }) {

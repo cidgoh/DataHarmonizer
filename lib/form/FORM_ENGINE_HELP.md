@@ -109,6 +109,11 @@ The tab has two tiers of tables:
 
 Click a column header, or a field's name in Form details, to see what it does. These fields and their help come from a small LinkML schema of the Form tab itself, `lib/form/form_editor.schema.yaml`.
 
+**Checking a form.** The counter at the top right ("16 form problems") is kept up to date as you edit. Click it, or press the toolbar's **Validate**, to colour each problem's cell, as Validate does on data tabs; click the counter again to list the problems, and click one to go to its cell (the second tier switches to "Show all records" when it has to). With the Form tab showing, **Next Error** steps through them. Two kinds of check run:
+
+- from the Form tab's schema: a required column left empty, a name that isn't a valid id (it starts with a letter or "_" and has no spaces), and a value that isn't on its column's menu;
+- from the form engine: names that point at nothing in the form (a rule's Show, a condition's question, a help message), names used twice, and settings that can't apply.
+
 Click a cell of wording, text, description or message content to edit it in a formatting editor. **Edit HTML** shows the source.
 
 The Rules table has one row per condition. A rule's first row holds its name and its actions; the rows under it with no name are more conditions, and the rule holds when all of them do. A row named `or` starts an alternative: the rule also holds when all the conditions from there on do.

@@ -53,6 +53,7 @@ classes:
     slot_usage:
       name:
         name: name
+        pattern: '^[A-Za-z_][A-Za-z0-9_-]*$'
         rank: 1
         title: Name
         description: >-
@@ -103,6 +104,7 @@ classes:
     slot_usage:
       name:
         name: name
+        pattern: '^[A-Za-z_][A-Za-z0-9_.-]*$'
         rank: 1
         title: Name
         description: The section's id, used by rules (to show or hide it) and by questions placed in it.
@@ -328,6 +330,7 @@ classes:
     slot_usage:
       name:
         name: name
+        pattern: '^[A-Za-z_][A-Za-z0-9_.-]*$'
         rank: 1
         title: Rule
         description: >-
@@ -393,6 +396,7 @@ classes:
     slot_usage:
       id:
         name: id
+        pattern: '^[A-Za-z_][A-Za-z0-9_.-]*$'
         rank: 1
       type:
         name: type

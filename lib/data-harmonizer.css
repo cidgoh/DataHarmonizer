@@ -427,8 +427,22 @@ td.hide {
 .form-tab-bar label { display: flex; align-items: center; gap: 4px; margin: 0; }
 .form-tab-bar select, .form-tab-bar input { font-size: 0.875rem; padding: 1px 4px; }
 .form-tab-sep { width: 1px; height: 22px; background: #dee2e6; }
-.form-tab-problems { margin-left: auto; color: #2e7d32; cursor: help; }
+.form-tab-bar { position: relative; }
+.form-tab-problems { margin-left: auto; color: #2e7d32; background: none; border: none; padding: 0 2px; cursor: pointer; text-decoration: underline dotted; }
+.form-tab-problems:empty { display: none; }
 .form-tab-problems.has-problems { color: #b8650a; }
+/* The list of problems under the counter; a click on one goes to its cell. */
+.form-tab-problem-list { position: absolute; right: 8px; top: 100%; z-index: 1060; width: min(560px, 90vw); max-height: 50vh; overflow: auto;
+  background: #fff; border: 1px solid #adb5bd; border-radius: 4px; box-shadow: 0 4px 12px rgba(0,0,0,.18); font-size: 0.85rem; }
+.form-tab-problem-head { padding: 6px 10px; border-bottom: 1px solid #dee2e6; color: #495057; }
+.form-tab-problem-list ol { margin: 0; padding: 4px 0 4px 2.2em; }
+.form-tab-problem-list li { padding: 3px 10px 3px 4px; cursor: pointer; }
+.form-tab-problem-list li:hover, .form-tab-problem-list li:focus { background: #f1f3f5; outline: none; }
+.form-tab-problem-list li.form-tab-problem-unplaced { cursor: default; }
+.form-tab-problem-place { font-weight: 600; margin-right: 4px; }
+.form-tab-problem-place::after { content: ":"; }
+/* A Form details field with a problem, after Validate. */
+.form-tab-details .form-tab-invalid { outline: 2px solid #e4606d; outline-offset: 1px; background: #ffadb5; }
 .form-tab-message { padding: 0 8px; color: #6c757d; font-size: 0.875rem; }
 .form-tab-message:empty { display: none; }
 /* The two tiers share the pane's height and each scrolls inside its own

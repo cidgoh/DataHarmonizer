@@ -1,0 +1,133 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { act } from 'react';
+import YAML from 'yaml';
+import { FormTab } from '@/lib/form/FormTab.js';
+import { checkCells, placeModelProblems, mergeProblems } from '@/lib/form/formValidate.js';
+
+vi.mock('@/lib/utils/dialog', () => ({ dhAlert: vi.fn(async () => {}), dhConfirm: vi.fn(async () => true) }));
+
+// Validate on the Form tab: each problem is placed on the cell where it is
+// fixed, cells are coloured, the counter lists them and Next Error steps
+// through them.
+
+beforeAll(() => {
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  globalThis.ResizeObserver ??= class { observe() {} disconnect() {} };
+});
+
+function makeTab(file, schemaName, className, { show = true } = {}) {
+  const yamlText = fs.readFileSync(path.join(process.cwd(), file), 'utf8');
+  document.body.innerHTML = '<ul id="data-harmonizer-tabs"></ul><div id="data-harmonizer-grid"></div>';
+  const store = new Map([[schemaName, structuredClone(YAML.parse(yamlText).extensions.forms.value)]]);
+  const se = {
+    context: {},
+    demoForm: vi.fn(),
+    getSchemaEditorSelectedSchema: () => schemaName,
+    getSchemaEditorSelectedClass: () => className,
+    getSchemaForms: (n, create) => store.get(n) ?? (create ? (store.set(n, {}), store.get(n)) : null),
+    setSchemaForms: (n, f) => (f ? store.set(n, f) : store.delete(n)),
+    _buildSchemaYaml: () => ({ schema_name: schemaName, yaml_string: yamlText }),
+  };
+  const tab = new FormTab(se);
+  act(() => tab.ensure());
+  if (show) {
+    document.getElementById('form-tab-pane').classList.add('active');
+    act(() => tab.refresh());
+  }
+  return { tab, store };
+}
+
+const bail = (opts) => makeTab('web/templates/bail_options/schema.yaml', 'bail_options', null, opts);
+
+describe('Form tab validation', () => {
+  test('Bail Options: every problem is on the Rules cell that names something missing', () => {
+    const { tab } = bail();
+    expect(document.getElementById('form-tab-problems').textContent).toBe('16 form problems');
+    expect(tab.problems.every((p) => p.table === 'rules' && p.index !== null)).toBe(true);
+    const rows = tab.tables.rules;
+    for (const p of tab.problems) expect(String(rows[p.index][p.field])).toContain(p.ref);
+    expect(tab.problemPlace(tab.problems[0])).toBe('Rules, r_c_103, Show');
+    // Nothing is coloured until Validate.
+    expect(tab.marking).toBe(false);
+    expect(document.getElementById('form-tab-btn').classList.contains('tab-has-errors')).toBe(false);
+  });
+
+  test('Validate works with the Form tab closed, and colours the cells', () => {
+    const { tab } = bail({ show: false });
+    expect(tab.tables).toBeNull();
+    let n;
+    act(() => { n = tab.validate(); });
+    expect(n).toBe(16);
+    expect(document.getElementById('form-tab-btn').classList.contains('tab-has-errors')).toBe(true);
+    // Shown later, its cells carry the marks.
+    document.getElementById('form-tab-pane').classList.add('active');
+    act(() => tab.refresh());
+    const p = tab.problems[0];
+    tab.showAll = true;
+    act(() => { tab.detail = 'rules'; tab.showDetail(); });
+    const row = tab.views.rules.indexOf(tab.tables.rules[p.index]);
+    expect(tab.cellMark('rules', row, 'show')).toBe('invalid-cell');
+    expect(tab.cellMark('rules', row, 'name')).toBeNull();
+  });
+
+  test('the counter lists the problems; a click, or Next Error, goes to the cell', () => {
+    const { tab } = bail();
+    act(() => document.getElementById('form-tab-problems').click());
+    const items = [...document.querySelectorAll('.form-tab-problem-list li')];
+    expect(items.length).toBe(16);
+    expect(items[0].textContent).toContain('Rules, r_c_103, Show');
+    expect(tab.marking).toBe(true);
+    act(() => items[6].click());
+    expect(document.querySelector('.form-tab-problem-list')).toBeNull();
+    expect(tab.detail).toBe('rules');
+    const p = tab.problems[6];
+    const row = tab.views.rules.indexOf(tab.tables.rules[p.index]);
+    expect(row).toBeGreaterThanOrEqual(0);
+    const [sel] = tab.hots.rules.getSelected();
+    expect(sel[0]).toBe(row);
+    expect(tab.hots.rules.colToProp(sel[1])).toBe('show');
+    expect(document.getElementById('form-tab-message').textContent).toContain('Problem 7 of 16');
+    act(() => tab.nextProblem());
+    expect(tab.ptr).toBe(7);
+  });
+
+  test('a fixed problem goes away as soon as the cell is edited', () => {
+    const { tab } = bail();
+    act(() => tab.validate());
+    const p = tab.problems[0];
+    tab.showAll = true;
+    act(() => { tab.detail = 'rules'; tab.showDetail(); });
+    const row = tab.views.rules.indexOf(tab.tables.rules[p.index]);
+    const col = tab.hots.rules.propToCol('show');
+    const fixed = String(tab.tables.rules[p.index].show).split('|').filter((x) => x !== p.ref).join('|');
+    act(() => tab.hots.rules.setDataAtCell(row, col, fixed));
+    expect(tab.problems.length).toBe(15);
+  });
+});
+
+describe('cell checks from the Form tab schema', () => {
+  test('required, pattern and menu', () => {
+    const tables = {
+      sections: [{ name: 'part one' }, { title: 'No name' }],
+      items: [{ name: 'q1', kind: 'question', widget: 'wheel' }],
+      values: [],
+      rules: [{ name: 'r1', question: 'q1', test: 'equals', values: 'x' }],
+      messages: [{ id: 'm1', type: 'help', style: 'shout' }],
+    };
+    const out = checkCells(tables, { name: 'form 1', choices_as: 'list' }, (table, row, f) => (table === 'rules' && f.name === 'question' ? ['q2'] : null));
+    const where = out.map((p) => `${p.table}:${p.index ?? ''}:${p.field}`);
+    expect(where).toEqual([
+      'details::name', 'items:0:widget', 'sections:0:name', 'sections:1:name', 'rules:0:question', 'messages:0:style',
+    ]);
+    expect(out.find((p) => p.table === 'sections' && p.index === 1).empty).toBe(true);
+  });
+
+  test('the engine\'s wording wins over a cell check of the same value', () => {
+    const tables = { rules: [{ name: 'r1', show: 'gone' }] };
+    const placed = placeModelProblems([{ level: 'warning', text: 'Rule "r1" show refers to "gone", which is not in the form.', where: { table: 'rules', name: 'r1', field: 'show', ref: 'gone' } }], tables);
+    const cells = [{ table: 'rules', index: 0, field: 'show', ref: 'gone', text: '"gone" is not on the Show menu.' }];
+    const all = mergeProblems(cells, placed);
+    expect(all.map((p) => p.text)).toEqual(['Rule "r1" show refers to "gone", which is not in the form.']);
+  });
+});
