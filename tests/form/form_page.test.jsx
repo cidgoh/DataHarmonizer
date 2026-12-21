@@ -209,6 +209,8 @@ describe('form page', () => {
     click(navButton('Form Engine Help'));
     const dlg = [...host.querySelectorAll('dialog')].find((d) => d.open);
     expect(dlg.textContent).toContain('The "Finished response" button');
+    // Setting up a form is the Form tab's Help, not the respondent's.
+    expect(dlg.textContent).not.toContain('extensions.forms');
   });
 
   test('on a narrow window the menu button opens the menu as a drawer; a click beside it closes it', () => {

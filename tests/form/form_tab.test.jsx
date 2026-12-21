@@ -156,6 +156,19 @@ describe('Form tab', () => {
     expect(tab.views.sections.map((s) => s.name)).toEqual(['intro', 'about', 'smoking']);
   });
 
+  test('Help opens the guide to setting up a form', () => {
+    HTMLDialogElement.prototype.showModal ??= function () { this.open = true; };
+    HTMLDialogElement.prototype.close ??= function () { this.open = false; };
+    makeTab();
+    act(() => document.getElementById('form-tab-help').click());
+    const dlg = document.getElementById('form-tab-help-dialog');
+    expect(dlg.open).toBe(true);
+    expect(dlg.textContent).toContain('Setting up a form');
+    expect(dlg.textContent).toContain('extensions.forms');
+    act(() => dlg.querySelector('[data-act="close"]').click());
+    expect(dlg.open).toBe(false);
+  });
+
   test('the Form tab sits right after the Translation tab', () => {
     const { tab } = makeTab();
     const bar = document.getElementById('data-harmonizer-tabs');

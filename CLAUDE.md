@@ -61,8 +61,9 @@ Yarn is the package manager.
   `FormApp.jsx` is the form page (it reuses the grid's editors), `FormTab.js`
   is Schema Editor's Form tab (tables in `formTables.js`, their columns and
   help from the LinkML schema `form_editor.schema.yaml`, WYSIWYG dialog in
-  `htmlEditor.js`). `FORM_ENGINE_HELP.md` is the user and author guide, shown
-  inside the form. `web/form.html` builds to `web/dist/form.html` (last step
+  `htmlEditor.js`). `FORM_ENGINE_HELP.md` is the guide for people filling
+  in a form, shown inside the form; `FORM_SETUP_HELP.md` is the authors' guide,
+  shown by the Form tab's Help button. `web/form.html` builds to `web/dist/form.html` (last step
   of `yarn build:web`; `yarn build:form` alone). `form.html?schema=<template
   folder>&form=<form name>` runs a template's form from
   `dist-schemas/<folder>_schema.yaml.js`, also from disk; the Form tab's
