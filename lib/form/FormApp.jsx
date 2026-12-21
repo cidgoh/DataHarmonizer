@@ -694,7 +694,8 @@ function Control({ q, ctx, disabled, value, labelledBy }) {
     field = (
       <input className={`field ${numeric ? 'number' : ''}`} type="text" inputMode={q.kind === 'integer' ? 'numeric' : numeric ? 'decimal' : undefined}
         value={value ?? ''} disabled={disabled} placeholder={q.placeholder} aria-labelledby={labelledBy}
-        onChange={(e) => onValue(e.target.value)} onBlur={onBlur} />
+        onChange={(e) => onValue(e.target.value)} onBlur={onBlur}
+        onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); focusNextQuestion(e.currentTarget); } }} />
     );
   }
   if (!q.extraChoices) return field;
@@ -879,20 +880,45 @@ const EDITOR = { select: SelectEditor, multi: MultiEditor, chips: ChipEditor, da
  * A field box showing the answer; clicking it (or Enter) opens the
  * DataHarmonizer grid editor for that kind of value in the box.
  */
+const FOCUSABLE = 'input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), .editor-field[tabindex="0"], button.chip:not([disabled])';
+
+/**
+ * Moves the keyboard to the first answer box of the question after the one
+ * holding `el`, as Enter does after typing an answer. False when there is none.
+ */
+export function focusNextQuestion(el) {
+  const here = el?.closest?.('.element.question');
+  if (!here) return false;
+  const all = [...(here.ownerDocument ?? document).querySelectorAll('.element.question')];
+  for (const q of all.slice(all.indexOf(here) + 1)) {
+    if (q.classList.contains('is-disabled')) continue;
+    const target = q.querySelector(FOCUSABLE);
+    if (!target) continue;
+    target.focus();
+    target.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+    return true;
+  }
+  return false;
+}
+
 function EditorField({ q, kind, value, disabled, onValue, labelledBy, onBlur, placeholder }) {
   const [editing, setEditing] = useState(false);
   const boxRef = useRef(null);
+  const enterRef = useRef(false); // the editor closed by Enter, not by a click
   const column = useMemo(() => columnFor(q, kind), [q, kind]);
   const multi = kind === 'multi' || kind === 'chips';
   const stored = multi ? (Array.isArray(value) ? value.join(DELIM) : value ?? '') : value ?? '';
   const items = multi ? (Array.isArray(value) ? value : value ? String(value).split(DELIM) : []) : [];
   const Editor = EDITOR[kind];
-  const commit = (v) => {
+  const commit = (v, move) => {
     setEditing(false);
     onBlur?.();
     if (multi) onValue(v ? String(v).split(DELIM).map((x) => x.trim()).filter(Boolean) : []);
     else onValue(v ?? '');
-    setTimeout(() => boxRef.current?.focus(), 0);
+    // Enter (the grid editors' "down") goes on to the next question; anything else stays here.
+    const byEnter = enterRef.current;
+    enterRef.current = false;
+    setTimeout(() => { if (!(byEnter && move === 'down' && focusNextQuestion(boxRef.current))) boxRef.current?.focus(); }, 0);
   };
   const shown = multi
     ? items.map((v) => (kind === 'multi' ? column.optionById?.get(v)?.label ?? v : v))
@@ -906,6 +932,7 @@ function EditorField({ q, kind, value, disabled, onValue, labelledBy, onBlur, pl
       aria-labelledby={labelledBy}
       aria-disabled={disabled}
       onClick={() => !disabled && !editing && setEditing(true)}
+      onKeyDownCapture={(e) => { if (editing) enterRef.current = e.key === 'Enter' && !e.shiftKey; }}
       onKeyDown={(e) => {
         if (!editing && !disabled && (e.key === 'Enter' || e.key === ' ' || e.key === 'F2')) {
           e.preventDefault();

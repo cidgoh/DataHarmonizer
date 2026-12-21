@@ -22,6 +22,7 @@ This page shows one table (class) of a DataHarmonizer schema as a form. This hel
 - **Date ranges** have a start and an end date. The end date can't be before the start.
 - **Lists of free text** (several answers without a menu) open a chip editor. Type a value and press Enter to add it. Click a chip to change it, or its × to remove it.
 - **Numbers** show the lowest and highest values allowed under the box, when there are limits.
+- **Enter** after typing an answer in a box, or after choosing from a menu or calendar with the keyboard, goes on to the next question. In a box of several lines, Enter starts a new line instead.
 - A red message under a question means the answer doesn't fit what the form expects, such as a number out of range or text in the wrong format. The banner at the top counts these and any required questions (marked *) still unanswered.
 - A choice with a dashed border, or marked "auto", was chosen by the form's rules from your other answers.
 
