@@ -156,6 +156,59 @@ describe('message menus', () => {
   });
 });
 
+describe('sections', () => {
+  test('a section that holds questions can\'t be removed or left unnamed; a rename carries to its rows', () => {
+    const { tab, store } = makeTab('tests/form/fixture.yaml', 'form_test', 'Visit');
+    tab.showAll = true;
+    act(() => { tab.detail = 'sections'; tab.showDetail(); });
+    const hot = tab.hots.sections;
+    const i = tab.views.sections.findIndex((r) => tab.sectionHolds(r.name));
+    const name = tab.views.sections[i].name;
+    const n = tab.tables.sections.length;
+    act(() => hot.alter('remove_row', i, 1));
+    expect(tab.tables.sections.length).toBe(n);
+    expect(document.getElementById('form-tab-message').textContent).toContain('Initially to hidden');
+    act(() => hot.setDataAtCell(i, hot.propToCol('name'), ''));
+    expect(tab.tables.sections[i].name).toBe(name);
+    act(() => hot.setDataAtCell(i, hot.propToCol('name'), 'renamed_section'));
+    expect(tab.tables.items.some((r) => r.section === name)).toBe(false);
+    expect(tab.tables.items.some((r) => r.section === 'renamed_section')).toBe(true);
+    expect(JSON.stringify(store.get('form_test').intake.sections)).toContain('renamed_section');
+    // An empty section can go.
+    act(() => hot.alter('insert_row_below', tab.views.sections.length - 1, 1));
+    const last = tab.views.sections.length - 1;
+    act(() => hot.setDataAtCell(last, hot.propToCol('name'), 'spare'));
+    const m = tab.tables.sections.length;
+    act(() => hot.alter('remove_row', tab.views.sections.findIndex((r) => r.name === 'spare'), 1));
+    expect(tab.tables.sections.length).toBe(m - 1);
+  });
+});
+
+test('a section whose questions are all omitted is left off the form; the questions keep their section', async () => {
+  const { buildFormModel } = await import('@/lib/form/model.js');
+  const { schemaFromText } = await import('@/lib/form/load.js');
+  const { tab, store } = makeTab('tests/form/fixture.yaml', 'form_test', 'Visit');
+  const sec = tab.tables.sections.find((x) => tab.tables.items.some((r) => r.section === x.name && r.kind === 'question')
+    && !tab.tables.items.some((r) => r.section === x.name && r.kind !== 'question')
+    && !tab.tables.sections.some((c) => c.parent === x.name));
+  const hot = tab.hots.items;
+  const col = hot.propToCol('omit');
+  tab.views.items.forEach((r, i) => {
+    if (r.section === sec.name && r.kind === 'question') act(() => hot.setDataAtCell(i, col, true));
+  });
+  // Reload: the omitted questions are still in their section.
+  act(() => tab.load());
+  expect(tab.tables.items.filter((r) => r.section === sec.name).every((r) => r.omit)).toBe(true);
+  const schemaText = fs.readFileSync(path.join(process.cwd(), 'tests/form/fixture.yaml'), 'utf8');
+  const sch = schemaFromText(schemaText, 'fixture.yaml');
+  sch.extensions.forms.value = store.get('form_test');
+  const m = buildFormModel(sch, { variation: 'intake' });
+  const s = m.sections.find((x) => x.id === sec.name);
+  expect(s.allOmitted).toBe(true);
+  expect(s.initially).toBe('hidden');
+  expect(m.problems).toEqual([]);
+});
+
 describe('follow-up questions', () => {
   test('Embedded in question and Embedded after choice: the choice menu follows the question', () => {
     const { tab, store } = makeTab('tests/form/fixture.yaml', 'form_test', 'Visit');
