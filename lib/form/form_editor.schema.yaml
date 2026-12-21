@@ -623,10 +623,10 @@ slots:
         value: 90
   follows:
     name: follows
-    title: Imbedded in question
+    title: Embedded in question
     description: >-
-      Imbed this question as a follow-up inside another question: pick that
-      question here and the choice in "Imbedded after choice". It sits right
+      Embed this question as a follow-up inside another question: pick that
+      question here and the choice in "Embedded after choice". It sits right
       after that choice and shows only while the choice is picked.
     annotations:
       menu:
@@ -637,9 +637,9 @@ slots:
         value: 170
   follows_value:
     name: follows_value
-    title: Imbedded after choice
+    title: Embedded after choice
     description: >-
-      The choice of the "Imbedded in question" question that this question
+      The choice of the "Embedded in question" question that this question
       sits after, shown only while that choice is picked. The menu lists that
       question's choices.
     annotations:
