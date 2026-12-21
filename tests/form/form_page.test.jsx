@@ -284,4 +284,17 @@ describe('form page', () => {
     expect(current()).toBe(second);
     window.history.replaceState(null, '', '#');
   });
+
+  test('a question the form marks required is tinted; one only the schema requires is not', () => {
+    const s = structuredClone(schema);
+    s.extensions.forms.value.intake.slots = { ...(s.extensions.forms.value.intake.slots ?? {}), notes: { ...(s.extensions.forms.value.intake.slots?.notes ?? {}), required: true } };
+    mount({ schema: s, initial: { variation: 'intake' } });
+    click(navButton('All in one'));
+    const q = (id) => host.querySelector(`[data-element="${id}"]`);
+    expect(q('notes').classList.contains('form-required')).toBe(true);
+    expect(q('notes').querySelector('.required')).not.toBeNull();
+    // person is required by the schema only: the asterisk, no tint.
+    expect(q('person').classList.contains('form-required')).toBe(false);
+    expect(q('person').querySelector('.required')).not.toBeNull();
+  });
 });

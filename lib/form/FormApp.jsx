@@ -590,7 +590,7 @@ function QuestionView({ q, ctx, number }) {
   const selectedChoices = q.choices.filter((c) => state.selected.has(c.id));
   const hint = q.description;
   return (
-    <div className={`element question kind-${q.kind} ${enabled ? '' : 'is-disabled'} ${attentionWhy ? 'needs-attention' : ''}`} data-element={q.id} id={`e-${q.id}`}>
+    <div className={`element question kind-${q.kind} ${enabled ? '' : 'is-disabled'} ${attentionWhy ? 'needs-attention' : ''} ${q.formRequired ? 'form-required' : ''}`} data-element={q.id} id={`e-${q.id}`}>
       <div className="prompt" id={promptId}>
         {number && <span className="qnum">{number}</span>}
         {q.prompt ? <Html text={q.prompt} /> : <span className="html">{q.title}</span>}

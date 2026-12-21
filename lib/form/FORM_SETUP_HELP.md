@@ -24,7 +24,7 @@ Without any form settings, each slot of the class becomes a question, in rank or
 - **text with a pattern**: checked against the pattern. A `structured_pattern` syntax is shown as a hint.
 - **any_of a type and a menu** (for example a date or text, or a missing-value code): the type's box, then "or" and the menu's values, as chips when they fit on one row, otherwise as a pulldown. The form setting `menu_beside_input: true` (on the Form tab, **Menus beside text boxes**) always puts a pulldown of the menu on the same line as the box.
 - **any_of two or more menus** (for example a body product menu and a missing-value menu): one set of choices, with each menu's title as a heading over its values in a list or pulldown (headings can't be picked). The form setting `missing_values_apart: true` (on the Form tab, **Missing values apart**) shows a missing-value menu's codes apart from the content values, after "or", as chips when they fit on one row, otherwise as a pulldown (radio buttons with `choices_as: list`). Picking a code clears the content answers. A menu counts as a missing-value menu when its name says "null value" or "missing", such as NullValueMenu.
-- `required` slots are marked * and counted while they are shown.
+- `required` slots are marked * and counted while they are shown. A question the form itself marks required (the **Required** column on the Form tab) also has its wording tinted yellow, so it stands out.
 
 Answers are checked with DataHarmonizer's own Validator, so the form and the grid accept the same values.
 

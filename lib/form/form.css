@@ -116,6 +116,9 @@ body { margin: 0; }
   background: var(--primary-soft); color: var(--primary-ink); font-size: 0.8rem; font-weight: 650; margin-top: 1px;
 }
 .required { color: var(--alert); font-weight: 700; }
+/* A question the form marks required: its wording is tinted yellow. */
+.question.form-required > .prompt > .html { flex: 0 1 auto; background: #fff3b0; border-radius: 6px; padding: 2px 8px; margin-left: -4px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+@media print { .question.form-required > .prompt > .html { background: none; padding: 0; margin: 0; } }
 .followups { margin: 10px 0 0 12px; padding-left: 16px; border-left: 3px solid var(--primary-soft); }
 .followups .question:first-child { padding-top: 6px; }
 
