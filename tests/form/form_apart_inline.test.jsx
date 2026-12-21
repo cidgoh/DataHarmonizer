@@ -30,6 +30,6 @@ test('without menus beside boxes, short missing-value lists stay chips under the
 
 test('a typed answer\'s missing-value menu is prompted "Missing value…"', () => {
   page({ menu_beside_input: true });
-  const el = document.querySelector('[data-element="sequenced_by"] .or-choose');
+  const el = document.querySelector('[data-element="isolate"] .or-choose');
   expect(el.textContent).toMatch(/Missing value…/);
 });
