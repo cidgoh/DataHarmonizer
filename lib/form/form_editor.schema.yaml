@@ -604,7 +604,11 @@ slots:
   section:
     name: section
     title: Section
-    description: The section the question or text is in.
+    description: >-
+      The section the question or text is in. A question's section is its
+      field's slot group (the section named or titled like it), so it is
+      locked here: change the field's slot group on the Fields tables to move
+      the question.
     annotations:
       menu:
         tag: menu
