@@ -94,14 +94,14 @@ classes:
       The form's sections, in order. A section can be part of another section;
       its questions and text are listed in the Questions and text table.
     slots:
-      - name
-      - parent
-      - title
       - section_type
-      - initially
-      - parts_as_pages
-      - submit_button
+      - name
+      - title
       - content
+      - parent
+      - parts_as_pages
+      - initially
+      - submit_button
     unique_keys:
       section_name:
         unique_key_name: section_name
@@ -112,13 +112,13 @@ classes:
       name:
         name: name
         pattern: '^[A-Za-z_][A-Za-z0-9_.-]*$'
-        rank: 1
+        rank: 2
         title: Name
         description: The section's id, used by rules (to show or hide it) and by questions placed in it.
         required: true
       parent:
         name: parent
-        rank: 2
+        rank: 5
         title: Part of
         description: The section this one is part of, if any. Leave it empty for a top-level section.
       title:
@@ -128,20 +128,20 @@ classes:
         description: The section's heading, shown on the form and in its menu.
       section_type:
         name: section_type
-        rank: 4
+        rank: 1
       initially:
         name: initially
-        rank: 5
+        rank: 7
         description: Whether the section starts hidden or disabled, until a rule shows or enables it.
       parts_as_pages:
         name: parts_as_pages
         rank: 6
       submit_button:
         name: submit_button
-        rank: 7
+        rank: 8
       content:
         name: content
-        rank: 8
+        rank: 4
         title: Description
         description: Text shown at the top of the section. Click the cell to edit it with formatting.
         annotations:
