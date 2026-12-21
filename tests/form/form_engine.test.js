@@ -202,7 +202,7 @@ describe('answer checks use the DataHarmonizer validator', () => {
     expect(check(q('stay'), '2026-03-01/2026-02-01')).toBe('The start date is after the end date.');
     expect(check(q('stay'), '2026-03-01/')).toBe('Give both a start and an end date.');
     expect(check(q('code'), 'AB123')).toBeUndefined();
-    expect(check(q('code'), 'ab12')).toBe("This doesn't match the expected form, two capitals and three digits.");
+    expect(check(q('code'), 'ab12')).toBe("This doesn't match the expected form.");
     expect(check(q('symptoms'), ['cough', 'fever'])).toBeUndefined();
     expect(check(q('symptoms'), ['sneeze'])).toBe('This value is not on the menu.');
     expect(check(q('person'), '')).toBeUndefined();

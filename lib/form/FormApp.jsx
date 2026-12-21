@@ -14,6 +14,7 @@ import { Html, plain, firstLine } from './html.jsx';
 import { Markdown } from './markdown.jsx';
 import { presentationOrder, newSeed } from './order.js';
 import { Icon } from './icons.jsx';
+import { describeStructuredPattern, fitCase } from '../utils/structuredPattern';
 import { answersData, responsesFromData } from './answers.js';
 import { makeColumn, displayValue } from '../grid/columns.js';
 import { SelectEditor, MultiEditor, DateEditor, ChipEditor } from '../grid/editors.jsx';
@@ -656,14 +657,24 @@ function constraintHint(q) {
   if ((q.kind === 'date' || q.kind === 'daterange') && (has(q.minimum) || has(q.maximum))) {
     return [has(q.minimum) && `From ${q.minimum}`, has(q.maximum) && `up to ${q.maximum}`].filter(Boolean).join(' ') + '.';
   }
-  if (q.slot.structured_pattern?.syntax) return `Format: ${q.slot.structured_pattern.syntax}`;
+  // A menu-only question needs no format hint; a typed answer does.
+  if (q.slot.structured_pattern?.syntax && q.kind !== 'enum') return describeStructuredPattern(q.slot);
   if (q.multivalued && q.kind !== 'enum') return 'Type a value and press Enter to add it; add as many as you need.';
   return '';
 }
 
 function Control({ q, ctx, disabled, value, labelledBy }) {
   const onValue = (v) => ctx.onValue(q.id, v);
-  const onBlur = () => ctx.onBlur(q.id);
+  const onBlur = () => {
+    // Bring typed text into a pure case pattern ({UPPER_CASE}, {lower_case}).
+    if (q.kind !== 'enum' && value !== null && value !== undefined) {
+      const onMenu = (v) => (q.choices ?? []).some((c) => c.value === v);
+      const fit = (v) => (onMenu(v) ? v : fitCase(q.slot, v));
+      const fitted = Array.isArray(value) ? value.map(fit) : fit(value);
+      if (JSON.stringify(fitted) !== JSON.stringify(value)) onValue(fitted);
+    }
+    ctx.onBlur(q.id);
+  };
   if (q.kind === 'enum' && q.missingChoices) return <ApartControl q={q} ctx={ctx} disabled={disabled} value={value} labelledBy={labelledBy} onBlur={onBlur} />;
   if (q.kind === 'enum') {
     if (q.widget === 'chips') return <ChoiceChips q={q} ctx={ctx} disabled={disabled} labelledBy={labelledBy} />;

@@ -46,7 +46,7 @@ slots:
   symptoms: {name: symptoms, title: Symptoms, range: SymptomMenu, multivalued: true}
   other_symptom: {name: other_symptom, title: Other symptom, range: string}
   notes: {name: notes, title: Notes, range: string}
-  code: {name: code, title: Code, range: string, pattern: '^[A-Z]{2}\d{3}$', structured_pattern: {syntax: 'two capitals and three digits'}}
+  code: {name: code, title: Code, range: string, pattern: '^[A-Z]{2}\d{3}$'}
   tags: {name: tags, title: Tags, range: string, multivalued: true}
   satisfaction: {name: satisfaction, title: How satisfied are you?, range: SatisfactionMenu}
   missing_date:

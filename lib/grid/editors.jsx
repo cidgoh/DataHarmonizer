@@ -340,7 +340,7 @@ function OptionList({ options, active, setActive, isSelected, onPick, multi }) {
     });
   }, [active, windowed]);
 
-  if (options.length === 0) return <div className="dhg-option dhg-empty">No match</div>;
+  if (options.length === 0) return <div className="dhg-option dhg-empty">No menu value matches what you typed</div>;
   const grouped = options.some((o) => o.isGroupHeader);
 
   let first = 0;
@@ -422,7 +422,7 @@ export function SelectEditor({ column, value, initial, anchor, commit, cancel })
         }}
         onBlur={cancel}
       />
-      <Dropdown anchor={anchor} rows={filtered.length + 1}>
+      <Dropdown anchor={anchor} rows={Math.max(filtered.length, 1) + 1}>
         <ChoiceBar
           count={value !== null && value !== undefined && value !== '' ? 1 : 0}
           chosen={[value]}
@@ -493,7 +493,7 @@ export function MultiEditor({ column, value, initial, anchor, commit, cancel }) 
         }}
         onBlur={() => commit(joinMulti(ordered(), column.delimiter), null)}
       />
-      <Dropdown anchor={anchor} rows={filtered.length + 2}>
+      <Dropdown anchor={anchor} rows={Math.max(filtered.length, 1) + 2}>
         <div className="dhg-hint">Space or click to tick · Enter to save · Esc to cancel</div>
         <ChoiceBar count={chosen.length} chosen={chosen} onClear={() => setChosen([])} shown={shown} setShown={setShown} />
         <OptionList
