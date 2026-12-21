@@ -712,7 +712,7 @@ function Control({ q, ctx, disabled, value, labelledBy }) {
           ? <ChoiceChips q={q} ctx={ctx} disabled={disabled} labelledBy={labelledBy} />
           : q.extraWidget === 'list'
             ? <ChoiceList q={q} ctx={ctx} disabled={disabled} labelledBy={labelledBy} inline />
-            : <EditorField q={q} kind="select" value={typed ? '' : value} disabled={disabled} onValue={onValue} labelledBy={labelledBy} onBlur={onBlur} placeholder="Choose…" />}
+            : <EditorField q={q} kind="select" value={typed ? '' : value} disabled={disabled} onValue={onValue} labelledBy={labelledBy} onBlur={onBlur} placeholder={q.choices.every((c) => c.missing) ? 'Missing value…' : 'Choose…'} />}
       </div>
     </div>
   );
