@@ -132,3 +132,27 @@
 .fe-help { width: min(860px, 94vw); max-height: 90vh; display: flex; flex-direction: column; background: var(--surface); border-radius: 10px; box-shadow: 0 10px 40px rgb(0 0 0 / 30%); }
 .fe-help-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); }
 .fe-help-body { overflow: auto; padding: 4px 18px 18px; }
+
+/* Side panel header: what is selected (title or wording), then its id. */
+.fe-head { display: block; margin-bottom: 10px; }
+.fe-head-title { display: block; width: 100%; box-sizing: border-box; font-size: 1.05rem; font-weight: 650; line-height: 1.3; margin-bottom: 4px; }
+input.fe-head-title { border: 1px solid transparent; border-radius: 6px; padding: 2px 6px; margin-left: -6px; background: transparent; font-family: inherit; }
+input.fe-head-title:hover, input.fe-head-title:focus { border-color: var(--line); background: var(--surface); }
+.fe-head-id { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.fe-head-id code, .fe-id-input { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; color: var(--muted); }
+.fe-id-input { border: 1px solid transparent; border-radius: 6px; padding: 1px 4px; background: transparent; min-width: 0; width: 14em; }
+.fe-id-input:hover, .fe-id-input:focus { border-color: var(--line); background: var(--surface); color: var(--text); }
+
+/* Fields on one line: name and "?" on the left, the control on the right. */
+.fe-field.fe-inline { display: grid; grid-template-columns: minmax(110px, 40%) 1fr; gap: 6px; align-items: center; }
+.fe-field.fe-inline > .fe-label { margin: 0; }
+.fe-control { min-width: 0; }
+.fe-control input[type="checkbox"] { margin: 0; }
+.fe-label { position: relative; }
+.fe-help-q { position: relative; display: inline-block; margin-left: 4px; }
+.fe-q { width: 16px; height: 16px; border-radius: 50%; border: 1px solid #b9bdc8; background: var(--surface); color: var(--muted); font-size: 0.68rem; font-weight: 700; line-height: 14px; padding: 0; cursor: help; vertical-align: middle; }
+.fe-q:hover, .fe-q[aria-expanded="true"] { border-color: var(--primary); color: var(--primary); }
+.fe-help-pop { position: absolute; z-index: 40; top: 20px; left: -8px; width: 260px; padding: 8px 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 20px rgb(20 24 40 / 16%); color: var(--text); font-size: 0.8rem; font-weight: 400; text-transform: none; letter-spacing: 0; white-space: normal; }
+.fe-help-pop dl { margin: 6px 0 0; }
+.fe-help-pop dt { font-weight: 600; }
+.fe-help-pop dd { margin: 0 0 4px 8px; color: var(--muted); }

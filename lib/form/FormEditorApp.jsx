@@ -706,6 +706,8 @@ function Inspector({ tables, schema, className, variation, loc, menus, apply, se
   const set = (field, value) => apply((t) => setCell(t, loc.table, loc.index, field, value));
   const kind = loc.kind;
   let fields = tableFields(loc.table);
+  // The header shows the title and id, so the list leaves them out.
+  fields = fields.filter((f) => !IN_HEAD.has(f.name) && !(loc.table === 'values' && f.readonly));
   if (loc.table === 'items') {
     fields = fields.filter((f) => f.name !== 'kind');
     if (kind === 'text') fields = fields.filter((f) => !QUESTION_ONLY.has(f.name) && f.name !== 'see_also');
@@ -746,11 +748,16 @@ function Inspector({ tables, schema, className, variation, loc, menus, apply, se
 
   return (
     <aside className="fe-inspector">
-      <div className="fe-head">
-        <span className="fe-badge">{KIND_LABEL[kind] ?? kind}</span>
-        <code>{loc.id}</code>
-        {kind !== 'button' && <button className="btn small" onClick={() => editMain(loc)}>Edit wording…</button>}
-      </div>
+      <InspectorHead
+        loc={loc}
+        row={row}
+        kind={kind}
+        canTitle={TITLED.has(loc.table) && kind !== 'question'}
+        canRename={kind !== 'question' && kind !== 'choice' && kind !== 'button'}
+        onTitle={(v) => set('title', v)}
+        onRename={(v) => { apply((t) => renameId(t, loc.id, v)); select(String(v).trim(), { scroll: false }); }}
+        onEditWording={kind !== 'button' ? () => editMain(loc) : null}
+      />
 
       <section className="fe-panel">
         <h3>Settings</h3>
@@ -765,10 +772,7 @@ function Inspector({ tables, schema, className, variation, loc, menus, apply, se
             select={select}
             startPick={startPick}
             onEditHtml={() => editHtml(loc.table, loc.index, f.name, `${f.title} of ${loc.id}`, f.name === (loc.table === 'values' ? 'label' : 'content') ? loc.id : null)}
-            locked={kind === 'question' && (f.name === 'name' || f.name === 'section')}
-            onRename={(f.name === 'name' || f.name === 'id') && kind !== 'question' && kind !== 'choice'
-              ? (v) => { apply((t) => renameId(t, loc.id, v)); select(String(v).trim(), { scroll: false }); }
-              : null}
+            locked={kind === 'question' && f.name === 'section'}
           />
         ))}
       </section>
@@ -881,26 +885,73 @@ function optionsFor(f, row, menus) {
   }
 }
 
+// Fields the side panel's header shows instead: the title and the id.
+const IN_HEAD = new Set(['name', 'id', 'title']);
+const TITLED = new Set(['sections', 'items', 'messages']);
+const plainText = (html) => String(html ?? '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+const shorten = (t, n = 90) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
+
+/**
+ * The side panel's header: what is selected, by its title or (shortened)
+ * wording, with its id on the next line, or the id alone when it has no words.
+ * A section's, text block's, reference's or message's title and id can be
+ * changed here; renaming carries to its links and rules.
+ */
+function InspectorHead({ loc, row, kind, canTitle, canRename, onTitle, onRename, onEditWording }) {
+  let words = '';
+  if (kind === 'choice') words = plainText(row.label) || row.title || '';
+  else if (kind === 'button') words = String(row.finish_button || 'Finished response');
+  else words = plainText(row.title) || plainText(row.content);
+  words = shorten(words);
+  return (
+    <div className="fe-head">
+      {canTitle
+        ? <TextInput className="fe-head-title" value={row.title ?? ''} onChange={onTitle} placeholder={words || 'Add a title'} ariaLabel="Title" />
+        : words && <div className="fe-head-title" title={words}>{words}</div>}
+      <div className="fe-head-id">
+        <span className="fe-badge">{KIND_LABEL[kind] ?? kind}</span>
+        {canRename
+          ? <TextInput className="fe-id-input" value={loc.id} onChange={onRename} ariaLabel="Id (renaming carries to links and rules)" />
+          : <code>{loc.id}</code>}
+        {onEditWording && <button className="btn small" onClick={onEditWording}>Edit wording…</button>}
+      </div>
+    </div>
+  );
+}
+
 // The sidebar's own names for some of the Form tab's columns.
 const SIDEBAR_TITLE = { help: 'Link to info/advice/alert/document' };
 
-function FieldEditor({ f, row, value, onChange, menus, select, startPick, onEditHtml, locked = false, onRename = null }) {
-  const label = <span className="fe-label" title={f.description}>{SIDEBAR_TITLE[f.name] ?? f.title}</span>;
-  if (onRename) {
-    return (
-      <label className="fe-field">
-        {label}
-        <TextInput value={value ?? ''} onChange={onRename} />
-      </label>
-    );
-  }
+/**
+ * A "?" beside a field: its help from the Form tab's own LinkML schema
+ * (form_editor.schema.yaml), as a tooltip and, on a click, a small box that
+ * also lists what each menu choice means.
+ */
+function FieldHelp({ f }) {
+  const [open, setOpen] = useState(false);
+  if (!f?.description && !f?.enumValues?.length) return null;
+  return (
+    <span className="fe-help-q">
+      <button type="button" className="fe-q" title={f.description} aria-label={`What ${SIDEBAR_TITLE[f.name] ?? f.title} means`} aria-expanded={open} onClick={(e) => { e.preventDefault(); setOpen((x) => !x); }}>?</button>
+      {open && (
+        <span className="fe-help-pop" role="note">
+          {f.description}
+          {f.enumValues?.length > 0 && (
+            <dl>{f.enumValues.map((v) => <React.Fragment key={v.value}><dt>{v.title || v.value}</dt><dd>{v.description}</dd></React.Fragment>)}</dl>
+          )}
+        </span>
+      )}
+    </span>
+  );
+}
+
+function FieldEditor({ f, row, value, onChange, menus, select, startPick, onEditHtml, locked = false }) {
+  const title = SIDEBAR_TITLE[f.name] ?? f.title;
+  const label = <span className="fe-label">{title}<FieldHelp f={f} /></span>;
+  // One line: the name, its "?" and the control. Lists and html stack under the name.
+  const inline = (control) => <div className="fe-field fe-inline">{label}<div className="fe-control">{control}</div></div>;
   if (locked) {
-    return (
-      <div className="fe-field">
-        {label}
-        <span className="fe-locked" title="A question is a field of the table: its name and section (its slot group) are set in Schema Builder.">{String(value ?? '') || '(none)'}</span>
-      </div>
-    );
+    return inline(<span className="fe-locked" title="A question is a field of the table: set in Schema Builder.">{String(value ?? '') || '(none)'}</span>);
   }
   if (f.html) {
     return (
@@ -913,11 +964,7 @@ function FieldEditor({ f, row, value, onChange, menus, select, startPick, onEdit
     );
   }
   if (f.range === 'boolean') {
-    return (
-      <label className="fe-field fe-check">
-        <input type="checkbox" checked={value === true || value === 'true'} disabled={f.readonly} onChange={(e) => onChange(e.target.checked)} /> {label}
-      </label>
-    );
+    return inline(<input type="checkbox" aria-label={title} checked={value === true || value === 'true'} disabled={f.readonly} onChange={(e) => onChange(e.target.checked)} />);
   }
   let options = f.name === 'follows_value'
     ? (menus.valuesOf.get(String(row.follows ?? '')) ?? []).map((v) => ({ id: v, label: v }))
@@ -928,37 +975,29 @@ function FieldEditor({ f, row, value, onChange, menus, select, startPick, onEdit
       return (
         <div className="fe-field">
           {label}
-          <IdList value={value} options={options} onChange={onChange} select={select} startPick={f.menu ? () => startPick(SIDEBAR_TITLE[f.name] ?? f.title, (id) => onChange(joinIds([...ids(value), id]))) : null} />
+          <IdList value={value} options={options} onChange={onChange} select={select} startPick={f.menu ? () => startPick(title, (id) => onChange(joinIds([...ids(value), id]))) : null} />
         </div>
       );
     }
-    return (
-      <div className="fe-field">
-        {label}
-        <div className="fe-row">
-          <GroupedSelect options={options} value={value ?? ''} allowBlank={!f.required} onChange={onChange} disabled={f.readonly} />
-          {f.menu && !['follows_values', 'question_values'].includes(f.menu) && f.name !== 'follows_value' && (
-            <button className="btn small" onClick={() => startPick(f.title, onChange)} title="Pick it on the form">Pick</button>
-          )}
-        </div>
-      </div>
+    return inline(
+      <div className="fe-row">
+        <GroupedSelect options={options} value={value ?? ''} allowBlank={!f.required} onChange={onChange} disabled={f.readonly} />
+        {f.menu && !['follows_values', 'question_values'].includes(f.menu) && f.name !== 'follows_value' && (
+          <button className="btn small" onClick={() => startPick(title, onChange)} title="Pick it on the form">Pick</button>
+        )}
+      </div>,
     );
   }
-  return (
-    <label className="fe-field">
-      {label}
-      <TextInput value={value ?? ''} onChange={onChange} disabled={f.readonly} />
-    </label>
-  );
+  return inline(<TextInput value={value ?? ''} onChange={onChange} disabled={f.readonly} />);
 }
 
 /** A text box that changes the tables when it loses focus or on Enter. */
-function TextInput({ value, onChange, disabled, placeholder }) {
+function TextInput({ value, onChange, disabled, placeholder, className, ariaLabel }) {
   const [v, setV] = useState(String(value ?? ''));
   useEffect(() => setV(String(value ?? '')), [value]);
   const commit = () => { if (v !== String(value ?? '')) onChange(v); };
   return (
-    <input type="text" value={v} disabled={disabled} placeholder={placeholder}
+    <input type="text" className={className} aria-label={ariaLabel} value={v} disabled={disabled} placeholder={placeholder}
       onChange={(e) => setV(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') commit(); }} />
   );
 }
@@ -1008,6 +1047,7 @@ function IdList({ value, options, onChange, select, startPick }) {
 function RuleCard({ g, tables, schema, className, variation, menus, apply, select, startPick }) {
   const head = g.rows[0];
   const setRow = (i, field, value) => apply((t) => setCell(t, 'rules', i, field, value));
+  const rf = Object.fromEntries(tableFields('rules').map((f) => [f.name, f]));
   const [open, setOpen] = useState(true);
   return (
     <div className="fe-rule">
@@ -1031,7 +1071,7 @@ function RuleCard({ g, tables, schema, className, variation, menus, apply, selec
               const noValues = ['answered', 'not answered', 'holds', 'does not hold', 'pressed', 'not pressed', 'shown', 'not shown'].includes(test);
               return (
                 <div key={i} className="fe-cond">
-                  <span className="fe-cond-word">{k === 0 ? 'When' : isOr ? 'Or' : 'and'}</span>
+                  <span className="fe-cond-word">{k === 0 ? 'When' : isOr ? 'Or' : 'and'}{k === 0 && <FieldHelp f={rf.question} />}</span>
                   <div className="fe-row">
                     <GroupedSelect options={menus.rule_questions} value={q} onChange={(v) => setRow(i, 'question', v)} />
                     <button className="btn small" onClick={() => startPick('When', (id) => {
@@ -1061,7 +1101,7 @@ function RuleCard({ g, tables, schema, className, variation, menus, apply, selec
             <span className="fe-cond-word">Then</span>
             {RULE_ACTIONS.map((a) => (
               <div key={a} className="fe-action">
-                <span className="fe-label">{ACTION_LABEL[a]}</span>
+                <span className="fe-label">{ACTION_LABEL[a]}<FieldHelp f={rf[a]} /></span>
                 <IdList
                   value={head[a]}
                   options={a === 'set' || a === 'clear' ? menus.choices : menus.show}

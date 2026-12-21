@@ -3026,6 +3026,10 @@ extensions:
               see_also: http://www.pssg.gov.bc.ca/police_services/publications/releases/police_release_February2005.pdf
               id: ref_5
         slots:
+          status:
+            values:
+              status_release:
+                selected: true
           IDAQ14HD:
             prompt: <p>Are you seeking a publication ban? Please read the <strong>help document</strong> to assist in your decision.</p>
             help:
@@ -3347,7 +3351,6 @@ extensions:
               status_release:
                 label: <strong>Agreeable To Release</strong><br>We are agreeable to the accused release. We are seeking a release as indicated on the JIR form. The conditions sought are based on the concerns noted in the submissions document.
                 exclusive: true
-                selected: true
               stop:
                 initially: hidden
               status_yd:

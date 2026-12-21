@@ -230,7 +230,7 @@ enums:
         initially: hidden
 ```
 
-A form changes how a menu's values are shown (their labels, descriptions and help, which are hidden at first, the order they are offered in) and which are picked when the form opens. It never changes the values themselves: an answer is saved as the menu value, as the schema defines it, whatever label the form shows for it. (An older form may still have `selected` here; it is read as each question's pick and moved to the question when the form is next saved.)
+A form changes how a menu's values are shown (their labels, descriptions and help, which are hidden at first, the order they are offered in) and which are picked when the form opens. It never changes the values themselves: an answer is saved as the menu value, as the schema defines it, whatever label the form shows for it. A menu's settings have no `selected`: what a form picks at the start is always the question's own.
 
 Mark an enumeration that is a scale, such as a Likert scale, as ordered, so that its values are never shuffled:
 

@@ -172,8 +172,8 @@ def convert(data, form_id=None, class_name=None, choices_as='list'):
                 init = 'hidden'
             if init and init != 'visible':
                 over['initially'] = init
-            if str(ch.get('initially_selected')).lower() in ('true', 'yes', '1'):
-                over['selected'] = True
+            # Picked when the form opens: kept with the question (slots.<q>.values), not the menu.
+            ch['_selected'] = str(ch.get('initially_selected')).lower() in ('true', 'yes', '1')
             name_of[ch['choice_id']] = f'{qid}={value}'
             ch['_value'] = value
             ch['_over'] = over
@@ -242,6 +242,9 @@ def convert(data, form_id=None, class_name=None, choices_as='list'):
             over['multiline'] = True
         if qid in finish:
             over['finish_button'] = True if finish[qid] == 'Finished response' else finish[qid]
+        picks = OrderedDict((ch['_value'], {'selected': True}) for ch in choices_of.get(qid, []) if ch.get('_selected'))
+        if picks:
+            over['values'] = picks
         slot_spec[qid] = over
         pv_over = OrderedDict((ch['_value'], ch['_over']) for ch in choices_of.get(qid, []) if ch.get('_over'))
         if pv_over:

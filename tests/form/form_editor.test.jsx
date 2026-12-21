@@ -117,7 +117,7 @@ describe('formEdit helpers', () => {
     expect(embed(t, 'IDAU1OII').items.find((r) => r.name === 'IDAU1OII')).toMatchObject({ follows: '', follows_value: '' });
   });
 
-  test('a menu shared by two questions starts differently in each; older menu-wide picks move to the questions', () => {
+  test('a menu shared by two questions starts differently in each', () => {
     const sh = schemaFromText(`id: https://example.org/s
 name: s
 prefixes: {linkml: https://w3id.org/linkml/}
@@ -135,10 +135,10 @@ enums:
     name: CountryMenu
     permissible_values: {Canada: {text: Canada}, France: {text: France}}
 `, 's.yaml');
-    const old = { class: 'Person', enums: { CountryMenu: { permissible_values: { Canada: { selected: true, label: 'Canada!' } } } } };
+    const old = { class: 'Person', enums: { CountryMenu: { permissible_values: { Canada: { label: 'Canada!' } } } } };
     let t = variationToTables(old, sh, 'Person');
-    expect(t.items.find((r) => r.name === 'birth_country').selected).toBe('Canada');
-    expect(t.items.find((r) => r.name === 'home_country').selected).toBe('Canada');
+    expect(t.items.find((r) => r.name === 'birth_country').selected).toBe('');
+    t = toggleDefault(t, sh, 'Person', 'birth_country=Canada');
     t = toggleDefault(t, sh, 'Person', 'home_country=France');
     const out = tablesToForm(t, old, sh, 'Person');
     expect(out.slots.birth_country.values.Canada.selected).toBe(true);
@@ -227,6 +227,11 @@ describe('the form editor page', () => {
   const click = (el) => act(() => el.dispatchEvent(new MouseEvent('click', { bubbles: true })));
   const button = (label, within = host) => [...within.querySelectorAll('button')].find((b) => b.textContent.trim() === label);
   const inspector = () => host.querySelector('.fe-inspector');
+  // The id in the side panel's header: shown as code, or in a box where it can be renamed.
+  const shownId = () => {
+    const c = inspector().querySelector('.fe-head-id code');
+    return c ? c.textContent : inspector().querySelector('.fe-head-id .fe-id-input')?.value ?? null;
+  };
 
   test('shows the outline, the form and, on a click, what was clicked', () => {
     mount();
@@ -234,7 +239,7 @@ describe('the form editor page', () => {
     const q = host.querySelector('.fe-canvas [data-element="IDAQ14HD"]');
     expect(q).toBeTruthy();
     click(q.querySelector('.prompt') ?? q);
-    expect(inspector().querySelector('code').textContent).toBe('IDAQ14HD');
+    expect(shownId()).toBe('IDAQ14HD');
     expect(inspector().textContent).toContain('Question');
     expect(inspector().textContent).toContain('r_IDAGKICF'); // the rule that tests it
     // Its wording is edited on the form, not repeated in the side panel.
@@ -248,7 +253,7 @@ describe('the form editor page', () => {
     const choice = (v) => host.querySelector(`.fe-canvas [id="c-IDAQ14HD=${v}"]`);
     expect(choice('yes').getAttribute('aria-checked')).not.toBe('true');
     click(choice('yes'));
-    expect(inspector().querySelector('code').textContent).toBe('IDAQ14HD=yes');
+    expect(shownId()).toBe('IDAQ14HD=yes');
     expect(choice('yes').getAttribute('aria-checked')).toBe('true');
     // No Selected box in the side panel: the form shows it.
     expect([...inspector().querySelectorAll('.fe-label')].some((l) => l.textContent === 'Selected')).toBe(false);
@@ -296,7 +301,7 @@ describe('the form editor page', () => {
     mount();
     const sec = host.querySelector('.fe-canvas [id="section-section_1"] .section-title');
     click(sec);
-    expect(inspector().querySelector('code').textContent).toBe('section_1');
+    expect(shownId()).toBe('section_1');
     expect(host.querySelector('.fe-inline-editor')).toBeNull();
     click(sec); // second click
     const ed = host.querySelector('.fe-canvas .fe-inline-editor .dh-html-editor');
@@ -324,7 +329,7 @@ describe('the form editor page', () => {
     // In Edit mode the red * is the schema's, so the form's setting doesn't add one.
     expect(q().querySelector('.prompt .required')).toBeNull();
     // The click toggles; it doesn't select the question, and the side panel has no Required box.
-    expect(inspector().querySelector('code')).toBeNull();
+    expect(shownId()).toBeNull();
     click(q().querySelector('.prompt'));
     expect([...inspector().querySelectorAll('.fe-label')].some((l) => l.textContent === 'Required')).toBe(false);
     click(button('Save to Schema Builder'));
@@ -386,6 +391,29 @@ describe('the form editor page', () => {
     fire(host.querySelector('.fe-canvas [id="section-section_1"] .section-title'), 'drop');
     click(button('Save to Schema Builder'));
     expect(sent[2].bail_options.slots.IDAU1OII?.follows ?? '').toBe('');
+  });
+
+  test('the side panel header shows the title or wording, then the id; fields have ? help', () => {
+    mount();
+    click(host.querySelector('.fe-canvas [id="section-section_1"] .section-title'));
+    expect(inspector().querySelector('input.fe-head-title').value).toBe('Preliminary Logic');
+    expect(shownId()).toBe('section_1');
+    // Title and name aren't repeated as fields; the type pulldown is on one line with its name.
+    const labels = [...inspector().querySelectorAll('.fe-panel .fe-label')].map((l) => l.firstChild.textContent);
+    expect(labels).not.toContain('Title');
+    expect(labels).not.toContain('Name');
+    const type = [...inspector().querySelectorAll('.fe-field.fe-inline')].find((f) => f.textContent.startsWith('Type'));
+    expect(type.querySelector('select')).toBeTruthy();
+    // Every field has its "?" from the Form tab's schema.
+    const fields = [...inspector().querySelectorAll('.fe-panel:first-of-type .fe-field')];
+    expect(fields.length).toBeGreaterThan(2);
+    for (const f of fields) expect(f.querySelector('.fe-q')).toBeTruthy();
+    click(type.querySelector('.fe-q'));
+    expect(type.querySelector('.fe-help-pop').textContent.length).toBeGreaterThan(10);
+    // A question shows its (shortened) wording, its id below.
+    click(host.querySelector('.fe-canvas [data-element="IDAQ14HD"] .prompt'));
+    expect(inspector().querySelector('.fe-head-title').textContent).toMatch(/^Are you seeking a publication ban/);
+    expect(shownId()).toBe('IDAQ14HD');
   });
 
   test('Help shows the authors\' guide, with why a form can change Required', () => {
