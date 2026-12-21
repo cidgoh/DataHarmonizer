@@ -1849,8 +1849,8 @@
       "name": "Container",
       "from_schema": "https://example.com/bail_options",
       "attributes": {
-        "BailOptionss": {
-          "name": "BailOptionss",
+        "BailOptions": {
+          "name": "BailOptions",
           "from_schema": "https://example.com/bail_options",
           "owner": "Container",
           "domain_of": [

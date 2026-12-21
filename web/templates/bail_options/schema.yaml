@@ -346,8 +346,8 @@ classes:
     name: Container
     tree_root: true
     attributes:
-      BailOptionss:
-        name: BailOptionss
+      BailOptions:
+        name: BailOptions
         range: BailOptions
         multivalued: true
         inlined_as_list: true

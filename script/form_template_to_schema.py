@@ -389,7 +389,8 @@ def convert(data, form_id=None, class_name=None, choices_as='list'):
                            ('description', f'One completed {form.get("title") or fid} form.'), ('slots', slot_names),
                            ('slot_usage', OrderedDict((n, {'rank': i}) for i, n in enumerate(slot_names, 1)))])),
         ('Container', OrderedDict([('name', 'Container'), ('tree_root', True), ('attributes', {
-            camel(fid) + 's': {'name': camel(fid) + 's', 'range': cls, 'multivalued': True, 'inlined_as_list': True}})])),
+            # Named as the class, as Schema Builder names Container attributes.
+            cls: {'name': cls, 'range': cls, 'multivalued': True, 'inlined_as_list': True}})])),
     ])
     schema['slots'] = slots
     schema['enums'] = enums
