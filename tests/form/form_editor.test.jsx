@@ -230,6 +230,26 @@ describe('the form editor page', () => {
     expect(sent[0].bail_options.slots.IDAMNPAI.help).toContain(id);
   });
 
+  test('a second click on a part of the form edits its wording there, in one editor', () => {
+    mount();
+    const sec = host.querySelector('.fe-canvas [id="section-section_1"] .section-title');
+    click(sec);
+    expect(inspector().querySelector('code').textContent).toBe('section_1');
+    expect(host.querySelector('.fe-inline-editor')).toBeNull();
+    click(sec); // second click
+    const ed = host.querySelector('.fe-canvas .fe-inline-editor .dh-html-editor');
+    expect(ed).toBeTruthy();
+    expect(ed.querySelector('.dh-html-editor-tools').textContent).toContain('Edit HTML');
+    // "Edit wording…" with the editor open brings no second one, and no dialog.
+    click(button('Edit wording…'));
+    expect(host.querySelectorAll('.dh-html-editor').length).toBe(1);
+    expect(document.querySelector('.dh-html-editor-overlay')).toBeNull();
+    act(() => { ed.querySelector('.dh-html-editor-body').innerHTML = '<p>New words here</p>'; });
+    click(ed.querySelector('[data-act="save"]'));
+    expect(host.querySelector('.fe-inline-editor')).toBeNull();
+    expect(host.querySelector('.fe-canvas [id="section-section_1"]').textContent).toContain('New words here');
+  });
+
   test('Pick sets a field from the next click on the form, and Undo takes it back', () => {
     mount();
     click(host.querySelector('.fe-canvas [data-element="IDAMNPAI"]'));

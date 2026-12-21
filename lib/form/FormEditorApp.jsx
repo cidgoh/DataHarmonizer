@@ -4,8 +4,9 @@
 // rules and messages of whatever part of the form is selected.
 //
 //   Edit mode: a click on the form selects a section, question, menu value,
-//     text block, reference, help icon or Finished response button. A double
-//     click edits its wording. Every element is shown, whatever the rules say,
+//     text block, reference, help icon or Finished response button. A second
+//     click (or a double click) edits its wording right there on the form, in
+//     a larger box with the Form tab's formatting buttons. Every element is shown, whatever the rules say,
 //     unless "Show all" is off; elements the rules hide at the start are faded.
 //   Try it: the form works as respondents see it, so rules can be tried out.
 //
@@ -23,7 +24,7 @@ import { evaluate, emptyResponses } from './engine.js';
 import { variationToTables } from './formTables.js';
 import { tableFields } from './editorSchema.js';
 import { reconcileGroups } from './formSync.js';
-import { openHtmlEditor } from './htmlEditor.js';
+import { openHtmlEditor, mountHtmlEditor } from './htmlEditor.js';
 import {
   tablesToForm, withForm, yamlWithForm, locate, setCell, linkId, moveItem, addText, addSection,
   removeItem, renameId, addMessage, removeMessage, addRule, addCondition, removeCondition,
@@ -231,16 +232,28 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar 
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  const editHtml = async (table, index, field, title) => {
+  // Html is edited on the form itself, over the element it belongs to, when
+  // that element is showing; else in a dialog.
+  const [inline, setInline] = useState(null); // { id, table, index, field, title, html }
+  const mainHtmlField = (l) => (l.table === 'values' ? 'label' : 'content');
+  const editHtml = async (table, index, field, title, id = null) => {
     const r = tables[table]?.[index];
     if (!r) return;
+    const el = id && findOnCanvas(canvasRef.current, id);
+    if (el) {
+      if (inline?.id === id && inline.field === field) return; // already open
+      // The text the form shows: a question with no wording of its own shows its field's title.
+      const start = r[field] || (table === 'items' && field === 'content' ? r.title : '') || '';
+      setInline({ id, table, index, field, title, html: start });
+      return;
+    }
     const html = await openHtmlEditor({ title, html: r[field] ?? '' });
     if (html !== null) apply((t) => setCell(t, table, index, field, html));
   };
-  const mainHtmlField = (l) => (l.table === 'values' ? 'label' : 'content');
+  useEffect(() => setInline(null), [mode, variation]);
   const editMain = (l) => {
     if (!l || l.kind === 'button') return;
-    editHtml(l.table, l.index, mainHtmlField(l), `${KIND_LABEL[l.kind]} ${l.id}`);
+    editHtml(l.table, l.index, mainHtmlField(l), `${KIND_LABEL[l.kind]} ${l.id}`, l.id);
   };
 
   // Clicks on the form in edit mode select (or pick) instead of answering.
@@ -259,6 +272,8 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar 
     if (picking) {
       picking.apply(id);
       setPicking(null);
+    } else if (id === sel && mode === 'edit') {
+      editMain(locate(tables, schema, className, id)); // a second click edits
     } else select(id, { scroll: false });
   };
   const onDouble = (e) => {
@@ -356,6 +371,19 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar 
           onDoubleClickCapture={onDouble}
         >
           <style>{css}</style>
+          {inline && (
+            <InlineEditor
+              key={`${inline.id}:${inline.field}`}
+              canvas={canvasRef.current}
+              edit={inline}
+              onSave={(html) => {
+                const { table, index, field } = inline;
+                setInline(null);
+                apply((t) => setCell(t, table, index, field, html));
+              }}
+              onCancel={() => setInline(null)}
+            />
+          )}
           {model.error
             ? <div className="app-error"><p>{model.error}</p></div>
             : (
@@ -383,6 +411,55 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar 
         />
       </div>
     </div>
+  );
+}
+
+// ---- editing on the form -----------------------------------------------------
+
+/** The element of the form that an id names, if the form is showing it. */
+function findOnCanvas(canvas, id) {
+  if (!canvas || !id) return null;
+  const s = attr(id);
+  return canvas.querySelector(`[data-element="${s}"], [id="c-${s}"], [id="section-${s}"], [data-edit-id="${s}"]`);
+}
+
+/**
+ * The html editor over an element of the form: as wide as the form's column
+ * (at least 480 px), starting at the element's top, so the text is edited
+ * where it shows. Scrolls with the form.
+ */
+function InlineEditor({ canvas, edit, onSave, onCancel }) {
+  const ref = useRef(null);
+  const [pos, setPos] = useState(null);
+  useEffect(() => {
+    const place = () => {
+      const el = findOnCanvas(canvas, edit.id);
+      if (!el || !canvas) return;
+      const c = canvas.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      const column = el.closest('main, .main, .form-main') ?? el;
+      const cr = column.getBoundingClientRect();
+      const width = Math.min(Math.max(cr.width - 16, r.width, 480), c.width - 16);
+      const left = Math.max(8, Math.min(r.left - c.left, c.width - width - 8));
+      setPos({ top: r.top - c.top + canvas.scrollTop, left: left + canvas.scrollLeft, width });
+    };
+    place();
+    window.addEventListener('resize', place);
+    return () => window.removeEventListener('resize', place);
+  }, [canvas, edit.id]);
+  useEffect(() => {
+    if (!ref.current) return undefined;
+    const ed = mountHtmlEditor(ref.current, { title: edit.title, html: edit.html, onSave, onCancel });
+    ref.current.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+    return () => ed.close();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <div
+      ref={ref}
+      className="fe-inline-editor"
+      style={pos ? { top: pos.top, left: pos.left, width: pos.width } : { top: 0, left: 8, right: 8 }}
+    />
   );
 }
 
@@ -518,7 +595,7 @@ function Inspector({ tables, schema, className, variation, loc, menus, apply, se
             menus={menus}
             select={select}
             startPick={startPick}
-            onEditHtml={() => editHtml(loc.table, loc.index, f.name, `${f.title} of ${loc.id}`)}
+            onEditHtml={() => editHtml(loc.table, loc.index, f.name, `${f.title} of ${loc.id}`, f.name === (loc.table === 'values' ? 'label' : 'content') ? loc.id : null)}
             locked={kind === 'question' && (f.name === 'name' || f.name === 'section')}
             onRename={(f.name === 'name' || f.name === 'id') && kind !== 'question' && kind !== 'choice'
               ? (v) => { apply((t) => renameId(t, loc.id, v)); select(String(v).trim(), { scroll: false }); }
@@ -559,7 +636,7 @@ function Inspector({ tables, schema, className, variation, loc, menus, apply, se
                 </div>
                 <Html className="fe-message-text" text={mr.content || ''} />
                 <div className="fe-row">
-                  <button className="btn small" onClick={() => editHtml('messages', m.index, 'content', `Message ${m.id}`)}>Edit text…</button>
+                  <button className="btn small" onClick={() => editHtml('messages', m.index, 'content', `Message ${m.id}`, m.id)}>Edit text…</button>
                   {m.how === 'help' && canLink && <button className="btn small" onClick={() => apply((t) => linkId(t, loc.table, loc.index, 'help', m.id, false))}>Unlink</button>}
                 </div>
               </div>
