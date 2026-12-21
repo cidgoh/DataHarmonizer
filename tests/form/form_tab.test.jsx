@@ -45,9 +45,13 @@ describe('Form tab', () => {
     expect(document.getElementById('form-tab-title').value).toBe('Intake form');
     const items = tab.hots.items.getSourceData();
     expect(items.filter((r) => r.kind === 'question').length).toBe(14);
-    // Nothing selected: the second tier is empty until a row is picked.
+    // Nothing selected: the second tier's tables are empty until a row is picked.
+    act(() => document.querySelector('[data-tier="detail"] [data-table="values"]').click());
     expect(tab.views.values.length).toBe(0);
+    act(() => document.querySelector('[data-tier="detail"] [data-table="details"]').click());
     expect(document.getElementById('form-tab-problems').textContent).toBe('No form problems');
+    // The second tier opens on Form details.
+    expect(document.querySelector('[data-tier="detail"] .active').dataset.table).toBe('details');
   });
 
   test('Form details holds the form settings, rename and delete', () => {
@@ -92,6 +96,7 @@ describe('Form tab', () => {
 
   test('selecting a question shows its choices, rules and messages', () => {
     const { tab } = makeTab();
+    act(() => document.querySelector('[data-tier="detail"] [data-table="values"]').click());
     const row = tab.views.items.findIndex((r) => r.name === 'smoker');
     act(() => tab.hots.items.selectCell(row, 2));
     expect(tab.views.values.map((r) => r.value)).toEqual(['yes', 'no']);
