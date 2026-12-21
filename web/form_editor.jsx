@@ -1,8 +1,8 @@
 // Entry for the visual form editor (web/form_editor.html, built to
 // web/dist/form_editor.html). The schema comes from, in order:
-//   - Schema Builder's Form tab, "Edit visually" (form_editor.html?from=schema-builder),
-//     which hands the edited schema over by window message; "Save to Schema
-//     Builder" sends the edited forms back the same way,
+//   - Schema Builder's Form tab, whose Visual view is this page in a frame
+//     (form_editor.html?from=schema-builder&embedded=1): the schema comes by
+//     window message and every edit goes straight back the same way,
 //   - the page's <script id="dh-form-data"> (a page with a schema put in it),
 //   - the address: form_editor.html?schema=<template folder>&form=<form name>,
 //   - a schema file the user opens (the edits are then downloaded as YAML).
@@ -11,13 +11,15 @@ import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import FormEditor from '@/lib/form/FormEditorApp.jsx';
 import { FileButton } from '@/lib/form/FormApp.jsx';
-import { readFormData, schemaFromText, loadFromAddress, receiveFromOpener, FORM_EDITOR_SAVE } from '@/lib/form/load.js';
+import { readFormData, schemaFromText, loadFromAddress, receiveFromOpener, handingPage, FORM_EDITOR_CHANGE } from '@/lib/form/load.js';
 import '@/lib/grid/grid.css';
 import '@/lib/form/form.css';
 import '@/lib/form/formEditor.css';
 
 const params = new URLSearchParams(window.location.search);
-const fromBuilder = params.has('from') && !!window.opener;
+const fromBuilder = params.has('from') && !!handingPage(window);
+const embedded = fromBuilder && params.has('embedded');
+if (embedded) document.documentElement.classList.add('fe-embedded-page');
 
 function Root() {
   const [loaded, setLoaded] = useState(() => {
@@ -48,8 +50,8 @@ function Root() {
     }
   };
 
-  const saveToBuilder = (forms) => {
-    window.opener?.postMessage({ type: FORM_EDITOR_SAVE, forms }, '*');
+  const sendChange = (name, form) => {
+    handingPage(window)?.postMessage({ type: FORM_EDITOR_CHANGE, name, form }, '*');
   };
 
   if (waiting) return <div className="app-error"><p>Loading the form…</p></div>;
@@ -62,7 +64,7 @@ function Root() {
       </div>
     );
   }
-  document.title = `Form editor: ${loaded.initial?.title || loaded.schema.title || loaded.schema.name || ''}`;
+  if (!embedded) document.title = `Form editor: ${loaded.initial?.title || loaded.schema.title || loaded.schema.name || ''}`;
   return (
     <FormEditor
       key={loaded.key}
@@ -70,7 +72,8 @@ function Root() {
       text={loaded.text}
       initial={loaded.initial}
       fileName={loaded.fileName}
-      onSaveToBuilder={fromBuilder ? saveToBuilder : undefined}
+      onChange={fromBuilder ? sendChange : undefined}
+      embedded={embedded}
       onOpenSchema={fromBuilder ? undefined : openSchema}
     />
   );

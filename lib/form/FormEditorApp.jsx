@@ -21,15 +21,16 @@ import FormPage from './FormApp.jsx';
 import { Html } from './html.jsx';
 import { buildFormModel, formVariations, formClasses } from './model.js';
 import { evaluate, emptyResponses } from './engine.js';
-import { variationToTables } from './formTables.js';
 import { tableFields } from './editorSchema.js';
+import { ruleGroups } from './formTables.js';
 import { reconcileGroups } from './formSync.js';
 import { openHtmlEditor, mountHtmlEditor } from './htmlEditor.js';
 import {
   tablesToForm, withForm, yamlWithForm, locate, setCell, linkId, moveItem, addText, addSection,
   removeItem, renameId, canEmbed, embed, toggleDefault, addMessage, removeMessage, addRule, addCondition, removeCondition,
   removeRule, rulesFor, messagesFor, messageUses, pickerMenus, conditionTests,
-  RULE_ACTIONS, ids, joinIds, elementIdFrom, labelOf,
+  RULE_ACTIONS, ids, joinIds, elementIdFrom, labelOf, formToTables, formProblems, FORM_ID, ruleId,
+  moveSection, removeSection, sectionIsEmpty, messageOptions, MESSAGE_STYLE_ORDER, messageStyle,
 } from './formEdit.js';
 import YAML from 'yaml';
 import { Markdown } from './markdown.jsx';
@@ -38,6 +39,7 @@ import setupHelp from './FORM_SETUP_HELP.md?raw';
 const KIND_LABEL = {
   section: 'Section', question: 'Question', text: 'Text block', reference: 'Reference',
   choice: 'Menu value', button: 'Finished response button', message: 'Message',
+  form: 'Form', rule: 'Rule',
 };
 // Settings toggled on the form itself in Edit mode, so the inspector leaves
 // them out: a question's Required pill, and its Selected at start (click a
@@ -67,9 +69,12 @@ function download(text, fileName, type = 'text/yaml') {
 /**
  * The editor. schema: a LinkML schema with induced class attributes; text:
  * its YAML (kept as is on download, but for the forms); initial: { variation };
- * onSaveToBuilder(forms): optional, sends edited forms back to Schema Builder.
+ * embedded: the editor is the Form tab's Visual view, inside Schema Builder:
+ *   it edits the one form it was given, with no form menu, saving or help of
+ *   its own (the Form tab has those), and onChange(name, form) hands each
+ *   edit straight back.
  */
-export default function FormEditor({ schema: schema0, text, initial = {}, onSaveToBuilder, onOpenSchema, fileName }) {
+export default function FormEditor({ schema: schema0, text, initial = {}, onChange, onOpenSchema, fileName, embedded = false }) {
   const [schema, setSchema] = useState(schema0);
   const variations = formVariations(schema);
   const [variation, setVariation] = useState(() => {
@@ -85,8 +90,9 @@ export default function FormEditor({ schema: schema0, text, initial = {}, onSave
     if (changed) {
       setDirty(true);
       setSavedNote('');
+      onChange?.(name, structuredClone(form));
     }
-  }, []);
+  }, [onChange]);
 
   const withEdits = useCallback(() => {
     let s = schema;
@@ -128,11 +134,6 @@ export default function FormEditor({ schema: schema0, text, initial = {}, onSave
     setDirty(false);
     setSavedNote('Downloaded the schema.');
   };
-  const saveToBuilder = () => {
-    onSaveToBuilder(structuredClone(edited.current));
-    setDirty(false);
-    setSavedNote('Sent to Schema Builder. Save the schema there to keep it.');
-  };
 
   if (!variation) {
     const classes = formClasses(schema);
@@ -154,11 +155,11 @@ export default function FormEditor({ schema: schema0, text, initial = {}, onSave
       variations={variations}
       onSwitch={switchTo}
       onForm={onForm}
-      bar={(
+      embedded={embedded}
+      bar={embedded ? null : (
         <>
           {savedNote && <span className="fe-note">{savedNote}</span>}
-          {onSaveToBuilder && <button className="btn primary" onClick={saveToBuilder} title="Put the edited forms back in Schema Builder's schema">Save to Schema Builder</button>}
-          <button className={`btn ${onSaveToBuilder ? '' : 'primary'}`} onClick={saveYaml} title="Download the schema YAML with the edited forms">Download schema</button>
+          <button className="btn primary" onClick={saveYaml} title="Download the schema YAML with the edited forms">Download schema</button>
           {dirty && <span className="fe-dirty" title="There are edits not yet saved">Unsaved</span>}
           {onOpenSchema && <OpenButton onFile={onOpenSchema} />}
         </>
@@ -177,12 +178,12 @@ function OpenButton({ onFile }) {
   );
 }
 
-function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar }) {
+function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar, embedded }) {
   const stored = formsOf(schema)[variation] ?? {};
   const className = stored.class && schema.classes?.[stored.class] ? stored.class : formClasses(schema)[0]?.name;
   // Questions sit in their slot group's section, as on the Form tab.
   const base = useMemo(() => reconcileGroups(stored, schema, className), [stored, schema, className]);
-  const [hist, setHist] = useState(() => ({ past: [], now: variationToTables(base, schema, className), future: [] }));
+  const [hist, setHist] = useState(() => ({ past: [], now: formToTables(base, schema, className), future: [] }));
   const tables = hist.now;
   const apply = useCallback((fn) => setHist((h) => {
     const next = typeof fn === 'function' ? fn(h.now) : fn;
@@ -244,7 +245,7 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar 
   const [inline, setInline] = useState(null); // { id, table, index, field, title, html }
   const mainHtmlField = (l) => (l.table === 'values' ? 'label' : 'content');
   const editHtml = async (table, index, field, title, id = null) => {
-    const r = tables[table]?.[index];
+    const r = table === 'details' ? tables.details : tables[table]?.[index];
     if (!r) return;
     const el = id && findOnCanvas(canvasRef.current, id);
     if (el) {
@@ -432,17 +433,19 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar 
   // The form starts over when its picked-at-start values change, so it shows them.
   const defaultsKey = useMemo(() => (tables.items ?? [])
     .filter((r) => r.selected).map((r) => `${r.name}.${r.selected}`).join('|'), [tables]);
-  const problems = model.problems ?? [];
+  const problems = useMemo(() => formProblems(tables, model.problems, schema, className, variation), [tables, model, schema, className, variation]);
 
   return (
-    <div className={`fe-app ${picking ? 'is-picking' : ''}`}>
+    <div className={`fe-app ${picking ? 'is-picking' : ''} ${embedded ? 'fe-embedded' : ''}`}>
       <header className="fe-bar">
-        <strong className="fe-title">Form editor</strong>
-        <label className="fe-field-inline">Form{' '}
-          <select value={variation} onChange={(e) => onSwitch(e.target.value)}>
-            {variations.map((v) => <option key={v.name} value={v.name}>{v.title} ({v.name})</option>)}
-          </select>
-        </label>
+        {!embedded && <strong className="fe-title">Form editor</strong>}
+        {!embedded && (
+          <label className="fe-field-inline">Form{' '}
+            <select value={variation} onChange={(e) => onSwitch(e.target.value)}>
+              {variations.map((v) => <option key={v.name} value={v.name}>{v.title} ({v.name})</option>)}
+            </select>
+          </label>
+        )}
         <div className="fe-modes" role="radiogroup" aria-label="Mode">
           <button role="radio" aria-checked={mode === 'edit'} className={`btn ${mode === 'edit' ? 'on' : ''}`} onClick={() => setMode('edit')} title="Click the form to select and edit its parts">Edit</button>
           <button role="radio" aria-checked={mode === 'try'} className={`btn ${mode === 'try' ? 'on' : ''}`} onClick={() => setMode('try')} title="Answer the form as a respondent would, so the rules run">Try it</button>
@@ -457,17 +460,17 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar 
         <button className={`btn fe-problems ${problems.length ? 'has' : ''}`} onClick={() => setShowProblems((x) => !x)}>
           {problems.length ? `${problems.length} form ${problems.length === 1 ? 'problem' : 'problems'}` : 'No form problems'}
         </button>
-        <button className="btn" onClick={() => setHelpOpen(true)} title="How to set up a form (the Form tab's guide)">Help</button>
+        {!embedded && <button className="btn" onClick={() => setHelpOpen(true)} title="How to set up a form (the Form tab's guide)">Help</button>}
         <span className="fe-spacer" />
         {bar}
       </header>
       {showProblems && problems.length > 0 && (
         <ul className="fe-problem-list">
           {problems.map((p, i) => {
-            const target = p.where?.name && locate(tables, schema, className, p.where.name) ? p.where.name : null;
+            const target = p.id && locate(tables, schema, className, p.id) ? p.id : null;
             return (
               <li key={i} className={p.level}>
-                {target ? <button className="link" onClick={() => select(target)}>{p.text}</button> : p.text}
+                {target ? <button className="link" onClick={() => select(target)} title={`Select ${target === FORM_ID ? 'the form' : target}`}>{p.text}</button> : p.text}
               </li>
             );
           })}
@@ -493,6 +496,8 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar 
       <div className="fe-body">
         <Outline
           tables={tables}
+          title={tables.details?.title || variation}
+          menus={menus}
           sel={sel}
           onSelect={(id) => (picking ? (picking.apply(id), setPicking(null)) : select(id))}
           apply={apply}
@@ -561,6 +566,7 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar 
           editHtml={editHtml}
           editMain={editMain}
           onCanvas={(id) => !!findOnCanvas(canvasRef.current, id)}
+          formName={variation}
         />
       </div>
     </div>
@@ -618,7 +624,106 @@ function InlineEditor({ canvas, edit, onSave, onCancel }) {
 
 // ---- outline ---------------------------------------------------------------
 
-function Outline({ tables, sel, onSelect, apply, loc, onSelectAfter, onDragStart, onDragEnd }) {
+function Outline({ tables, title, menus, sel, onSelect, apply, loc, onSelectAfter, onDragStart, onDragEnd }) {
+  const [tab, setTab] = useState('outline');
+  // A rule or message selected elsewhere (a problem, a link) shows its list.
+  useEffect(() => {
+    if (loc?.kind === 'rule') setTab('rules');
+    else if (loc?.kind === 'message') setTab('messages');
+  }, [loc?.kind, loc?.id]);
+  return (
+    <nav className="fe-outline" aria-label="Form parts">
+      <div className="fe-tabs" role="tablist">
+        {[['outline', 'Outline'], ['rules', `Rules (${ruleGroups(tables.rules).length})`], ['messages', `Messages (${(tables.messages ?? []).length})`]].map(([k, label]) => (
+          <button key={k} role="tab" aria-selected={tab === k} className={`fe-tab ${tab === k ? 'on' : ''}`} onClick={() => setTab(k)}>{label}</button>
+        ))}
+      </div>
+      {tab === 'outline' && (
+        <OutlineTree tables={tables} title={title} menus={menus} sel={sel} onSelect={onSelect} apply={apply} loc={loc}
+          onSelectAfter={onSelectAfter} onDragStart={onDragStart} onDragEnd={onDragEnd} />
+      )}
+      {tab === 'rules' && <RuleList tables={tables} sel={sel} onSelect={onSelect} apply={apply} onSelectAfter={onSelectAfter} />}
+      {tab === 'messages' && <MessageList tables={tables} sel={sel} onSelect={onSelect} apply={apply} onSelectAfter={onSelectAfter} />}
+    </nav>
+  );
+}
+
+/** One line on what a rule does: "When q equals v: show x". */
+function ruleSummary(g) {
+  const head = g.rows[0];
+  const conds = g.rows.filter((r) => String(r.question ?? '').trim()).map((r) => [r.question, r.test, r.values].filter((x) => String(x ?? '').trim()).join(' '));
+  const acts = RULE_ACTIONS.filter((a) => ids(head[a]).length).map((a) => `${a} ${ids(head[a]).join(', ')}`);
+  const words = `${conds.length ? `When ${conds.join(' and ')}` : 'Always'}${acts.length ? `: ${acts.join('; ')}` : ''}`;
+  return shorten(words, 80);
+}
+
+function RuleList({ tables, sel, onSelect, apply, onSelectAfter }) {
+  const groups = ruleGroups(tables.rules).filter((g) => String(g.rows[0].name ?? '').trim().toLowerCase() !== 'or');
+  return (
+    <>
+      <div className="fe-outline-tools">
+        <button className="btn small" onClick={() => {
+          const r = addRule(tables, {});
+          apply(r.tables);
+          onSelectAfter(ruleId(r.name));
+        }} title="Add a rule (then set what it tests and what it does)">+ Rule</button>
+      </div>
+      {!groups.length && <p className="muted fe-list-empty">No rules yet.</p>}
+      <ul className="fe-tree fe-list">
+        {groups.map((g) => {
+          const id = ruleId(g.rows[0].name);
+          return (
+            <li key={g.start}>
+              <button className={`fe-node kind-rule ${sel === id ? 'on' : ''}`} onClick={() => onSelect(id)} title={g.rows[0].description || ruleSummary(g)}>
+                <span className="fe-kind">R</span><span><strong>{g.rows[0].name}</strong> <span className="muted">{ruleSummary(g)}</span></span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}
+
+function MessageList({ tables, sel, onSelect, apply, onSelectAfter }) {
+  const [style, setStyle] = useState('info');
+  const options = messageOptions(tables.messages);
+  let group = null;
+  return (
+    <>
+      <div className="fe-outline-tools">
+        <select value={style} onChange={(e) => setStyle(e.target.value)} aria-label="New message style">
+          {MESSAGE_STYLE_ORDER.map((x) => <option key={x} value={x}>{x}</option>)}
+        </select>
+        <button className="btn small" onClick={() => {
+          const r = addMessage(tables, { style });
+          apply(r.tables);
+          onSelectAfter(r.id);
+        }} title="Add a message in this style (link it from a question, a value or a rule)">+ Message</button>
+      </div>
+      {!options.length && <p className="muted fe-list-empty">No messages yet.</p>}
+      <ul className="fe-tree fe-list">
+        {options.map((o) => {
+          const head = o.group !== group ? <li key={`g${o.group}`} className="fe-list-group">{o.group}</li> : null;
+          group = o.group;
+          const m = (tables.messages ?? []).find((x) => String(x.id) === o.id);
+          return (
+            <React.Fragment key={o.id}>
+              {head}
+              <li>
+                <button className={`fe-node kind-message style-${messageStyle(m)} ${sel === o.id ? 'on' : ''}`} onClick={() => onSelect(o.id)} title={o.label}>
+                  <span className="fe-kind">M</span>{o.label}
+                </button>
+              </li>
+            </React.Fragment>
+          );
+        })}
+      </ul>
+    </>
+  );
+}
+
+function OutlineTree({ tables, title, menus, sel, onSelect, apply, loc, onSelectAfter, onDragStart, onDragEnd }) {
   const sections = tables.sections ?? [];
   const items = tables.items ?? [];
   const kids = new Map();
@@ -627,25 +732,46 @@ function Outline({ tables, sel, onSelect, apply, loc, onSelectAfter, onDragStart
     if (!kids.has(p)) kids.set(p, []);
     kids.get(p).push(s);
   }
+  // The selected question's menu values are listed under it (or the question
+  // of a selected value), so a pulldown's values can be selected too.
+  const openQ = loc?.kind === 'question' ? loc.id : loc?.kind === 'choice' ? loc.question : null;
   const itemsOf = (name) => items.map((r, i) => [r, i]).filter(([r]) => (r.section ?? '') === name);
   const itemLabel = (r) => {
     const words = String(r.title || r.content || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
     return words ? `${r.name}: ${words.length > 50 ? `${words.slice(0, 49)}…` : words}` : r.name;
   };
-  const itemRows = (name) => itemsOf(name).map(([r, i]) => (
-    <li key={`i${i}`}>
-      <button
-        className={`fe-node kind-${r.kind || 'question'} ${r.follows ? 'is-follow' : ''} ${sel === r.name ? 'on' : ''} ${r.omit ? 'is-omitted' : ''}`}
-        onClick={() => onSelect(r.name)}
-        title={(r.kind || 'question') === 'question' ? `${r.name}: drag onto a choice of another question on the form to show it after that choice` : r.name}
-        draggable={(r.kind || 'question') === 'question'}
-        onDragStart={(r.kind || 'question') === 'question' ? onDragStart(r.name) : undefined}
-        onDragEnd={onDragEnd}
-      >
-        <span className="fe-kind">{(r.kind || 'question')[0].toUpperCase()}</span>{itemLabel(r)}
-      </button>
-    </li>
-  ));
+  const itemRows = (name) => itemsOf(name).map(([r, i]) => {
+    const isQ = (r.kind || 'question') === 'question';
+    const values = isQ && r.name === openQ ? menus.valuesOf.get(r.name) ?? [] : [];
+    return (
+      <li key={`i${i}`}>
+        <button
+          className={`fe-node kind-${r.kind || 'question'} ${r.follows ? 'is-follow' : ''} ${sel === r.name ? 'on' : ''} ${r.omit ? 'is-omitted' : ''}`}
+          onClick={() => onSelect(r.name)}
+          title={isQ ? `${r.name}: drag onto a choice of another question on the form to show it after that choice` : r.name}
+          draggable={isQ}
+          onDragStart={isQ ? onDragStart(r.name) : undefined}
+          onDragEnd={onDragEnd}
+        >
+          <span className="fe-kind">{(r.kind || 'question')[0].toUpperCase()}</span>{itemLabel(r)}
+        </button>
+        {values.length > 0 && (
+          <ul className="fe-values">
+            {values.map((v) => {
+              const id = `${r.name}=${v}`;
+              return (
+                <li key={v}>
+                  <button className={`fe-node kind-choice ${sel === id ? 'on' : ''}`} onClick={() => onSelect(id)} title={id}>
+                    <span className="fe-kind">·</span>{v}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </li>
+    );
+  });
   const tree = (parent, depth = 0) => (kids.get(parent) ?? []).map((s) => (
     <li key={`s${s.name}`}>
       <button className={`fe-node kind-section ${sel === s.name ? 'on' : ''}`} onClick={() => onSelect(s.name)} title={s.name}>
@@ -657,28 +783,41 @@ function Outline({ tables, sel, onSelect, apply, loc, onSelectAfter, onDragStart
   const loose = itemsOf('');
 
   const isItem = loc?.table === 'items';
-  const section = isItem ? items[loc.index]?.section ?? '' : loc?.kind === 'section' ? loc.id : '';
+  const isSection = loc?.kind === 'section';
+  const section = isItem ? items[loc.index]?.section ?? '' : isSection ? loc.id : '';
   const add = (kind) => {
     const r = addText(tables, isItem ? { section, after: loc.index, kind } : { section, kind });
     apply(r.tables);
     onSelectAfter(r.name);
   };
+  const canMove = isItem || isSection;
+  const move = (d) => apply((t) => (isSection ? moveSection(t, loc.index, d) : moveItem(t, loc.index, d)));
+  const canRemove = (isItem && loc.kind !== 'question') || (isSection && sectionIsEmpty(tables, loc.id));
+  const removeTip = isSection
+    ? (canRemove ? 'Remove this section' : 'Only an empty section can be removed: move its questions and parts out first')
+    : 'Remove a text block or reference (a question stays: tick its Omit to leave it off the form)';
   return (
-    <nav className="fe-outline" aria-label="Form outline">
+    <>
       <div className="fe-outline-tools">
-        <button className="btn small" disabled={!isItem} onClick={() => apply((t) => moveItem(t, loc.index, -1))} title="Move up in its section">↑</button>
-        <button className="btn small" disabled={!isItem} onClick={() => apply((t) => moveItem(t, loc.index, 1))} title="Move down in its section">↓</button>
+        <button className="btn small" disabled={!canMove} onClick={() => move(-1)} title={isSection ? 'Move the section up' : 'Move up in its section'}>↑</button>
+        <button className="btn small" disabled={!canMove} onClick={() => move(1)} title={isSection ? 'Move the section down' : 'Move down in its section'}>↓</button>
         <button className="btn small" onClick={() => add('text')} title="Add a text block after the selection">+ Text</button>
         <button className="btn small" onClick={() => add('reference')} title="Add a reference after the selection">+ Reference</button>
         <button className="btn small" onClick={() => {
-          const r = addSection(tables, { parent: loc?.kind === 'section' ? loc.id : '' });
+          const r = addSection(tables, { parent: isSection ? loc.id : '' });
           apply(r.tables);
           onSelectAfter(r.name);
         }} title="Add a section (inside the selected section)">+ Section</button>
-        <button className="btn small" disabled={!isItem || loc.kind === 'question'} onClick={() => apply((t) => removeItem(t, loc.index))}
-          title="Remove a text block or reference (a question stays: tick its Omit to leave it off the form)">Remove</button>
+        <button className="btn small" disabled={!canRemove}
+          onClick={() => { apply((t) => (isSection ? removeSection(t, loc.index) : removeItem(t, loc.index))); onSelectAfter(null); }}
+          title={removeTip}>Remove</button>
       </div>
       <ul className="fe-tree">
+        <li>
+          <button className={`fe-node kind-form ${sel === FORM_ID ? 'on' : ''}`} onClick={() => onSelect(FORM_ID)} title="The form's own settings">
+            <span className="fe-kind">F</span>{title}
+          </button>
+        </li>
         {tree('')}
         {loose.length > 0 && (
           <li>
@@ -687,18 +826,65 @@ function Outline({ tables, sel, onSelect, apply, loc, onSelectAfter, onDragStart
           </li>
         )}
       </ul>
-    </nav>
+    </>
   );
 }
 
 // ---- inspector -------------------------------------------------------------
 
-function Inspector({ tables, schema, className, variation, loc, menus, apply, select, startPick, editHtml, editMain, onCanvas = () => false }) {
+function Inspector({ tables, schema, className, variation, loc, menus, apply, select, startPick, editHtml, editMain, onCanvas = () => false, formName }) {
   if (!loc) {
     return (
       <aside className="fe-inspector">
-        <p className="muted">Click a part of the form, or of the outline, to see its settings, the rules about it and its messages.</p>
+        <p className="muted">Click a part of the form, or of the outline, to see its settings, the rules about it and its messages. Click the form's title for the form's own settings.</p>
         <p className="muted">Double-click a part of the form to edit its wording. Use <em>Try it</em> to answer the form and see the rules work.</p>
+      </aside>
+    );
+  }
+  if (loc.kind === 'form') {
+    const d = tables.details ?? {};
+    const fields = tableFields('details').filter((f) => !['name', 'class', 'title'].includes(f.name));
+    const words = shorten(plainText(d.title)) || formName;
+    return (
+      <aside className="fe-inspector">
+        <div className="fe-head">
+          <TextInput className="fe-head-title" value={d.title ?? ''} onChange={(v) => apply((t) => setCell(t, 'details', 0, 'title', v))} placeholder={words || 'Add a title'} ariaLabel="Title" />
+          <div className="fe-head-id">
+            <span className="fe-badge">Form</span><code>{formName}</code>
+            <span className="muted" title="The table whose records the form fills (set on the Form tab)">for table <code>{className}</code></span>
+          </div>
+        </div>
+        <section className="fe-panel">
+          <h3>Settings</h3>
+          {fields.map((f) => (
+            <FieldEditor
+              key={f.name}
+              f={f}
+              row={d}
+              value={f.name === 'choices_as' ? d[f.name] || 'chips_or_menu' : d[f.name]}
+              onChange={(v) => apply((t) => setCell(t, 'details', 0, f.name, f.name === 'choices_as' && v === 'chips_or_menu' ? '' : v))}
+              menus={menus}
+              select={select}
+              startPick={startPick}
+              onEditHtml={() => editHtml('details', 0, f.name, `${f.title} of the form`)}
+            />
+          ))}
+          <p className="muted">The form's name, its table, and renaming or deleting it are on the Form tab's bar.</p>
+        </section>
+      </aside>
+    );
+  }
+  if (loc.kind === 'rule') {
+    return (
+      <aside className="fe-inspector">
+        <div className="fe-head">
+          <div className="fe-head-title">{ruleSummary(loc.group)}</div>
+          <div className="fe-head-id"><span className="fe-badge">Rule</span><code>{loc.group.rows[0].name}</code></div>
+        </div>
+        <section className="fe-panel">
+          <RuleCard key={loc.group.start} g={loc.group} tables={tables} schema={schema} className={className} variation={variation}
+            menus={menus} apply={apply} select={select} startPick={startPick} onRenamed={(n) => select(ruleId(n), { scroll: false })} />
+        </section>
       </aside>
     );
   }
@@ -1044,7 +1230,7 @@ function IdList({ value, options, onChange, select, startPick }) {
 
 // ---- rules -----------------------------------------------------------------
 
-function RuleCard({ g, tables, schema, className, variation, menus, apply, select, startPick }) {
+function RuleCard({ g, tables, schema, className, variation, menus, apply, select, startPick, onRenamed }) {
   const head = g.rows[0];
   const setRow = (i, field, value) => apply((t) => setCell(t, 'rules', i, field, value));
   const rf = Object.fromEntries(tableFields('rules').map((f) => [f.name, f]));
@@ -1053,7 +1239,13 @@ function RuleCard({ g, tables, schema, className, variation, menus, apply, selec
     <div className="fe-rule">
       <div className="fe-rule-head">
         <button className="fe-toggle" onClick={() => setOpen((x) => !x)} aria-expanded={open}>{open ? '▾' : '▸'}</button>
-        <TextInput value={head.name} onChange={(v) => setRow(g.start, 'name', v)} placeholder="rule name" />
+        <TextInput value={head.name} onChange={(v) => {
+          const n = String(v).trim();
+          if (!n || n.toLowerCase() === 'or' || ruleGroups(tables.rules).some((x) => x.start !== g.start && String(x.rows[0].name) === n)) return;
+          setRow(g.start, 'name', n);
+          onRenamed?.(n);
+        }} placeholder="rule name" ariaLabel="Rule name" />
+        {select && <button className="btn small" onClick={() => select(ruleId(head.name))} title="Show this rule on its own">Open</button>}
         <button className="btn small danger" onClick={() => apply((t) => removeRule(t, g.start))} title="Delete this rule">Delete</button>
       </div>
       {open && (
@@ -1111,6 +1303,17 @@ function RuleCard({ g, tables, schema, className, variation, menus, apply, selec
                 />
               </div>
             ))}
+          </div>
+          <div className="fe-then">
+            <span className="fe-cond-word">Triggers<FieldHelp f={rf.triggers} /></span>
+            <IdList
+              value={head.triggers}
+              options={menus.triggers}
+              onChange={(v) => setRow(g.start, 'triggers', v)}
+              select={select}
+              startPick={() => startPick(`Triggers in rule ${head.name}`, (id) => setRow(g.start, 'triggers', joinIds([...ids(head.triggers), id])))}
+            />
+            {!ids(head.triggers).length && <span className="muted">None: its messages show when the rule starts to hold.</span>}
           </div>
         </>
       )}

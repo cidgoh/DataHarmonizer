@@ -19,7 +19,8 @@ beforeAll(() => {
   globalThis.ResizeObserver ??= class { observe() {} disconnect() {} };
 });
 
-function makeTab() {
+function makeTab(view = 'tables') {
+  localStorage.setItem('dh-form-tab-view', view);
   document.body.innerHTML = '<ul id="data-harmonizer-tabs"></ul><div id="data-harmonizer-grid"></div>';
   const store = new Map([['form_test', structuredClone(YAML.parse(yamlText).extensions.forms.value)]]);
   const se = {
@@ -30,6 +31,7 @@ function makeTab() {
     getSchemaForms: (n, create) => store.get(n) ?? (create ? (store.set(n, {}), store.get(n)) : null),
     setSchemaForms: (n, f) => (f ? store.set(n, f) : store.delete(n)),
     _buildSchemaYaml: () => ({ schema_name: 'form_test', yaml_string: yamlText }),
+    _formPayload: vi.fn(() => ({ schema_name: 'form_test', payload: { yaml: yamlText, variation: 'intake', className: 'Visit', title: 'Intake form' } })),
   };
   const tab = new FormTab(se);
   act(() => tab.ensure());
@@ -39,6 +41,41 @@ function makeTab() {
 }
 
 describe('Form tab', () => {
+  test('Visual shows the visual form editor in a frame, which edits the same form; Tables shows the tables', () => {
+    const { tab, se, store } = makeTab('visual');
+    const frame = document.querySelector('#form-tab-visual .form-tab-frame');
+    expect(frame).toBeTruthy();
+    expect(frame.getAttribute('src')).toMatch(/^form_editor\.html\?from=schema-builder&embedded=1/);
+    expect(document.getElementById('form-tab-tiers').style.display).toBe('none');
+    expect(document.getElementById('form-tab-rename').style.display).toBe('');
+    expect(document.querySelector('.form-tab-views [data-view="visual"]').getAttribute('aria-checked')).toBe('true');
+    // The editor says it is ready: it gets the schema as Schema Builder has it.
+    const sent = [];
+    frame.contentWindow.postMessage = (m) => sent.push(m);
+    const from = (source, data) => act(() => window.dispatchEvent(new MessageEvent('message', { source, data })));
+    from(frame.contentWindow, { type: 'dh-form-ready' });
+    expect(se._formPayload).toHaveBeenCalledWith('edit', { variation: 'intake' });
+    expect(sent[0]).toMatchObject({ type: 'dh-form-payload', payload: { variation: 'intake' } });
+    // Each edit comes straight back and replaces the form.
+    const edited = { ...structuredClone(store.get('form_test').intake), title: 'Edited in the frame' };
+    from(frame.contentWindow, { type: 'dh-form-editor-change', name: 'intake', form: edited });
+    expect(store.get('form_test').intake.title).toBe('Edited in the frame');
+    expect(document.getElementById('form-tab-variation').selectedOptions[0].textContent).toContain('Edited in the frame');
+    // Messages from anywhere else, or for another form, are ignored.
+    from(window, { type: 'dh-form-editor-change', name: 'intake', form: { title: 'x' } });
+    from(frame.contentWindow, { type: 'dh-form-editor-change', name: 'other', form: { title: 'y' } });
+    expect(store.get('form_test').intake.title).toBe('Edited in the frame');
+    expect(store.get('form_test').other).toBeUndefined();
+    // Tables: the tables show the edited form, and the choice is remembered.
+    act(() => document.querySelector('.form-tab-views [data-view="tables"]').click());
+    expect(document.querySelector('#form-tab-visual .form-tab-frame')).toBeNull();
+    expect(document.getElementById('form-tab-tiers').style.display).toBe('');
+    expect(document.getElementById('form-tab-title').value).toBe('Edited in the frame');
+    expect(document.getElementById('form-tab-rename').style.display).toBe('none');
+    expect(localStorage.getItem('dh-form-tab-view')).toBe('tables');
+    expect(tab.view).toBe('tables');
+  });
+
   test('shows the form in two tiers', () => {
     const { tab } = makeTab();
     expect(document.getElementById('form-tab-variation').value).toBe('intake');

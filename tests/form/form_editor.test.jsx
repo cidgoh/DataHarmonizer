@@ -9,10 +9,14 @@ import { variationToTables } from '@/lib/form/formTables.js';
 import {
   locate, rulesFor, addMessage, linkId, tablesToForm, yamlWithForm, moveItem, addRule, addText,
   removeMessage, elementIdFrom, pickerMenus, setCell, ruleGroups, renameId, removeItem, messageOptions, canEmbed, embed, toggleDefault,
+  formToTables, moveSection, removeSection, addSection, formProblems, FORM_ID, ruleId,
 } from '@/lib/form/formEdit.js';
 
 // The visual form editor (form_editor.html): its editing helpers, and the
 // page itself in jsdom with the Bail Options form.
+
+// The page tests render the whole form many times over: slow under a full run.
+vi.setConfig({ testTimeout: 20000 });
 
 const file = 'web/templates/bail_options/schema.yaml';
 const text = fs.readFileSync(path.join(process.cwd(), file), 'utf8');
@@ -201,6 +205,57 @@ enums:
   });
 });
 
+describe('form details, sections and problems in the editor', () => {
+  test('the form\'s own settings are edited with the tables and written to the form', () => {
+    let t = formToTables(form, schema, cls);
+    expect(t.details.title).toBe(form.title);
+    expect(locate(t, schema, cls, FORM_ID)).toMatchObject({ kind: 'form', table: 'details' });
+    t = setCell(t, 'details', 0, 'version', '2.1');
+    t = setCell(t, 'details', 0, 'randomize_questions', true);
+    let out = tablesToForm(t, form, schema, cls);
+    expect(out).toMatchObject({ version: '2.1', randomize_questions: true, title: form.title });
+    // Cleared or switched off: left out of the form.
+    t = setCell(setCell(t, 'details', 0, 'version', ''), 'details', 0, 'randomize_questions', false);
+    out = tablesToForm(t, form, schema, cls);
+    expect('version' in out).toBe(false);
+    expect('randomize_questions' in out).toBe(false);
+  });
+
+  test('a rule is selected as rule:<name>', () => {
+    const t = fresh();
+    const name = ruleGroups(t.rules)[0].rows[0].name;
+    expect(locate(t, schema, cls, ruleId(name))).toMatchObject({ kind: 'rule', table: 'rules', index: 0 });
+    expect(locate(t, schema, cls, ruleId('no_such_rule'))).toBeNull();
+  });
+
+  test('sections move among their siblings, and only an empty one can be removed', () => {
+    let t = fresh();
+    const top = t.sections.filter((s) => !s.parent).map((s) => s.name);
+    const i = t.sections.findIndex((s) => s.name === top[1]);
+    const moved = moveSection(t, i, -1);
+    expect(moved.sections.filter((s) => !s.parent).map((s) => s.name).slice(0, 2)).toEqual([top[1], top[0]]);
+    // bail_form holds sections, section_1 questions: neither can go.
+    expect(removeSection(t, t.sections.findIndex((s) => s.name === 'bail_form'))).toBe(t);
+    expect(removeSection(t, t.sections.findIndex((s) => s.name === 'section_1'))).toBe(t);
+    const r = addSection(t, {});
+    t = r.tables;
+    const j = t.sections.findIndex((s) => s.name === r.name);
+    expect(removeSection(t, j).sections.some((s) => s.name === r.name)).toBe(false);
+  });
+
+  test('problems include the Form tab\'s cell checks, each pointing at what to select', () => {
+    let t = fresh();
+    const i = locate(t, schema, cls, 'IDAQ14HD').index;
+    t = linkId(t, 'items', i, 'help', 'no_such_message');
+    const ps = formProblems(t, [], schema, cls, 'bail_options');
+    const p = ps.find((x) => x.text.includes('no_such_message'));
+    expect(p).toMatchObject({ table: 'items', field: 'help', id: 'IDAQ14HD' });
+    const r = addRule(fresh(), { stem: 'r_empty' });
+    const rp = formProblems(setCell(r.tables, 'rules', r.start, 'show', 'nowhere'), [], schema, cls, 'bail_options');
+    expect(rp.find((x) => x.text.includes('nowhere'))?.id).toBe(ruleId(r.name));
+  });
+});
+
 describe('the form editor page', () => {
   beforeAll(() => {
     globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -249,7 +304,7 @@ describe('the form editor page', () => {
 
   test('in edit mode a click on a menu value picks it for when the form opens, and a second click unpicks it', () => {
     const sent = [];
-    mount({ onSaveToBuilder: (forms) => sent.push(forms) });
+    mount({ onChange: (name, f) => sent.push({ [name]: f }) });
     const choice = (v) => host.querySelector(`.fe-canvas [id="c-IDAQ14HD=${v}"]`);
     expect(choice('yes').getAttribute('aria-checked')).not.toBe('true');
     click(choice('yes'));
@@ -261,12 +316,11 @@ describe('the form editor page', () => {
     click(choice('no'));
     expect(choice('no').getAttribute('aria-checked')).toBe('true');
     expect(choice('yes').getAttribute('aria-checked')).not.toBe('true');
-    click(button('Save to Schema Builder'));
     // Kept with the question, not the menu.
-    expect(sent[0].bail_options.slots.IDAQ14HD.values.no.selected).toBe(true);
-    expect(sent[0].bail_options.slots.IDAQ14HD.values.yes?.selected).toBeFalsy();
+    expect(sent.at(-1).bail_options.slots.IDAQ14HD.values.no.selected).toBe(true);
+    expect(sent.at(-1).bail_options.slots.IDAQ14HD.values.yes?.selected).toBeFalsy();
     const en = schema.classes[cls].attributes.IDAQ14HD.range;
-    expect(sent[0].bail_options.enums?.[en]?.permissible_values?.no?.selected).toBeUndefined();
+    expect(sent.at(-1).bail_options.enums?.[en]?.permissible_values?.no?.selected).toBeUndefined();
     click(choice('no'));
     expect(choice('no').getAttribute('aria-checked')).not.toBe('true');
   });
@@ -280,7 +334,7 @@ describe('the form editor page', () => {
 
   test('a new message linked from the inspector shows on the form and goes back to Schema Builder', () => {
     const sent = [];
-    mount({ onSaveToBuilder: (forms) => sent.push(forms) });
+    mount({ onChange: (name, f) => sent.push({ [name]: f }) });
     click(host.querySelector('.fe-canvas [data-element="IDAMNPAI"]'));
     const link = inspector().querySelector('.fe-link-message');
     act(() => {
@@ -292,9 +346,8 @@ describe('the form editor page', () => {
     const id = [...inspector().querySelectorAll('.fe-message .link')].map((b) => b.textContent).find((t) => t.startsWith('help'));
     expect(id).toBeTruthy();
     expect(host.querySelector(`.fe-canvas [data-element="IDAMNPAI"] [data-edit-id="${id}"]`)).toBeTruthy();
-    click(button('Save to Schema Builder'));
-    expect(sent[0].bail_options.messages[id]).toMatchObject({ style: 'alert' });
-    expect(sent[0].bail_options.slots.IDAMNPAI.help).toContain(id);
+    expect(sent.at(-1).bail_options.messages[id]).toMatchObject({ style: 'alert' });
+    expect(sent.at(-1).bail_options.slots.IDAMNPAI.help).toContain(id);
   });
 
   test('a second click on a part of the form edits its wording there, in one editor', () => {
@@ -319,7 +372,7 @@ describe('the form editor page', () => {
 
   test('the Required toggle on a question sets the form\'s own required, and only shows in Edit mode', () => {
     const sent = [];
-    mount({ onSaveToBuilder: (forms) => sent.push(forms) });
+    mount({ onChange: (name, f) => sent.push({ [name]: f }) });
     const q = () => host.querySelector('.fe-canvas [data-element="IDAU1OII"]');
     const toggle = () => q().querySelector('.prompt [data-edit-tool="required"]');
     expect(toggle().classList.contains('on')).toBe(false);
@@ -332,8 +385,7 @@ describe('the form editor page', () => {
     expect(shownId()).toBeNull();
     click(q().querySelector('.prompt'));
     expect([...inspector().querySelectorAll('.fe-label')].some((l) => l.textContent === 'Required')).toBe(false);
-    click(button('Save to Schema Builder'));
-    expect(sent[0].bail_options.slots.IDAU1OII.required).toBe(true);
+    expect(sent.at(-1).bail_options.slots.IDAU1OII.required).toBe(true);
     click(toggle());
     expect(toggle().classList.contains('on')).toBe(false);
     click(button('Try it'));
@@ -345,7 +397,7 @@ describe('the form editor page', () => {
     const req = 'person';
     expect(fx.classes.Visit.attributes.person.required).toBe(true);
     const sent = [];
-    mount({ schema: fx, text: null, initial: { variation: 'intake' }, onSaveToBuilder: (forms) => sent.push(forms) });
+    mount({ schema: fx, text: null, initial: { variation: 'intake' }, onChange: (name, f) => sent.push({ [name]: f }) });
     const q = () => host.querySelector(`.fe-canvas [data-element="${req}"]`);
     const prompt = () => q().querySelector('.prompt');
     expect(prompt().firstElementChild.getAttribute('data-edit-tool')).toBe('drag');
@@ -355,20 +407,18 @@ describe('the form editor page', () => {
     click(toggle());
     expect(toggle().classList.contains('on')).toBe(false);
     expect(prompt().querySelector('.required')).toBeTruthy(); // the schema's * stays
-    click(button('Save to Schema Builder'));
-    expect(sent[0].intake.slots[req].required).toBe(false);
+    expect(sent.at(-1).intake.slots[req].required).toBe(false);
     // Try it: the form no longer marks or requires it.
     click(button('Try it'));
     expect(host.querySelector(`.fe-canvas [data-element="${req}"] .prompt .required`)).toBeNull();
     click(button('Edit'));
     click(toggle());
-    click(button('Save to Schema Builder'));
-    expect(sent[1].intake.slots?.[req]?.required).toBeUndefined(); // same as the schema: not stored
+    expect(sent.at(-1).intake.slots?.[req]?.required).toBeUndefined(); // same as the schema: not stored
   });
 
   test('dragging a question onto another question\'s choice embeds it there; onto its section takes it out', () => {
     const sent = [];
-    mount({ onSaveToBuilder: (forms) => sent.push(forms) });
+    mount({ onChange: (name, f) => sent.push({ [name]: f }) });
     const fire = (el, type) => act(() => { el.dispatchEvent(new Event(type, { bubbles: true, cancelable: true })); });
     const grip = host.querySelector('.fe-canvas [data-element="IDAU1OII"] [data-edit-tool="drag"]');
     expect(grip.getAttribute('draggable')).toBe('true');
@@ -377,20 +427,17 @@ describe('the form editor page', () => {
     expect(choice).toBeTruthy();
     fire(choice, 'dragover');
     fire(choice, 'drop');
-    click(button('Save to Schema Builder'));
-    expect(sent[0].bail_options.slots.IDAU1OII.follows).toBe('IDANSKAI=yes');
+    expect(sent.at(-1).bail_options.slots.IDAU1OII.follows).toBe('IDANSKAI=yes');
     // It now shows under that choice.
     expect(host.querySelector('.fe-canvas [data-element="IDANSKAI"] .followups [data-element="IDAU1OII"]')).toBeTruthy();
     // Into its own follow-up would loop: refused.
     fire(host.querySelector('.fe-canvas [data-element="IDANSKAI"] > .prompt [data-edit-tool="drag"]'), 'dragstart');
     fire(host.querySelector('.fe-canvas [id="c-IDAU1OII=yes"]'), 'drop');
-    click(button('Save to Schema Builder'));
-    expect(sent[1].bail_options.slots.IDANSKAI?.follows ?? '').toBe('');
+    expect(sent.at(-1).bail_options.slots.IDANSKAI?.follows ?? '').toBe('');
     // Dragged onto its section, it is no longer embedded.
     fire(host.querySelector('.fe-canvas [data-element="IDAU1OII"] [data-edit-tool="drag"]'), 'dragstart');
     fire(host.querySelector('.fe-canvas [id="section-section_1"] .section-title'), 'drop');
-    click(button('Save to Schema Builder'));
-    expect(sent[2].bail_options.slots.IDAU1OII?.follows ?? '').toBe('');
+    expect(sent.at(-1).bail_options.slots.IDAU1OII?.follows ?? '').toBe('');
   });
 
   test('the side panel header shows the title or wording, then the id; fields have ? help', () => {
@@ -424,6 +471,78 @@ describe('the form editor page', () => {
     expect(dlg.textContent).toContain('archaic data');
     click(button('Close', dlg));
     expect(host.querySelector('.fe-help')).toBeNull();
+  });
+
+  test('a click on the form\'s title shows the form\'s own settings', () => {
+    const sent = [];
+    mount({ onChange: (name, f) => sent.push({ [name]: f }) });
+    click(host.querySelector('.fe-canvas [data-edit-id="#form"]'));
+    expect(inspector().querySelector('.fe-badge').textContent).toBe('Form');
+    expect(inspector().querySelector('input.fe-head-title').value).toBe(form.title);
+    const labels = [...inspector().querySelectorAll('.fe-label')].map((l) => l.textContent.replace('?', ''));
+    expect(labels).toEqual(expect.arrayContaining(['Version', 'Choices as', 'Randomize questions']));
+    const version = [...inspector().querySelectorAll('.fe-field')].find((f) => f.textContent.startsWith('Version')).querySelector('input');
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(version, '9');
+      version.dispatchEvent(new Event('input', { bubbles: true }));
+      version.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
+    expect(sent.at(-1).bail_options.version).toBe('9');
+    // The outline lists the form first.
+    expect(host.querySelector('.fe-outline .kind-form').textContent).toContain(form.title);
+  });
+
+  test('the left panel lists all rules and messages; each opens in the side panel', () => {
+    mount();
+    click(host.querySelector('.fe-tabs [role="tab"]:nth-child(2)'));
+    const rules = [...host.querySelectorAll('.fe-outline .kind-rule')];
+    expect(rules.length).toBe(ruleGroups(fresh().rules).filter((g) => g.rows[0].name !== 'or').length);
+    click(rules[0]);
+    expect(inspector().querySelector('.fe-badge').textContent).toBe('Rule');
+    expect(inspector().textContent).toContain('Triggers');
+    click(button('+ Rule'));
+    expect(host.querySelectorAll('.fe-outline .kind-rule').length).toBe(rules.length + 1);
+    expect(inspector().querySelector('.fe-badge').textContent).toBe('Rule');
+    click(host.querySelector('.fe-tabs [role="tab"]:nth-child(3)'));
+    const groups = [...host.querySelectorAll('.fe-outline .fe-list-group')].map((g) => g.textContent);
+    expect(groups[0]).toBe('Info');
+    const before = host.querySelectorAll('.fe-outline .kind-message').length;
+    click(button('+ Message'));
+    expect(host.querySelectorAll('.fe-outline .kind-message').length).toBe(before + 1);
+    expect(inspector().querySelector('.fe-badge').textContent).toBe('Message');
+  });
+
+  test('a selected question lists its menu values in the outline, so a pulldown value can be selected', () => {
+    mount();
+    click(host.querySelector('.fe-outline .kind-question'));
+    const q = shownId();
+    const vals = [...host.querySelectorAll('.fe-outline .fe-values .kind-choice')];
+    expect(vals.length).toBeGreaterThan(0);
+    click(vals[0]);
+    expect(shownId()).toBe(vals[0].title);
+    expect(vals[0].title.startsWith(`${q}=`)).toBe(true);
+  });
+
+  test('the problem list holds the table checks; a click selects what is wrong', () => {
+    const broken = structuredClone(schema);
+    const f = broken.extensions.forms.value.bail_options;
+    f.slots.IDAQ14HD = { ...(f.slots.IDAQ14HD ?? {}), help: ['no_such_message'] };
+    mount({ schema: broken, text: null });
+    expect(host.querySelector('.fe-problems').textContent).toMatch(/\d+ form problems?/);
+    click(host.querySelector('.fe-problems'));
+    const link = [...host.querySelectorAll('.fe-problem-list button.link')].find((b) => b.textContent.includes('no_such_message'));
+    expect(link).toBeTruthy();
+    click(link);
+    expect(shownId()).toBe('IDAQ14HD');
+  });
+
+  test('embedded in the Form tab, it has no form menu, saving or help of its own', () => {
+    mount({ embedded: true, onChange: () => {} });
+    expect(host.querySelector('.fe-app.fe-embedded')).toBeTruthy();
+    expect(host.querySelector('.fe-bar select')).toBeNull();
+    expect(button('Download schema')).toBeUndefined();
+    expect(button('Help')).toBeUndefined();
+    expect(button('Try it')).toBeTruthy();
   });
 
   test('Pick sets a field from the next click on the form, and Undo takes it back', () => {

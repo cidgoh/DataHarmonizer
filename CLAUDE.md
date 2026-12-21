@@ -75,9 +75,10 @@ Yarn is the package manager.
   build:form-editor` alone), is `lib/form/FormEditorApp.jsx` with helpers in
   `lib/form/formEdit.js`: it draws the form with `FormApp.jsx` (`reveal`
   shows every element), edits the Form tab's tables and writes them back with
-  `tablesToVariation()`. The Form tab's "Edit visually" opens it like "Demo
-  form" and its "Save to Schema Builder" posts the forms back
-  (`FORM_EDITOR_SAVE`). Tests are in `tests/form/`.
+  `tablesToVariation()`. It is also the Form tab's Visual view (Visual /
+  Tables switch): `FormTab.js` frames `form_editor.html?from=schema-builder&embedded=1`,
+  answers its `FORM_READY` with the schema, and takes each edit from its
+  `FORM_EDITOR_CHANGE` message (`lib/form/load.js`). Tests are in `tests/form/`.
   `SHOW_FORM_TAB` at the top of `lib/SchemaEditor.js` turns the Form tab off
   while forms in `extensions.forms` are still loaded, kept in step with
   renames and deletes (`lib/form/formSync.js`), and saved.

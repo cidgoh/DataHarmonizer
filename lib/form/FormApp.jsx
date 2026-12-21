@@ -347,7 +347,7 @@ function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice, reveal
       <header className="topbar">
         <button className="icon-btn nav-toggle" aria-label="Menu" aria-expanded={navOpen} onClick={() => setNavOpen(!navOpen)}><Icon name="menu" /></button>
         <div className="title">
-          <span className="form-title">{form.title}</span>
+          <span className="form-title" data-edit-id="#form">{form.title}</span>
           {form.version && <span className="version">v{form.version}</span>}
         </div>
         {model.statusIds.length > 0 && (

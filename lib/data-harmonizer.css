@@ -463,6 +463,11 @@ td.hide {
 /* The two tiers share the pane's height and each scrolls inside its own
    bordered body, like the Schema Builder's other lower panels. */
 .form-tab-tiers { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; padding: 0 6px 6px; }
+/* The Visual view: the visual form editor (form_editor.html) in a frame. */
+.form-tab-visual { flex: 1 1 auto; min-height: 0; padding: 0 6px 6px; }
+.form-tab-frame { display: block; width: 100%; border: 1px solid #dee2e6; border-radius: 4px; background: #fff; }
+.form-tab-views .btn.active { color: #fff; }
+.form-tab-rename input { margin-top: 4px; width: 100%; }
 .form-tab-tier { display: flex; flex-direction: column; min-height: 0; }
 .form-tab-tier-top { flex: 55 1 0; }
 .form-tab-tier-detail { flex: 45 1 0; }
