@@ -210,4 +210,53 @@ describe('form page', () => {
     const dlg = [...host.querySelectorAll('dialog')].find((d) => d.open);
     expect(dlg.textContent).toContain('The "Finished response" button');
   });
+
+  test('on a narrow window the menu button opens the menu as a drawer; a click beside it closes it', () => {
+    mount({ initial: { variation: 'intake' } });
+    const app = host.querySelector('.app');
+    expect(app.classList.contains('nav-open')).toBe(false);
+    click(host.querySelector('.nav-toggle'));
+    expect(app.classList.contains('nav-open')).toBe(true);
+    expect(host.querySelector('.nav-toggle').getAttribute('aria-expanded')).toBe('true');
+    click(host.querySelector('.nav-scrim'));
+    expect(app.classList.contains('nav-open')).toBe(false);
+    click(host.querySelector('.nav-toggle'));
+    click(host.querySelector('.nav-close'));
+    expect(app.classList.contains('nav-open')).toBe(false);
+  });
+
+  test('opening saved answers brings back the order they were given in', async () => {
+    // jsdom's Blob has no text(); the browser's does.
+    Blob.prototype.text ??= function () {
+      return new Promise((resolve) => { const fr = new FileReader(); fr.onload = () => resolve(fr.result); fr.readAsText(this); });
+    };
+    const s = structuredClone(schema);
+    s.extensions.forms.value.intake.randomize_questions = true;
+    s.extensions.forms.value.intake.randomize_choices = true;
+    const order = () => [...host.querySelectorAll('[data-element]')].map((e) => e.dataset.element).join(',');
+    const saved = [];
+    URL.createObjectURL = (b) => { saved.push(b); return 'blob:x'; };
+    URL.revokeObjectURL = () => {};
+    HTMLAnchorElement.prototype.click = function () {};
+    let first;
+    for (let tries = 0; tries < 5; tries++) {
+      mount({ schema: s, initial: { variation: 'intake' } });
+      click(navButton('All in one'));
+      first = order();
+      click([...host.querySelectorAll('.nav-tools button')].find((b) => b.textContent.includes('Save answers')));
+      act(() => root.unmount());
+      host.remove();
+      mount({ schema: s, initial: { variation: 'intake' } });
+      click(navButton('All in one'));
+      if (order() !== first) break;
+    }
+    expect(order()).not.toBe(first); // a new respondent: a new order
+    const text = await saved[saved.length - 1].text();
+    expect(JSON.parse(text).form.seed).toEqual(expect.any(Number));
+    const input = host.querySelector('.nav-tools input[type="file"]');
+    const file = new File([text], 'intake-answers.json', { type: 'application/json' });
+    Object.defineProperty(input, 'files', { value: [file], configurable: true });
+    await act(async () => { input.dispatchEvent(new Event('change', { bubbles: true })); await new Promise((r) => setTimeout(r, 20)); });
+    expect(order()).toBe(first);
+  });
 });

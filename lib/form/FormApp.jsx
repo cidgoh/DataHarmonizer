@@ -215,7 +215,6 @@ function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice }) {
   // Answers are saved as data of the schema (DataHarmonizer's JSON data format).
   const presentation = (submitted = false) => ({
     seed: order.randomized ? seed : undefined,
-    reversed: order.randomized ? [...order.flipped] : [],
     submitted,
   });
   const saveAnswers = () => {
@@ -315,7 +314,7 @@ function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice }) {
   return (
     <div className={`app ${navOpen ? 'nav-open' : ''}`}>
       <header className="topbar">
-        <button className="icon-btn nav-toggle" aria-label="Menu" onClick={() => setNavOpen(!navOpen)}><Icon name="menu" /></button>
+        <button className="icon-btn nav-toggle" aria-label="Menu" aria-expanded={navOpen} onClick={() => setNavOpen(!navOpen)}><Icon name="menu" /></button>
         <div className="title">
           <span className="form-title">{form.title}</span>
           {form.version && <span className="version">v{form.version}</span>}
@@ -332,7 +331,10 @@ function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice }) {
         <button className="icon-btn help-btn" aria-label="Form Engine Help" title="Form Engine Help" onClick={() => setHelpOpen(true)}><Icon name="help" /></button>
       </header>
 
-      <aside className="sidenav">
+      {/* On a narrow window the menu is a drawer over the page; a click beside it closes it. */}
+      {navOpen && <div className="nav-scrim" onClick={() => setNavOpen(false)} aria-hidden="true" />}
+      <aside className="sidenav" onKeyDown={(e) => { if (e.key === 'Escape') setNavOpen(false); }}>
+        <button className="icon-btn nav-close" aria-label="Close menu" onClick={() => setNavOpen(false)}><Icon name="close" /></button>
         {((locked ? variations.length > 1 : variations.length > 0) || (!locked && classes.length > 1) || locales.length > 0) && (
           <div className="form-pickers">
             {(locked ? variations.length > 1 : variations.length > 0) && (

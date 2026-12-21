@@ -51,8 +51,9 @@ describe('opening answers', () => {
   test('the form object comes back; answers for another form are refused', () => {
     const m = fixture();
     const r = answered(m);
-    const data = answersData(m, evaluate(m, r), r, { seed: 1234, reversed: ['symptoms'], submitted: true });
-    expect(data.form).toMatchObject({ seed: 1234, reversed: ['symptoms'], submitted: expect.any(String) });
+    const data = answersData(m, evaluate(m, r), r, { seed: 1234, submitted: true });
+    expect(data.form).toMatchObject({ seed: 1234, submitted: expect.any(String) });
+    expect(data.form.reversed).toBeUndefined();
     expect(responsesFromData(m, JSON.stringify(data)).form.seed).toBe(1234);
     expect(() => responsesFromData(m, JSON.stringify({ ...data, form: { name: 'other' } }))).toThrow(/other/);
   });
