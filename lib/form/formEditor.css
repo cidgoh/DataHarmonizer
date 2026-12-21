@@ -126,3 +126,9 @@
 .fe-chooser-head { font-size: 0.85rem; margin-bottom: 4px; }
 .fe-chooser-item { text-align: left; border: 1px solid var(--line); background: var(--bg); border-radius: 6px; padding: 3px 8px; cursor: pointer; }
 .fe-chooser-item:hover { background: var(--primary-soft); }
+
+/* The authors' guide, from the editor's Help button. */
+.fe-help-overlay { position: fixed; inset: 0; z-index: 100000; background: rgb(0 0 0 / 35%); display: flex; align-items: center; justify-content: center; }
+.fe-help { width: min(860px, 94vw); max-height: 90vh; display: flex; flex-direction: column; background: var(--surface); border-radius: 10px; box-shadow: 0 10px 40px rgb(0 0 0 / 30%); }
+.fe-help-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.fe-help-body { overflow: auto; padding: 4px 18px 18px; }

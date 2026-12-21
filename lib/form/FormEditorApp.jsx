@@ -32,6 +32,8 @@ import {
   RULE_ACTIONS, ids, joinIds, elementIdFrom, labelOf,
 } from './formEdit.js';
 import YAML from 'yaml';
+import { Markdown } from './markdown.jsx';
+import setupHelp from './FORM_SETUP_HELP.md?raw';
 
 const KIND_LABEL = {
   section: 'Section', question: 'Question', text: 'Text block', reference: 'Reference',
@@ -207,6 +209,7 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar 
   const [sel, setSel] = useState(null);
   const [picking, setPicking] = useState(null); // { label, apply(id) }
   const [showProblems, setShowProblems] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const scrollOnSelect = useRef(false);
   const canvasRef = useRef(null);
   const loc = useMemo(() => locate(tables, schema, className, sel), [tables, schema, className, sel]);
@@ -454,6 +457,7 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar 
         <button className={`btn fe-problems ${problems.length ? 'has' : ''}`} onClick={() => setShowProblems((x) => !x)}>
           {problems.length ? `${problems.length} form ${problems.length === 1 ? 'problem' : 'problems'}` : 'No form problems'}
         </button>
+        <button className="btn" onClick={() => setHelpOpen(true)} title="How to set up a form (the Form tab's guide)">Help</button>
         <span className="fe-spacer" />
         {bar}
       </header>
@@ -468,6 +472,17 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar 
             );
           })}
         </ul>
+      )}
+      {helpOpen && (
+        <div className="fe-help-overlay" role="dialog" aria-modal="true" aria-label="Setting up a form" onClick={(e) => { if (e.target === e.currentTarget) setHelpOpen(false); }}>
+          <div className="fe-help">
+            <div className="fe-help-head">
+              <strong>Setting up a form</strong>
+              <button className="btn small" onClick={() => setHelpOpen(false)}>Close</button>
+            </div>
+            <Markdown text={setupHelp} className="fe-help-body" />
+          </div>
+        </div>
       )}
       {picking && (
         <div className="fe-picking" role="status">

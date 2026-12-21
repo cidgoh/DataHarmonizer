@@ -26,7 +26,7 @@ Without any form settings, each slot of the class becomes a question, in rank or
 - **text with a pattern**: checked against the pattern. A `structured_pattern` syntax is shown as a hint.
 - **any_of a type and a menu** (for example a date or text, or a missing-value code): the type's box, then "or" and the menu's values, as chips when they fit on one row, otherwise as a pulldown. The form setting `menu_beside_input: true` (on the Form tab, **Menus beside text boxes**) always puts a pulldown of the menu on the same line as the box.
 - **any_of two or more menus** (for example a body product menu and a missing-value menu): one set of choices, with each menu's title as a heading over its values in a list or pulldown (headings can't be picked). The form setting `missing_values_apart: true` (on the Form tab, **Missing values apart**) shows a missing-value menu's codes apart from the content values, after "or", as chips when they fit on one row, otherwise as a pulldown (radio buttons with `choices_as: list`). Picking a code clears the content answers. A menu counts as a missing-value menu when its name says "null value" or "missing", such as NullValueMenu.
-- `required` slots are marked * and counted while they are shown. A question the form itself marks required (the **Required** column on the Form tab) also has its wording tinted yellow, so it stands out.
+- `required` slots are marked * and counted while they are shown. A question the form itself marks required (the **Required** column on the Form tab) also has its wording tinted yellow, so it stands out. A form can also let a required slot go unanswered; see [Why a form can change Required](#why-a-form-can-change-required).
 
 Answers are checked with DataHarmonizer's own Validator, so the form and the grid accept the same values.
 
@@ -185,13 +185,21 @@ In Bail Options, the "Submissions Document" section is a report. Its blocks, suc
 
 ## Question settings: slots
 
+### Why a form can change Required
+
+A schema's `required` usually describes complete data, as end users are expected to provide it. Not every form is filling in complete data. An administrator's form may need to move partly complete records along towards the finish line, record an override, or take in archaic data that never had some of the values the schema now asks for. So a form decides for itself which questions must be answered: its `required` setting overrides the slot's, either way. `required: true` requires an answer to an optional slot; `required: false` lets the form be submitted without an answer to a slot the schema requires. With no setting, the form follows the schema.
+
+The form's setting only governs the form. The data it saves is still checked against the schema by DataHarmonizer's Validate, so a record that leaves a required field empty still shows as incomplete there, which is the point: the gap is recorded, not hidden.
+
+In the visual form editor the red * shows what the schema requires and the yellow **Required** pill what this form requires; on the Form tab, the **Required** column starts as the field's own setting.
+
 ```yaml
 slots:
   s1_relationship:
     prompt: <p>The question as asked on the form (html).</p>
     description: A hint under the question (defaults to the slot's description).
     placeholder: Shown in an empty box
-    required: true               # on the form only
+    required: true               # the form requires an answer (false: it doesn't, even if the slot does)
     initially: hidden            # visible, hidden or disabled
     follows: s1_ccd=yes          # a follow-up shown under that choice while it is chosen
     help: [m_relationship]       # message buttons beside the question

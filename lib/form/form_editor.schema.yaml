@@ -686,7 +686,9 @@ slots:
       The form requires an answer before it can be submitted. It starts as the
       field's own required setting (the red * in Schema Builder) and can differ
       from it: tick it for an optional field, untick it to let the form leave a
-      required field unanswered.
+      required field unanswered, as an administrator's form may need for
+      partly complete records, overrides or archaic data. The saved data is
+      still checked against the schema.
     range: boolean
     annotations:
       column_width:

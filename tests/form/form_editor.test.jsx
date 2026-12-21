@@ -353,6 +353,16 @@ describe('the form editor page', () => {
     expect(sent[2].bail_options.slots.IDAU1OII?.follows ?? '').toBe('');
   });
 
+  test('Help shows the authors\' guide, with why a form can change Required', () => {
+    mount();
+    click(button('Help'));
+    const dlg = host.querySelector('.fe-help');
+    expect(dlg.textContent).toContain('Why a form can change Required');
+    expect(dlg.textContent).toContain('archaic data');
+    click(button('Close', dlg));
+    expect(host.querySelector('.fe-help')).toBeNull();
+  });
+
   test('Pick sets a field from the next click on the form, and Undo takes it back', () => {
     mount();
     click(host.querySelector('.fe-canvas [data-element="IDAMNPAI"]'));
