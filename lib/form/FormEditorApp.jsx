@@ -37,6 +37,8 @@ const KIND_LABEL = {
   section: 'Section', question: 'Question', text: 'Text block', reference: 'Reference',
   choice: 'Menu value', button: 'Finished response button', message: 'Message',
 };
+// Settings toggled on the form itself in Edit mode, so the inspector leaves them out.
+const ON_FORM = new Set(['required']);
 const QUESTION_ONLY = new Set(['required', 'widget', 'follows', 'follows_value', 'finish_button', 'placeholder', 'omit']);
 const ACTION_LABEL = { set: 'Set', clear: 'Clear', show: 'Show', hide: 'Hide', enable: 'Enable', disable: 'Disable' };
 
@@ -258,13 +260,15 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar 
 
   // Clicks on the form in edit mode select (or pick) instead of answering.
   const editing = mode === 'edit' || !!picking;
+  // The form's own edit controls (the Required toggle) take their clicks.
+  const isTool = (e) => !!e.target?.closest?.('[data-edit-tool]');
   const onDown = (e) => {
-    if (!editing || !elementIdFrom(e.target)) return;
+    if (!editing || isTool(e) || !elementIdFrom(e.target)) return;
     e.preventDefault();
     e.stopPropagation();
   };
   const onClick = (e) => {
-    if (!editing) return;
+    if (!editing || (isTool(e) && !picking)) return;
     const id = elementIdFrom(e.target);
     if (!id) return;
     e.preventDefault();
@@ -277,7 +281,7 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar 
     } else select(id, { scroll: false });
   };
   const onDouble = (e) => {
-    if (mode !== 'edit' || picking) return;
+    if (mode !== 'edit' || picking || isTool(e)) return;
     const id = elementIdFrom(e.target);
     if (!id) return;
     e.preventDefault();
@@ -307,6 +311,28 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar 
   }, [sel, mode, showAll, model]);
 
   const startPick = (label, fn) => setPicking({ label, apply: fn });
+  // Edit mode's controls on each question: Required (the form's own setting).
+  const editTools = useCallback((q) => {
+    const i = (tables.items ?? []).findIndex((r) => r.name === q.id && (r.kind || 'question') === 'question');
+    if (i < 0) return null;
+    const on = tables.items[i].required === true || tables.items[i].required === 'true';
+    const tip = on
+      ? 'The form requires an answer. Click to stop requiring it.'
+      : (q.slot?.required ? 'The field is already required by the schema. Click to require it on the form too.' : 'Click to require an answer on this form.');
+    return (
+      <span className="fe-q-tools">
+        <button
+          type="button"
+          data-edit-tool="required"
+          className={`fe-req ${on ? 'on' : ''}`}
+          aria-pressed={on}
+          aria-label={`Required on the form: ${on ? 'on' : 'off'}`}
+          title={tip}
+          onClick={(e) => { e.stopPropagation(); apply((t) => setCell(t, 'items', i, 'required', !on)); }}
+        >Required</button>
+      </span>
+    );
+  }, [tables, apply]);
   const pageInitial = useMemo(() => ({ variation, menu: [variation] }), [variation]);
   const problems = model.problems ?? [];
 
@@ -392,6 +418,7 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar 
                 schema={preview}
                 initial={pageInitial}
                 reveal={mode === 'edit' && showAll}
+                editTools={mode === 'edit' ? editTools : null}
                 initialView={{ kind: 'all' }}
               />
             )}
@@ -555,7 +582,7 @@ function Inspector({ tables, schema, className, variation, loc, menus, apply, se
     if (kind === 'text') fields = fields.filter((f) => !QUESTION_ONLY.has(f.name) && f.name !== 'see_also');
     else if (kind === 'reference') fields = fields.filter((f) => !QUESTION_ONLY.has(f.name) && f.name !== 'help');
     else if (kind === 'button') fields = fields.filter((f) => f.name === 'finish_button');
-    else fields = fields.filter((f) => f.name !== 'see_also');
+    else fields = fields.filter((f) => f.name !== 'see_also' && !ON_FORM.has(f.name));
   }
   const { tests, acts } = rulesFor(tables, loc.id, { question: kind === 'question' });
   const testStarts = new Set(tests.map((g) => g.start));

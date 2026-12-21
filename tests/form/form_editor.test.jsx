@@ -250,6 +250,28 @@ describe('the form editor page', () => {
     expect(host.querySelector('.fe-canvas [id="section-section_1"]').textContent).toContain('New words here');
   });
 
+  test('the Required toggle on a question sets the form\'s own required, and only shows in Edit mode', () => {
+    const sent = [];
+    mount({ onSaveToBuilder: (forms) => sent.push(forms) });
+    const q = () => host.querySelector('.fe-canvas [data-element="IDAU1OII"]');
+    const toggle = () => q().querySelector('.prompt [data-edit-tool="required"]');
+    expect(toggle().classList.contains('on')).toBe(false);
+    click(toggle());
+    expect(toggle().classList.contains('on')).toBe(true);
+    expect(toggle().getAttribute('aria-pressed')).toBe('true');
+    expect(q().querySelector('.prompt .required')).toBeTruthy(); // the form now shows its * too
+    // The click toggles; it doesn't select the question, and the side panel has no Required box.
+    expect(inspector().querySelector('code')).toBeNull();
+    click(q().querySelector('.prompt'));
+    expect([...inspector().querySelectorAll('.fe-label')].some((l) => l.textContent === 'Required')).toBe(false);
+    click(button('Save to Schema Builder'));
+    expect(sent[0].bail_options.slots.IDAU1OII.required).toBe(true);
+    click(toggle());
+    expect(toggle().classList.contains('on')).toBe(false);
+    click(button('Try it'));
+    expect(host.querySelector('.fe-canvas [data-edit-tool]')).toBeNull();
+  });
+
   test('Pick sets a field from the next click on the form, and Undo takes it back', () => {
     mount();
     click(host.querySelector('.fe-canvas [data-element="IDAMNPAI"]'));

@@ -35,9 +35,11 @@ const CHOOSE = '\u0000choose'; // pick.variation while a menu of forms waits for
  * onSavePage(pick): optional, offers "Save as one page" (this form, schema included).
  * reveal: show every element, whatever the rules say (the visual editor's
  * "Show all" view). initialView: { kind: 'all' } or { kind: 'section', id }
- * to open on, ahead of the page address.
+ * to open on, ahead of the page address. editTools(q): optional, controls
+ * the visual form editor draws at the right of a question's wording, in front
+ * of its required mark.
  */
-export default function FormPage({ schema, initial = {}, onOpenSchema, onSavePage, notice: outerNotice, reveal = false, initialView = null }) {
+export default function FormPage({ schema, initial = {}, onOpenSchema, onSavePage, notice: outerNotice, reveal = false, initialView = null, editTools = null }) {
   const allVariations = useMemo(() => formVariations(schema), [schema]);
   const menu = useMemo(() => (Array.isArray(initial.menu) && initial.menu.length ? initial.menu.map(String) : null), [initial.menu]);
   const variations = useMemo(
@@ -102,11 +104,12 @@ export default function FormPage({ schema, initial = {}, onOpenSchema, onSavePag
       outerNotice={[outerNotice, menuNotice].filter(Boolean).join(' ')}
       reveal={reveal}
       initialView={initialView}
+      editTools={editTools}
     />
   );
 }
 
-function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice, reveal = false, initialView = null }) {
+function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice, reveal = false, initialView = null, editTools = null }) {
   const { form } = model;
   const [responses, setResponses] = useState(() => emptyResponses(model));
   const [notes, setNotes] = useState([]); // messages shown in the side panel
@@ -206,6 +209,7 @@ function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice, reveal
     onValue: (qid, v) => change(setValue(responses, qid, v), [qid]),
     onBlur: (qid) => setTouched((t) => (t.has(qid) ? t : new Set([...t, qid]))),
     openHelp,
+    editTools,
   };
 
   const shownTop = model.topSections.filter((s) => state.shown(s.id));
@@ -601,6 +605,7 @@ function QuestionView({ q, ctx, number }) {
       <div className="prompt" id={promptId}>
         {number && <span className="qnum">{number}</span>}
         {q.prompt ? <Html text={q.prompt} /> : <span className="html">{q.title}</span>}
+        {ctx.editTools?.(q)}
         {q.required && <span className="required" title="Required">*</span>}
         <HelpIcons ids={q.help} ctx={ctx} />
       </div>

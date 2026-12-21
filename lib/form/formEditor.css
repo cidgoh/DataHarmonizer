@@ -112,3 +112,9 @@
 .fe-inline-editor .dh-html-editor { width: 100%; max-height: none; border: 2px solid var(--fe-accent); }
 .fe-inline-editor .dh-html-editor-head { padding: 6px 12px; font-size: 0.85rem; }
 .fe-inline-editor .dh-html-editor-body, .fe-inline-editor .dh-html-editor-code { min-height: 160px; max-height: 50vh; }
+
+/* Edit mode's controls on the form: the Required toggle at the right of a question's wording. */
+.fe-q-tools { display: inline-flex; gap: 4px; align-self: flex-start; }
+.fe-req { border: 1px solid #c9ccd4; background: #eceef2; color: #6b6f7b; border-radius: 10px; padding: 0 8px; font-size: 0.72rem; font-weight: 600; line-height: 18px; cursor: pointer; }
+.fe-req.on { background: #ffd54a; border-color: #e0b200; color: #5a4400; }
+.fe-req:hover { border-color: var(--fe-accent); }
