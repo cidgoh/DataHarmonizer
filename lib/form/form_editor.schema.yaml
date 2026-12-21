@@ -162,13 +162,13 @@ classes:
       - name
       - title
       - content
+      - required
       - widget
       - follows
       - follows_value
       - initially
       - finish_button
       - help
-      - required
       - placeholder
       - see_also
     unique_keys:
@@ -224,27 +224,27 @@ classes:
             value: 300
       widget:
         name: widget
-        rank: 7
+        rank: 8
       follows:
         name: follows
-        rank: 8
+        rank: 9
       follows_value:
         name: follows_value
-        rank: 9
+        rank: 10
       initially:
         name: initially
-        rank: 10
+        rank: 11
         description: Whether the question or text starts hidden or disabled, until a rule shows or enables it.
       finish_button:
         name: finish_button
-        rank: 11
+        rank: 12
       help:
         name: help
-        rank: 12
+        rank: 13
         description: Help messages (from the Messages table) offered beside the question.
       required:
         name: required
-        rank: 13
+        rank: 7
       placeholder:
         name: placeholder
         rank: 14
@@ -612,7 +612,7 @@ slots:
         value: 90
   widget:
     name: widget
-    title: Input
+    title: UX input
     description: >-
       How the question is answered, when it should differ from what the form
       picks from the slot's range and the form's Choices as setting.
@@ -623,11 +623,11 @@ slots:
         value: 90
   follows:
     name: follows
-    title: Follows question
+    title: Imbedded in question
     description: >-
-      Show this question as a follow-up under one answer of another question:
-      pick that question here and the answer in "Follows answer". The
-      follow-up sits under that answer and shows only while it is picked.
+      Imbed this question as a follow-up inside another question: pick that
+      question here and the choice in "Imbedded after choice". It sits right
+      after that choice and shows only while the choice is picked.
     annotations:
       menu:
         tag: menu
@@ -637,10 +637,11 @@ slots:
         value: 170
   follows_value:
     name: follows_value
-    title: Follows answer
+    title: Imbedded after choice
     description: >-
-      The answer of the "Follows question" this question follows up on. The
-      menu lists that question's answers.
+      The choice of the "Imbedded in question" question that this question
+      sits after, shown only while that choice is picked. The menu lists that
+      question's choices.
     annotations:
       menu:
         tag: menu

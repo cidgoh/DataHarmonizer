@@ -157,7 +157,7 @@ describe('message menus', () => {
 });
 
 describe('follow-up questions', () => {
-  test('Follows question and Follows answer: the answer menu follows the question', () => {
+  test('Imbedded in question and Imbedded after choice: the choice menu follows the question', () => {
     const { tab, store } = makeTab('tests/form/fixture.yaml', 'form_test', 'Visit');
     const hot = tab.hots.items;
     const i = tab.views.items.findIndex((r) => r.name === 'other_symptom');
