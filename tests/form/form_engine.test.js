@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildFormModel, formVariations, formClasses, parseCondition } from '@/lib/form/model.js';
 import {
-  emptyResponses, evaluate, messagesFor, toggleChoice, setValue, exportResponses, importResponses,
+  emptyResponses, evaluate, messagesFor, toggleChoice, setValue,
   unanswered, answerValues, toDataRow, needsAttention,
 } from '@/lib/form/engine.js';
 import { makeChecker } from '@/lib/form/validate.js';
@@ -138,7 +138,7 @@ describe('form engine', () => {
     expect(evaluate(m, setValue(r, 'age', '40')).selected.has('smoker=no')).toBe(false);
   });
 
-  test('required questions, export and import', () => {
+  test('required questions and a DataHarmonizer data row', () => {
     const { m, r } = setup();
     expect(unanswered(m, evaluate(m, r), r).map((q) => q.id)).toEqual(['person']);
     let x = setValue(r, 'person', 'Ana');
@@ -146,11 +146,6 @@ describe('form engine', () => {
     x = setValue(x, 'tags', ['a', 'b']);
     const st = evaluate(m, x);
     expect(unanswered(m, st, x)).toEqual([]);
-    const rec = exportResponses(m, st, x);
-    expect(rec.form).toBe('intake');
-    expect(rec.class).toBe('Visit');
-    expect(rec.answers).toEqual({ person: 'Ana', symptoms: ['cough'], tags: ['a', 'b'] });
-    expect(importResponses(JSON.parse(JSON.stringify(rec)))).toEqual({ values: x.values });
     expect(toDataRow(m, st, x)).toEqual({ person: 'Ana', symptoms: 'cough', tags: 'a|b' });
   });
 });

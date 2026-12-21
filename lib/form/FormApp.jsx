@@ -7,13 +7,14 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { buildFormModel, formVariations, formClasses, schemaLocales } from './model.js';
 import {
   emptyResponses, evaluate, messagesFor, toggleChoice, setValue,
-  exportResponses, importResponses, unanswered, answerValues, needsAttention,
+  unanswered, answerValues, needsAttention,
 } from './engine.js';
 import { makeChecker, splitRange, DATE_FORMATS } from './validate.js';
 import { Html, plain, firstLine } from './html.jsx';
 import { Markdown } from './markdown.jsx';
 import { presentationOrder, newSeed } from './order.js';
 import { Icon } from './icons.jsx';
+import { answersData, responsesFromData } from './answers.js';
 import { makeColumn, displayValue } from '../grid/columns.js';
 import { SelectEditor, MultiEditor, DateEditor, ChipEditor } from '../grid/editors.jsx';
 import helpText from './FORM_ENGINE_HELP.md?raw';
@@ -115,7 +116,7 @@ function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice }) {
   const mainRef = useRef(null);
   const check = useMemo(() => makeChecker(model), [model]);
   // One question and choice order per respondent (see order.js).
-  const [seed, setSeed] = useState(() => newSeed());
+  const [seed] = useState(() => newSeed());
   const order = useMemo(() => presentationOrder(model, seed), [model, seed]);
 
   const state = useMemo(() => evaluate(model, responses), [model, responses]);
@@ -211,19 +212,16 @@ function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice }) {
     window.scrollTo?.({ top: 0 });
   };
 
+  // Answers are saved as data of the schema (DataHarmonizer's JSON data format).
   const saveAnswers = () => {
-    const record = exportResponses(model, state, responses);
-    if (order.randomized) record.presentation = { seed, flipped: [...order.flipped] };
-    download(`${form.name}-answers.json`, JSON.stringify(record, null, 2));
+    download(`${form.name}-answers.json`, JSON.stringify(answersData(model, state, responses), null, 2));
   };
   const openAnswers = async (file) => {
     try {
-      const record = JSON.parse(await file.text());
-      if (record.form && record.form !== form.name) throw new Error(`these answers are for form "${record.form}"`);
-      setResponses(importResponses(record));
-      if (Number.isInteger(record.presentation?.seed)) setSeed(record.presentation.seed);
+      const { responses: opened, notes: left } = responsesFromData(model, await file.text());
+      setResponses(opened);
       setNotes([]);
-      setNotice(null);
+      setNotice(left.length ? left.join(' ') : null);
     } catch (e) {
       setNotice(`Could not open ${file.name}: ${e.message}`);
     }
@@ -260,10 +258,8 @@ function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice }) {
       return;
     }
     const at = new Date().toISOString();
-    const record = { ...exportResponses(model, state, responses), submitted: at };
-    if (order.randomized) record.presentation = { seed, flipped: [...order.flipped] };
     const file = `${form.name}-submitted.json`;
-    download(file, JSON.stringify(record, null, 2));
+    download(file, JSON.stringify(answersData(model, state, responses), null, 2));
     setAttempted(false);
     setSubmitted({ at, file });
     mainRef.current?.scrollTo?.({ top: 0 });
@@ -377,7 +373,7 @@ function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice }) {
         <div className="nav-heading">Answers</div>
         <div className="nav-tools">
           <button className="btn text" onClick={saveAnswers}><Icon name="save" /> Save answers</button>
-          <FileButton className="btn text" label={<><Icon name="open" /> Open answers</>} accept=".json,application/json" onFile={openAnswers} />
+          <FileButton className="btn text" label={<><Icon name="open" /> Open answers</>} accept=".json,.yaml,.yml,application/json" onFile={openAnswers} />
           <button className="btn text" onClick={() => window.print()}><Icon name="print" /> Print</button>
           <button className="btn text danger" onClick={() => setConfirmReset(true)}><Icon name="reset" /> Start over</button>
           <label className="switch">
