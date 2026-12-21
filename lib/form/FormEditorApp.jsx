@@ -27,7 +27,7 @@ import { reconcileGroups } from './formSync.js';
 import { openHtmlEditor, mountHtmlEditor } from './htmlEditor.js';
 import {
   tablesToForm, withForm, yamlWithForm, locate, setCell, linkId, moveItem, addText, addSection,
-  removeItem, renameId, canEmbed, embed, addMessage, removeMessage, addRule, addCondition, removeCondition,
+  removeItem, renameId, canEmbed, embed, toggleDefault, addMessage, removeMessage, addRule, addCondition, removeCondition,
   removeRule, rulesFor, messagesFor, messageUses, pickerMenus, conditionTests,
   RULE_ACTIONS, ids, joinIds, elementIdFrom, labelOf,
 } from './formEdit.js';
@@ -37,8 +37,10 @@ const KIND_LABEL = {
   section: 'Section', question: 'Question', text: 'Text block', reference: 'Reference',
   choice: 'Menu value', button: 'Finished response button', message: 'Message',
 };
-// Settings toggled on the form itself in Edit mode, so the inspector leaves them out.
-const ON_FORM = new Set(['required']);
+// Settings toggled on the form itself in Edit mode, so the inspector leaves
+// them out: a question's Required pill, and a menu value's Selected (click the
+// value on the form to have it picked when the form opens).
+const ON_FORM = new Set(['required', 'selected']);
 const QUESTION_ONLY = new Set(['required', 'widget', 'follows', 'follows_value', 'finish_button', 'placeholder', 'omit']);
 const ACTION_LABEL = { set: 'Set', clear: 'Clear', show: 'Show', hide: 'Hide', enable: 'Enable', disable: 'Disable' };
 
@@ -276,6 +278,16 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar 
     if (picking) {
       picking.apply(id);
       setPicking(null);
+      return;
+    }
+    const l = mode === 'edit' ? locate(tables, schema, className, id) : null;
+    if (l?.kind === 'choice') {
+      // A click on a menu value picks it (or unpicks it) for when the form
+      // opens; the second click of a double click undoes that, and the
+      // double click edits its label.
+      if (e.detail >= 2) undo();
+      else apply((t) => toggleDefault(t, schema, className, id));
+      select(id, { scroll: false });
     } else if (id === sel && mode === 'edit') {
       editMain(locate(tables, schema, className, id)); // a second click edits
     } else select(id, { scroll: false });
@@ -414,6 +426,9 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tables, apply]);
   const pageInitial = useMemo(() => ({ variation, menu: [variation] }), [variation]);
+  // The form starts over when its picked-at-start values change, so it shows them.
+  const defaultsKey = useMemo(() => (tables.values ?? [])
+    .filter((r) => r.selected === true || r.selected === 'true').map((r) => `${r.enum}.${r.value}`).join('|'), [tables]);
   const problems = model.problems ?? [];
 
   return (
@@ -509,7 +524,7 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar 
             ? <div className="app-error"><p>{model.error}</p></div>
             : (
               <FormPage
-                key={`${variation}:${mode}`}
+                key={`${variation}:${mode}:${defaultsKey}`}
                 schema={preview}
                 initial={pageInitial}
                 reveal={mode === 'edit' && showAll}
@@ -530,6 +545,7 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar 
           startPick={startPick}
           editHtml={editHtml}
           editMain={editMain}
+          onCanvas={(id) => !!findOnCanvas(canvasRef.current, id)}
         />
       </div>
     </div>
@@ -662,7 +678,7 @@ function Outline({ tables, sel, onSelect, apply, loc, onSelectAfter, onDragStart
 
 // ---- inspector -------------------------------------------------------------
 
-function Inspector({ tables, schema, className, variation, loc, menus, apply, select, startPick, editHtml, editMain }) {
+function Inspector({ tables, schema, className, variation, loc, menus, apply, select, startPick, editHtml, editMain, onCanvas = () => false }) {
   if (!loc) {
     return (
       <aside className="fe-inspector">
@@ -689,6 +705,8 @@ function Inspector({ tables, schema, className, variation, loc, menus, apply, se
     const main = loc.table === 'values' ? 'label' : 'content';
     fields = fields.filter((f) => f.name !== main);
   }
+  // A value drawn as a chip or option is picked on the form; one in a pulldown keeps its box here.
+  if (loc.table === 'values' && onCanvas(loc.id)) fields = fields.filter((f) => !ON_FORM.has(f.name));
   const { tests, acts } = rulesFor(tables, loc.id, { question: kind === 'question' });
   const testStarts = new Set(tests.map((g) => g.start));
   const actsOnly = acts.filter((g) => !testStarts.has(g.start));

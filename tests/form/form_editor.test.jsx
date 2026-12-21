@@ -209,13 +209,26 @@ describe('the form editor page', () => {
     expect(button('Edit wording…')).toBeTruthy();
   });
 
-  test('in edit mode a click on a menu value selects it and does not answer', () => {
-    mount();
-    const choice = host.querySelector('.fe-canvas [id^="c-IDAQ14HD="]');
-    expect(choice).toBeTruthy();
-    click(choice);
-    expect(inspector().querySelector('code').textContent).toBe(choice.id.slice(2));
-    expect(choice.getAttribute('aria-checked')).not.toBe('true');
+  test('in edit mode a click on a menu value picks it for when the form opens, and a second click unpicks it', () => {
+    const sent = [];
+    mount({ onSaveToBuilder: (forms) => sent.push(forms) });
+    const choice = (v) => host.querySelector(`.fe-canvas [id="c-IDAQ14HD=${v}"]`);
+    expect(choice('yes').getAttribute('aria-checked')).not.toBe('true');
+    click(choice('yes'));
+    expect(inspector().querySelector('code').textContent).toBe('IDAQ14HD=yes');
+    expect(choice('yes').getAttribute('aria-checked')).toBe('true');
+    // No Selected box in the side panel: the form shows it.
+    expect([...inspector().querySelectorAll('.fe-label')].some((l) => l.textContent === 'Selected')).toBe(false);
+    // One answer only: picking "no" unpicks "yes".
+    click(choice('no'));
+    expect(choice('no').getAttribute('aria-checked')).toBe('true');
+    expect(choice('yes').getAttribute('aria-checked')).not.toBe('true');
+    click(button('Save to Schema Builder'));
+    const en = schema.classes[cls].attributes.IDAQ14HD.range;
+    expect(sent[0].bail_options.enums[en].permissible_values.no.selected).toBe(true);
+    expect(sent[0].bail_options.enums[en].permissible_values.yes?.selected).toBeFalsy();
+    click(choice('no'));
+    expect(choice('no').getAttribute('aria-checked')).not.toBe('true');
   });
 
   test('Show all draws follow-up questions the rules hide at the start', () => {
