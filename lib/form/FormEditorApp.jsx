@@ -678,6 +678,13 @@ function Inspector({ tables, schema, className, variation, loc, menus, apply, se
     else if (kind === 'button') fields = fields.filter((f) => f.name === 'finish_button');
     else fields = fields.filter((f) => f.name !== 'see_also' && !ON_FORM.has(f.name));
   }
+  // The wording shows on the form and is edited there (a second click, or
+  // Edit wording…), so the side panel leaves it out. A message's text isn't
+  // on the form, so it stays.
+  if (kind !== 'message') {
+    const main = loc.table === 'values' ? 'label' : 'content';
+    fields = fields.filter((f) => f.name !== main);
+  }
   const { tests, acts } = rulesFor(tables, loc.id, { question: kind === 'question' });
   const testStarts = new Set(tests.map((g) => g.start));
   const actsOnly = acts.filter((g) => !testStarts.has(g.start));

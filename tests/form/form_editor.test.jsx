@@ -204,6 +204,9 @@ describe('the form editor page', () => {
     expect(inspector().querySelector('code').textContent).toBe('IDAQ14HD');
     expect(inspector().textContent).toContain('Question');
     expect(inspector().textContent).toContain('r_IDAGKICF'); // the rule that tests it
+    // Its wording is edited on the form, not repeated in the side panel.
+    expect(inspector().querySelector('.fe-html')).toBeNull();
+    expect(button('Edit wording…')).toBeTruthy();
   });
 
   test('in edit mode a click on a menu value selects it and does not answer', () => {
