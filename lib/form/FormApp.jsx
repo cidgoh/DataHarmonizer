@@ -850,7 +850,10 @@ function menuSource(choices) {
 function columnFor(q, kind) {
   if (kind === 'select' || kind === 'multi') {
     const source = menuSource(q.choices);
-    return makeColumn({ source, multivalued: kind === 'multi' }, 0, { multivaluedDelimiter: DELIM });
+    const col = makeColumn({ source, multivalued: kind === 'multi' }, 0, { multivaluedDelimiter: DELIM });
+    // A form's menu question takes only its menu's values: typed text is a filter, never an answer.
+    col.menuOnly = true;
+    return col;
   }
   if (kind === 'date' || kind === 'datetime' || kind === 'time') {
     const col = makeColumn({ type: `dh.${kind}` }, 0, DATE_FORMATS);

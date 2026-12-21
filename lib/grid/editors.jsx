@@ -412,6 +412,9 @@ export function SelectEditor({ column, value, initial, anchor, commit, cancel })
             e.preventDefault();
             if (filtered[active] && !filtered[active].isGroupHeader) pick(filtered[active], keyMove(e));
             else if (!text) commit(value, keyMove(e));
+            // A menu-only field takes only menu values: Enter leaves the list
+            // saying nothing matches, Tab leaves the answer as it was.
+            else if (column.menuOnly) { if (e.key === 'Tab') cancel(); }
             else commit(column.resolve(text), keyMove(e)); // unknown text kept for the validator
           } else if (e.key === 'Escape') {
             e.preventDefault();
