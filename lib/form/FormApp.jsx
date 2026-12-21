@@ -743,6 +743,7 @@ function ApartControl({ q, ctx, disabled, value, labelledBy, onBlur }) {
   };
   const setMissing = (v) => ctx.onValue(q.id, v ? (q.multivalued ? [v] : v) : '');
   const inline = ctx.model.form.menuBesideInput;
+  const mainIsMenu = q.widget !== 'chips' && q.widget !== 'list';
   let main;
   if (q.widget === 'chips') main = <ChoiceChips q={q} ctx={ctx} disabled={disabled} labelledBy={labelledBy} only={content} />;
   else if (q.widget === 'list') main = <ChoiceList q={q} ctx={ctx} disabled={disabled} labelledBy={labelledBy} only={content} />;
@@ -755,7 +756,8 @@ function ApartControl({ q, ctx, disabled, value, labelledBy, onBlur }) {
       {main}
       <div className="or-choose">
         <span className="muted">or</span>
-        {q.extraWidget === 'chips'
+        {/* Beside a pulldown (menus beside boxes), the codes are a pulldown too, so both fit on one line. */}
+        {q.extraWidget === 'chips' && !(inline && mainIsMenu)
           ? <ChoiceChips q={q} ctx={ctx} disabled={disabled} labelledBy={labelledBy} only={missing} />
           : q.extraWidget === 'list'
             ? <ChoiceList q={q} ctx={ctx} disabled={disabled} labelledBy={labelledBy} inline only={missing} />
