@@ -8,7 +8,7 @@ import { schemaFromText } from '@/lib/form/load.js';
 import { variationToTables } from '@/lib/form/formTables.js';
 import {
   locate, rulesFor, addMessage, linkId, tablesToForm, yamlWithForm, moveItem, addRule, addText,
-  removeMessage, elementIdFrom, pickerMenus, setCell, ruleGroups, renameId, removeItem,
+  removeMessage, elementIdFrom, pickerMenus, setCell, ruleGroups, renameId, removeItem, messageOptions,
 } from '@/lib/form/formEdit.js';
 
 // The visual form editor (form_editor.html): its editing helpers, and the
@@ -123,6 +123,21 @@ describe('formEdit helpers', () => {
     expect(m.choices.some((o) => o.id.startsWith('IDAQ14HD='))).toBe(true);
     expect(m.show.some((o) => o.id === 'section_1')).toBe(true);
     expect(m.rule_questions.some((o) => o.id === 'IDAQ14HD')).toBe(true);
+  });
+
+  test('the message menu goes info, advice, alert, document, alphabetical by title within each', () => {
+    const msgs = [
+      { id: 'd1', type: 'document', style: 'document', title: 'Zebra', content: '' },
+      { id: 'a2', type: 'help', style: 'alert', title: '', content: '<p>Beware</p>' },
+      { id: 'h9', type: 'help', style: '', title: 'beta', content: '' },
+      { id: 'h1', type: 'help', style: 'info', title: 'Alpha', content: '' },
+      { id: 'v1', type: 'help', style: 'advice', title: 'Consider', content: '' },
+      { id: 'd0', type: 'document', style: '', title: 'Apple', content: '' },
+    ];
+    const opts = messageOptions(msgs);
+    expect(opts.map((o) => o.id)).toEqual(['h1', 'h9', 'v1', 'a2', 'd0', 'd1']);
+    expect(opts.map((o) => o.group)).toEqual(['Info', 'Info', 'Advice', 'Alert', 'Document', 'Document']);
+    expect(opts[0].label).toBe('h1: Alpha');
   });
 
   test('elementIdFrom reads the ids the form page tags its elements with', () => {

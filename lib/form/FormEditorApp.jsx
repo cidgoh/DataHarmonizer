@@ -587,7 +587,7 @@ function LinkMessage({ menus, linked, onLink, onNew }) {
   const options = menus.messages.filter((m) => !linked.includes(m.id));
   return (
     <div className="fe-row fe-link-message">
-      <GroupedSelect options={options} value="" placeholder="Link a message…" onChange={(v) => v && onLink(v)} />
+      <GroupedSelect options={options} value="" placeholder="Link to info/advice/alert/document…" onChange={(v) => v && onLink(v)} />
       <span className="muted">or new</span>
       <select value={style} onChange={(e) => setStyle(e.target.value)} aria-label="New message style">
         <option value="info">info</option>
@@ -635,8 +635,11 @@ function optionsFor(f, row, menus) {
   }
 }
 
+// The sidebar's own names for some of the Form tab's columns.
+const SIDEBAR_TITLE = { help: 'Link to info/advice/alert/document' };
+
 function FieldEditor({ f, row, value, onChange, menus, select, startPick, onEditHtml, locked = false, onRename = null }) {
-  const label = <span className="fe-label" title={f.description}>{f.title}</span>;
+  const label = <span className="fe-label" title={f.description}>{SIDEBAR_TITLE[f.name] ?? f.title}</span>;
   if (onRename) {
     return (
       <label className="fe-field">
@@ -679,7 +682,7 @@ function FieldEditor({ f, row, value, onChange, menus, select, startPick, onEdit
       return (
         <div className="fe-field">
           {label}
-          <IdList value={value} options={options} onChange={onChange} select={select} startPick={f.menu ? () => startPick(f.title, (id) => onChange(joinIds([...ids(value), id]))) : null} />
+          <IdList value={value} options={options} onChange={onChange} select={select} startPick={f.menu ? () => startPick(SIDEBAR_TITLE[f.name] ?? f.title, (id) => onChange(joinIds([...ids(value), id]))) : null} />
         </div>
       );
     }
