@@ -378,15 +378,11 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar 
 
   // Edit mode's controls on each question: a grip to drag it, and Required
   // (the form's own setting).
-  const editTools = useCallback((q) => {
+  const editTools = useCallback((q, where) => {
     const i = (tables.items ?? []).findIndex((r) => r.name === q.id && (r.kind || 'question') === 'question');
     if (i < 0) return null;
-    const on = tables.items[i].required === true || tables.items[i].required === 'true';
-    const tip = on
-      ? 'The form requires an answer. Click to stop requiring it.'
-      : (q.slot?.required ? 'The field is already required by the schema. Click to require it on the form too.' : 'Click to require an answer on this form.');
-    return (
-      <span className="fe-q-tools">
+    if (where === 'start') {
+      return (
         <span
           className="fe-grip"
           data-edit-tool="drag"
@@ -396,6 +392,14 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar 
           title="Drag onto a choice of another question to show this question after that choice; drag onto its section to take it out again"
           aria-label={`Drag ${q.id}`}
         >⠿</span>
+      );
+    }
+    const on = tables.items[i].required === true || tables.items[i].required === 'true';
+    const schemaReq = !!q.schemaRequired;
+    let tip = on ? 'The form requires an answer. Click to let it be left unanswered.' : 'The form doesn\'t require an answer. Click to require one.';
+    if (schemaReq) tip += on ? ' (The schema requires it too: the red *.)' : ' (The schema requires it, the red *, but this form doesn\'t.)';
+    return (
+      <span className="fe-q-tools">
         <button
           type="button"
           data-edit-tool="required"

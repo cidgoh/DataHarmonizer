@@ -273,7 +273,8 @@ describe('the form editor page', () => {
     click(toggle());
     expect(toggle().classList.contains('on')).toBe(true);
     expect(toggle().getAttribute('aria-pressed')).toBe('true');
-    expect(q().querySelector('.prompt .required')).toBeTruthy(); // the form now shows its * too
+    // In Edit mode the red * is the schema's, so the form's setting doesn't add one.
+    expect(q().querySelector('.prompt .required')).toBeNull();
     // The click toggles; it doesn't select the question, and the side panel has no Required box.
     expect(inspector().querySelector('code')).toBeNull();
     click(q().querySelector('.prompt'));
@@ -284,6 +285,32 @@ describe('the form editor page', () => {
     expect(toggle().classList.contains('on')).toBe(false);
     click(button('Try it'));
     expect(host.querySelector('.fe-canvas [data-edit-tool]')).toBeNull();
+  });
+
+  test('the form can leave a field the schema requires unanswered, and the grip sits before the question', () => {
+    const fx = schemaFromText(fs.readFileSync(path.join(process.cwd(), 'tests/form/fixture.yaml'), 'utf8'), 'fixture.yaml');
+    const req = 'person';
+    expect(fx.classes.Visit.attributes.person.required).toBe(true);
+    const sent = [];
+    mount({ schema: fx, text: null, initial: { variation: 'intake' }, onSaveToBuilder: (forms) => sent.push(forms) });
+    const q = () => host.querySelector(`.fe-canvas [data-element="${req}"]`);
+    const prompt = () => q().querySelector('.prompt');
+    expect(prompt().firstElementChild.getAttribute('data-edit-tool')).toBe('drag');
+    const toggle = () => prompt().querySelector('[data-edit-tool="required"]');
+    expect(toggle().classList.contains('on')).toBe(true); // starts as the schema has it
+    expect(prompt().querySelector('.required')).toBeTruthy();
+    click(toggle());
+    expect(toggle().classList.contains('on')).toBe(false);
+    expect(prompt().querySelector('.required')).toBeTruthy(); // the schema's * stays
+    click(button('Save to Schema Builder'));
+    expect(sent[0].intake.slots[req].required).toBe(false);
+    // Try it: the form no longer marks or requires it.
+    click(button('Try it'));
+    expect(host.querySelector(`.fe-canvas [data-element="${req}"] .prompt .required`)).toBeNull();
+    click(button('Edit'));
+    click(toggle());
+    click(button('Save to Schema Builder'));
+    expect(sent[1].intake.slots?.[req]?.required).toBeUndefined(); // same as the schema: not stored
   });
 
   test('dragging a question onto another question\'s choice embeds it there; onto its section takes it out', () => {

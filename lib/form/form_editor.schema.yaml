@@ -682,7 +682,11 @@ slots:
   required:
     name: required
     title: Required
-    description: The question must be answered before the form can be submitted, even if the slot itself is optional.
+    description: >-
+      The form requires an answer before it can be submitted. It starts as the
+      field's own required setting (the red * in Schema Builder) and can differ
+      from it: tick it for an optional field, untick it to let the form leave a
+      required field unanswered.
     range: boolean
     annotations:
       column_width:

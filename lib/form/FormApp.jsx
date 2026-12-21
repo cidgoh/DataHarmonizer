@@ -35,9 +35,11 @@ const CHOOSE = '\u0000choose'; // pick.variation while a menu of forms waits for
  * onSavePage(pick): optional, offers "Save as one page" (this form, schema included).
  * reveal: show every element, whatever the rules say (the visual editor's
  * "Show all" view). initialView: { kind: 'all' } or { kind: 'section', id }
- * to open on, ahead of the page address. editTools(q): optional, controls
- * the visual form editor draws at the right of a question's wording, in front
- * of its required mark.
+ * to open on, ahead of the page address. editTools(q, where): optional,
+ * controls the visual form editor draws on a question: where 'start' at the
+ * far left of its header (before its number), 'end' at the right of its
+ * wording (before its required mark). With editTools, the red * marks what
+ * the schema requires; without, what the form requires.
  */
 export default function FormPage({ schema, initial = {}, onOpenSchema, onSavePage, notice: outerNotice, reveal = false, initialView = null, editTools = null }) {
   const allVariations = useMemo(() => formVariations(schema), [schema]);
@@ -603,10 +605,13 @@ function QuestionView({ q, ctx, number }) {
   return (
     <div className={`element question kind-${q.kind} ${enabled ? '' : 'is-disabled'} ${attentionWhy ? 'needs-attention' : ''} ${q.formRequired ? 'form-required' : ''}`} data-element={q.id} id={`e-${q.id}`}>
       <div className="prompt" id={promptId}>
+        {ctx.editTools?.(q, 'start')}
         {number && <span className="qnum">{number}</span>}
         {q.prompt ? <Html text={q.prompt} /> : <span className="html">{q.title}</span>}
-        {ctx.editTools?.(q)}
-        {q.required && <span className="required" title="Required">*</span>}
+        {ctx.editTools?.(q, 'end')}
+        {ctx.editTools
+          ? q.schemaRequired && <span className="required" title="Required by the schema">*</span>
+          : q.required && <span className="required" title="Required">*</span>}
         <HelpIcons ids={q.help} ctx={ctx} />
       </div>
       {hint && !q.prompt && <Html className="hint" text={hint} />}
