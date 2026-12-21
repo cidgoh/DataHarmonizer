@@ -52,7 +52,7 @@ Some forms end a section with a **Submit** button (it may have another label). P
 
 ### Saving your answers
 
-- **Save answers** downloads your answers as data of the form's schema: one record of its table, keyed by field (slot) name, with menu answers as the menu's values, numbers and yes/no as such, and several answers as a list. The file is in DataHarmonizer's JSON data format (`schema`, `version`, `in_language`, and `container` holding the record under the schema's Container attribute), so it also opens in DataHarmonizer on the same template. Nothing is sent anywhere: the form runs entirely in your browser, from this one page.
+- **Save answers** downloads your answers as data of the form's schema: one record of its table, keyed by field (slot) name, with menu answers as the menu's values, numbers and yes/no as such, and several answers as a list. The file is in DataHarmonizer's JSON data format (`schema`, `version`, `in_language`, and `container` holding the record under the schema's Container attribute), so it also opens in DataHarmonizer on the same template. A `form` object beside them records how the answers were presented: the form's `name`, `title`, `version`, `class` and `in_language`, the random order (`seed`, and the questions shown `reversed`) when the form shuffles, and when the answers were `saved` or `submitted`. DataHarmonizer ignores it. Nothing is sent anywhere: the form runs entirely in your browser, from this one page.
 - **Open answers** loads saved answers back into the same form: a DataHarmonizer JSON data file, a Container object, or a single record, as JSON or YAML. Fields the form doesn't have are left out, and you're told which; values that the form's rules set are worked out again by the rules.
 - **Print** prints the current page. Choose **All in one** first to print everything.
 - **Start over** clears every answer, after asking.
@@ -305,7 +305,7 @@ Two form settings vary the order respondents see, to even out order effects:
 - `randomize_questions: true` shuffles the questions within each section. Text blocks and references keep their places, and follow-up questions stay under the choice they follow.
 - `randomize_choices: true` shuffles the choices of each chip or option-list question. Exclusive choices, such as "None of the above", keep their places. An ordered scale is never shuffled: it is shown either as written or reversed. Long searchable menus and menus with nested values keep their order.
 
-Each respondent gets one order for the whole time they fill in the form. Saved answers hold only the data, so a form opened again from saved answers may show a new order. On the Form tab these are the **Randomize questions** and **Randomize choices** boxes, and **Ordered scale** on the Question choices table.
+Each respondent gets one order for the whole time they fill in the form. **Save answers** records it in the file's `form` object (`seed`, and the questions shown `reversed`), and **Open answers** brings the same order back. On the Form tab these are the **Randomize questions** and **Randomize choices** boxes, and **Ordered scale** on the Question choices table.
 
 ### Translations
 

@@ -25,7 +25,8 @@ describe('saving answers', () => {
     const m = fixture();
     const r = answered(m);
     const data = answersData(m, evaluate(m, r), r);
-    expect(Object.keys(data)).toEqual(['schema', 'version', 'in_language', 'container']);
+    expect(Object.keys(data)).toEqual(['schema', 'version', 'in_language', 'container', 'form']);
+    expect(data.form).toMatchObject({ name: 'intake', class: 'Visit', saved: expect.any(String) });
     expect(data.schema).toBe('https://example.com/form_test');
     const attr = containerAttribute(m.schema, m.className);
     expect(attr).toBe('visits');
@@ -46,6 +47,15 @@ describe('saving answers', () => {
 });
 
 describe('opening answers', () => {
+  test('the form object comes back; answers for another form are refused', () => {
+    const m = fixture();
+    const r = answered(m);
+    const data = answersData(m, evaluate(m, r), r, { seed: 1234, reversed: ['symptoms'], submitted: true });
+    expect(data.form).toMatchObject({ seed: 1234, reversed: ['symptoms'], submitted: expect.any(String) });
+    expect(responsesFromData(m, JSON.stringify(data)).form.seed).toBe(1234);
+    expect(() => responsesFromData(m, JSON.stringify({ ...data, form: { name: 'other' } }))).toThrow(/other/);
+  });
+
   test('saved data opens back to the same answers', () => {
     const m = fixture();
     const r = answered(m);
@@ -96,6 +106,6 @@ describe('Bail Options', () => {
       const [qid, v] = [t.slice(0, t.indexOf('=')), t.slice(t.indexOf('=') + 1)];
       expect([].concat(responses.values[qid] ?? [])).not.toContain(v);
     }
-    expect(answersData(m, st, responses)).toEqual(JSON.parse(text));
+    expect(answersData(m, st, responses).container).toEqual(JSON.parse(text).container);
   });
 });

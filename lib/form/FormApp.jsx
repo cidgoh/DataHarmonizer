@@ -116,7 +116,7 @@ function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice }) {
   const mainRef = useRef(null);
   const check = useMemo(() => makeChecker(model), [model]);
   // One question and choice order per respondent (see order.js).
-  const [seed] = useState(() => newSeed());
+  const [seed, setSeed] = useState(() => newSeed());
   const order = useMemo(() => presentationOrder(model, seed), [model, seed]);
 
   const state = useMemo(() => evaluate(model, responses), [model, responses]);
@@ -213,13 +213,20 @@ function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice }) {
   };
 
   // Answers are saved as data of the schema (DataHarmonizer's JSON data format).
+  const presentation = (submitted = false) => ({
+    seed: order.randomized ? seed : undefined,
+    reversed: order.randomized ? [...order.flipped] : [],
+    submitted,
+  });
   const saveAnswers = () => {
-    download(`${form.name}-answers.json`, JSON.stringify(answersData(model, state, responses), null, 2));
+    download(`${form.name}-answers.json`, JSON.stringify(answersData(model, state, responses, presentation()), null, 2));
   };
   const openAnswers = async (file) => {
     try {
-      const { responses: opened, notes: left } = responsesFromData(model, await file.text());
+      const { responses: opened, notes: left, form: saved } = responsesFromData(model, await file.text());
       setResponses(opened);
+      // The order the answers were given in, if the form shuffles.
+      if (Number.isInteger(saved?.seed)) setSeed(saved.seed);
       setNotes([]);
       setNotice(left.length ? left.join(' ') : null);
     } catch (e) {
@@ -259,7 +266,7 @@ function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice }) {
     }
     const at = new Date().toISOString();
     const file = `${form.name}-submitted.json`;
-    download(file, JSON.stringify(answersData(model, state, responses), null, 2));
+    download(file, JSON.stringify(answersData(model, state, responses, presentation(true)), null, 2));
     setAttempted(false);
     setSubmitted({ at, file });
     mainRef.current?.scrollTo?.({ top: 0 });
