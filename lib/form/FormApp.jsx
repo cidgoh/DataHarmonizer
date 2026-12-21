@@ -106,7 +106,8 @@ function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice }) {
   const [notes, setNotes] = useState([]); // messages shown in the side panel
   const [docId, setDocId] = useState(null);
   const [helpOpen, setHelpOpen] = useState(false);
-  const [view, setView] = useState(() => ({ kind: 'section', id: model.topSections[0]?.id }));
+  // The page shown: a section, or all in one. A link to #all or #section=<id> opens there.
+  const [view, setView] = useState(() => viewFromHash(model) ?? { kind: 'section', id: model.topSections[0]?.id });
   const [autoAdvance, setAutoAdvance] = useState(true);
   const [showProblems, setShowProblems] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
@@ -205,12 +206,29 @@ function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice }) {
   // The menu and the Back/Next order: top-level sections, each followed by
   // its parts when it shows them as pages.
   const nav = shownTop.flatMap((s) => [{ s, depth: 0 }, ...partsOf(s).map((k) => ({ s: k, depth: 1 }))]);
-  const go = (v) => {
+  const go = (v, { push = true } = {}) => {
+    if (push && (v.kind !== view.kind || v.id !== view.id)) pushView(model, v);
     setView(v);
     setNavOpen(false);
     mainRef.current?.scrollTo?.({ top: 0 });
     window.scrollTo?.({ top: 0 });
   };
+  // The browser's Back and Forward buttons move between the form's pages:
+  // each page change is a history entry of this page.
+  useEffect(() => {
+    try {
+      window.history.replaceState({ ...(window.history.state ?? {}), [HISTORY_KEY]: { form: model.form.name, view } }, '');
+    } catch { /* history unavailable */ }
+    const onPop = (e) => {
+      const saved = e.state?.[HISTORY_KEY];
+      if (!saved || saved.form !== model.form.name) return;
+      const v = saved.view;
+      if (v?.kind === 'all' || (v?.kind === 'section' && model.row(v.id))) go(v, { push: false });
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [model]);
 
   // Answers are saved as data of the schema (DataHarmonizer's JSON data format).
   const presentation = (submitted = false) => ({
@@ -602,6 +620,29 @@ function QuestionView({ q, ctx, number }) {
       })}
     </div>
   );
+}
+
+// ---- pages and the browser's history ---------------------------------------
+
+const HISTORY_KEY = 'dhFormView';
+
+const viewHash = (v) => (v.kind === 'all' ? '#all' : `#section=${encodeURIComponent(v.id ?? '')}`);
+
+/** A history entry for a page of the form, so the browser's Back button returns to it. */
+function pushView(model, v) {
+  try {
+    window.history.pushState({ [HISTORY_KEY]: { form: model.form.name, view: v } }, '', viewHash(v));
+  } catch { /* history unavailable, e.g. in a sandboxed frame */ }
+}
+
+/** The page a link's #all or #section=<id> names, if the form has it. */
+function viewFromHash(model) {
+  const h = typeof window !== 'undefined' ? window.location?.hash ?? '' : '';
+  if (h === '#all') return { kind: 'all' };
+  const m = /^#section=(.+)$/.exec(h);
+  if (!m) return null;
+  const id = decodeURIComponent(m[1]);
+  return model.kindOf(id) === 'section' ? { kind: 'section', id } : null;
 }
 
 function constraintHint(q) {

@@ -261,4 +261,27 @@ describe('form page', () => {
     await act(async () => { input.dispatchEvent(new Event('change', { bubbles: true })); await new Promise((r) => setTimeout(r, 20)); });
     expect(order()).toBe(first);
   });
+
+  test('the browser\'s Back and Forward buttons move between the form\'s pages', async () => {
+    window.history.replaceState(null, '', '#');
+    mount({ initial: { variation: 'intake' } });
+    const current = () => host.querySelector('.nav-list button.active')?.textContent;
+    const first = current();
+    const next = host.querySelector('.pager .btn.primary');
+    click(next);
+    const second = current();
+    expect(second).not.toBe(first);
+    expect(window.location.hash).toMatch(/^#section=/);
+    const wait = () => new Promise((r) => setTimeout(r, 30));
+    await act(async () => { window.history.back(); await wait(); });
+    expect(current()).toBe(first);
+    await act(async () => { window.history.forward(); await wait(); });
+    expect(current()).toBe(second);
+    // A link to a page opens there.
+    act(() => root.unmount());
+    host.remove();
+    mount({ initial: { variation: 'intake' } });
+    expect(current()).toBe(second);
+    window.history.replaceState(null, '', '#');
+  });
 });

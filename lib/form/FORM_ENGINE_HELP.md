@@ -10,6 +10,7 @@ This page shows one table (class) of a DataHarmonizer schema as a form. This hel
 - **All in one** shows every section on one page, which is handy for printing or a final check.
 - Some sections open as a list of parts. Choose a part to open it.
 - On a narrow screen, the menu button at the top left opens and closes the menu.
+- Your browser's **Back** and **Forward** buttons move between the pages of the form you've visited, so Back returns to the page you were just on rather than leaving the form. A page's address ends in `#section=` and its name, so you can bookmark or share a link that opens at that page.
 
 ### Answering
 
