@@ -621,6 +621,7 @@ function constraintHint(q) {
 function Control({ q, ctx, disabled, value, labelledBy }) {
   const onValue = (v) => ctx.onValue(q.id, v);
   const onBlur = () => ctx.onBlur(q.id);
+  if (q.kind === 'enum' && q.missingChoices) return <ApartControl q={q} ctx={ctx} disabled={disabled} value={value} labelledBy={labelledBy} onBlur={onBlur} />;
   if (q.kind === 'enum') {
     if (q.widget === 'chips') return <ChoiceChips q={q} ctx={ctx} disabled={disabled} labelledBy={labelledBy} />;
     if (q.widget === 'list') return <ChoiceList q={q} ctx={ctx} disabled={disabled} labelledBy={labelledBy} />;
@@ -662,11 +663,60 @@ function Control({ q, ctx, disabled, value, labelledBy }) {
   );
 }
 
-function ChoiceChips({ q, ctx, disabled, labelledBy }) {
+/** The question's choices in presented order, only those in `only` when given. */
+const presented = (ctx, q, only) => {
+  const keep = only ? new Set(only.map((c) => c.id)) : null;
+  return ctx.order.choices(q).filter((c) => ctx.state.shown(c.id) && (!keep || keep.has(c.id)));
+};
+
+/**
+ * A menu question whose missing-value codes show apart (missing_values_apart):
+ * the content values as the question's own widget, then "or" and the codes as
+ * chips, a list or a pulldown. Picking a code clears the content answers.
+ */
+function ApartControl({ q, ctx, disabled, value, labelledBy, onBlur }) {
+  const missing = q.missingChoices;
+  const missingValues = new Set(missing.map((c) => c.value));
+  const content = q.choices.filter((c) => !missingValues.has(c.value));
+  const values = Array.isArray(value) ? value : value === undefined || value === null || value === '' ? [] : [value];
+  const contentPicked = values.filter((v) => !missingValues.has(v));
+  const missingPicked = values.filter((v) => missingValues.has(v));
+  const qContent = { ...q, choices: content };
+  const qMissing = { ...q, choices: missing, multivalued: false };
+  const setContent = (v) => {
+    const list = Array.isArray(v) ? v : v ? [v] : [];
+    ctx.onValue(q.id, q.multivalued ? list : list[0] ?? '');
+  };
+  const setMissing = (v) => ctx.onValue(q.id, v ? (q.multivalued ? [v] : v) : '');
+  const inline = ctx.model.form.menuBesideInput;
+  let main;
+  if (q.widget === 'chips') main = <ChoiceChips q={q} ctx={ctx} disabled={disabled} labelledBy={labelledBy} only={content} />;
+  else if (q.widget === 'list') main = <ChoiceList q={q} ctx={ctx} disabled={disabled} labelledBy={labelledBy} only={content} />;
+  else {
+    main = <EditorField q={qContent} kind={q.multivalued ? 'multi' : 'select'} value={q.multivalued ? contentPicked : contentPicked[0] ?? ''}
+      disabled={disabled} onValue={setContent} labelledBy={labelledBy} onBlur={onBlur} />;
+  }
+  return (
+    <div className={`with-menu missing-apart ${inline ? 'inline' : ''}`}>
+      {main}
+      <div className="or-choose">
+        <span className="muted">or</span>
+        {q.extraWidget === 'chips'
+          ? <ChoiceChips q={q} ctx={ctx} disabled={disabled} labelledBy={labelledBy} only={missing} />
+          : q.extraWidget === 'list'
+            ? <ChoiceList q={q} ctx={ctx} disabled={disabled} labelledBy={labelledBy} inline only={missing} />
+            : <EditorField q={qMissing} kind="select" value={missingPicked[0] ?? ''} disabled={disabled} onValue={setMissing}
+              labelledBy={labelledBy} onBlur={onBlur} placeholder="Missing value…" />}
+      </div>
+    </div>
+  );
+}
+
+function ChoiceChips({ q, ctx, disabled, labelledBy, only }) {
   const { state, responses } = ctx;
   return (
     <div className="chips" role={q.multivalued ? 'group' : 'radiogroup'} aria-labelledby={labelledBy}>
-      {ctx.order.choices(q).filter((c) => state.shown(c.id)).map((c) => {
+      {presented(ctx, q, only).map((c) => {
         const on = state.selected.has(c.id);
         const byRule = on && !pickedBy(q, responses, c);
         const off = disabled || !state.enabled(c.id);
@@ -687,17 +737,24 @@ function pickedBy(q, responses, c) {
   return Array.isArray(v) ? v.includes(c.value) : v === c.value;
 }
 
-function ChoiceList({ q, ctx, disabled, labelledBy, inline = false }) {
+function ChoiceList({ q, ctx, disabled, labelledBy, inline = false, only }) {
   const { state, responses } = ctx;
+  const list = presented(ctx, q, only);
+  // Values from several enumerations: each enumeration's title heads its values.
+  const grouped = new Set(list.map((c) => c.enumName ?? '')).size > 1;
   return (
     <div className={`options ${inline ? 'inline' : ''}`} role={q.multivalued ? 'group' : 'radiogroup'} aria-labelledby={labelledBy}>
-      {ctx.order.choices(q).filter((c) => state.shown(c.id)).map((c) => {
+      {list.map((c, i) => {
+        const heading = grouped && (i === 0 || list[i - 1].enumName !== c.enumName)
+          ? <div key={`h-${c.enumName}`} className="option-heading" role="presentation">{c.enumTitle || c.enumName}</div> : null;
         const on = state.selected.has(c.id);
         const byRule = on && !pickedBy(q, responses, c);
         const off = disabled || !state.enabled(c.id);
         const role = q.multivalued && !c.exclusive ? 'checkbox' : 'radio';
         return (
-          <div key={c.id} className={`option ${on ? 'on' : ''} ${off ? 'is-disabled' : ''} ${byRule ? 'by-rule' : ''}`} style={c.depth ? { marginLeft: c.depth * 24 } : undefined}>
+          <React.Fragment key={c.id}>
+          {heading}
+          <div className={`option ${on ? 'on' : ''} ${off ? 'is-disabled' : ''} ${byRule ? 'by-rule' : ''}`} style={c.depth ? { marginLeft: c.depth * 24 } : undefined}>
             <button type="button" role={role} aria-checked={on} disabled={off} className="option-hit" onClick={() => ctx.onChoice(c.id)} id={`c-${c.id}`}>
               <span className={`mark ${role}`} aria-hidden="true">{on && <Icon name={role === 'radio' ? 'dot' : 'check'} />}</span>
               <span className="option-body">
@@ -708,6 +765,7 @@ function ChoiceList({ q, ctx, disabled, labelledBy, inline = false }) {
             <HelpIcons ids={c.help} ctx={ctx} />
             {byRule && <span className="rule-note" title="Selected by the form's rules">auto</span>}
           </div>
+          </React.Fragment>
         );
       })}
     </div>
@@ -716,16 +774,35 @@ function ChoiceList({ q, ctx, disabled, labelledBy, inline = false }) {
 
 // ---- DataHarmonizer editors in a form field ---------------------------------
 
+/**
+ * A menu's options; when the values come from more than one enumeration,
+ * each enumeration's values are headed by its title (a heading that can't be picked).
+ */
+function menuSource(choices) {
+  const grouped = new Set(choices.map((c) => c.enumName ?? '')).size > 1;
+  const out = [];
+  let last = null;
+  for (const c of choices) {
+    const group = c.enumName ?? '';
+    if (grouped && group !== last) {
+      out.push({ _id: `\u0000${group}`, label: c.enumTitle || group, isGroupHeader: true, optgroup: group });
+      last = group;
+    }
+    out.push({ _id: c.value, label: plain(c.label), depth: c.depth, ...(grouped ? { optgroup: group } : {}) });
+  }
+  return out;
+}
+
 function columnFor(q, kind) {
   if (kind === 'select' || kind === 'multi') {
-    const source = q.choices.map((c) => ({ _id: c.value, label: plain(c.label), depth: c.depth }));
+    const source = menuSource(q.choices);
     return makeColumn({ source, multivalued: kind === 'multi' }, 0, { multivaluedDelimiter: DELIM });
   }
   if (kind === 'date' || kind === 'datetime' || kind === 'time') {
     const col = makeColumn({ type: `dh.${kind}` }, 0, DATE_FORMATS);
     if (q.choices.length) {
       // The slot's menu (e.g. missing-value codes) beside the calendar.
-      const source = q.choices.map((c) => ({ _id: c.value, label: plain(c.label), depth: c.depth }));
+      const source = menuSource(q.choices);
       const menu = makeColumn({ source }, 0, {});
       col.source = source;
       col.optionById = menu.optionById;

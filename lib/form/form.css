@@ -327,6 +327,9 @@ textarea.field { max-width: none; resize: vertical; }
 .or-choose { display: flex; align-items: center; gap: 10px; }
 .option-body { display: flex; flex-direction: column; gap: 2px; }
 .option-hint { color: var(--muted); font-size: 0.85rem; }
+/* A heading over each enumeration's values when a question's menu joins several (not a choice). */
+.option-heading { color: var(--muted); font-size: 0.78rem; font-weight: 650; text-transform: uppercase; letter-spacing: 0.03em; margin: 6px 0 -2px 4px; }
+.option-heading:first-child { margin-top: 0; }
 .option-hint p { margin: 0; }
 .doc-dialog.wide { width: min(860px, 94vw); }
 .markdown h2 { font-size: 1.3rem; margin: 1.2em 0 0.4em; }

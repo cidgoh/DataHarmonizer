@@ -50,6 +50,7 @@ classes:
       - randomize_questions
       - randomize_choices
       - menu_beside_input
+      - missing_values_apart
     slot_usage:
       name:
         name: name
@@ -545,6 +546,16 @@ slots:
       Where a typed answer can also be a menu value (such as a missing-value
       code), put a pulldown of the menu on the same line as the box, instead
       of "or" and the menu under it.
+    range: boolean
+  missing_values_apart:
+    name: missing_values_apart
+    title: Missing values apart
+    description: >-
+      Where a question's menu joins a content menu with a missing-value menu
+      (such as NullValueMenu), show the missing values apart, after "or", as
+      chips or a second pulldown, so an answer is easy to tell from a note
+      that it is missing. Picking one clears the other answers. A menu counts
+      as a missing-value menu when its name says "null value" or "missing".
     range: boolean
 
   # Sections
