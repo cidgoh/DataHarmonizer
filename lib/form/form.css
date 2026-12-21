@@ -128,14 +128,14 @@ body { margin: 0; }
 .option.on { border-color: var(--primary); background: var(--primary-soft); }
 .option.is-disabled { opacity: 0.55; }
 .option-hit {
-  flex: 1; display: flex; align-items: flex-start; gap: 12px; padding: 10px 12px;
+  flex: 1; display: flex; align-items: flex-start; gap: 12px; padding: 5px 7px;
   border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; border-radius: 10px;
 }
 .option-hit:disabled { cursor: not-allowed; }
 .option-text p { margin: 0; }
 .option-text p + p { margin-top: 6px; }
-.option .help-icons { padding: 8px 6px 0 0; }
-.option .field.inline { margin: 8px 10px 10px 0; max-width: 260px; }
+.option .help-icons { padding: 3px 6px 0 0; }
+.option .field.inline { margin: 3px 10px 5px 0; max-width: 260px; }
 .rule-note { align-self: center; margin-right: 10px; font-size: 0.7rem; padding: 1px 6px; border-radius: 6px; background: var(--ok-soft); color: var(--ok); }
 
 .mark {
@@ -150,7 +150,7 @@ body { margin: 0; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip {
-  display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; min-height: 34px;
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 12px; min-height: 30px;
   border: 1px solid var(--line); border-radius: 999px; background: var(--surface);
   font: inherit; font-size: 0.95rem; color: inherit;
 }
@@ -169,7 +169,7 @@ button.chip:hover:not(:disabled) { border-color: #b9c3dc; }
 .button-text p { margin: 0; }
 
 .field {
-  width: 100%; max-width: 520px; padding: 10px 12px; font: inherit;
+  width: 100%; max-width: 520px; padding: 5px 7px; font: inherit;
   border: 1px solid var(--line); border-radius: 10px; background: var(--surface);
 }
 .field:focus { outline: 2px solid var(--primary); outline-offset: 1px; border-color: transparent; }
@@ -249,6 +249,11 @@ textarea.field { max-width: none; resize: vertical; }
 .html th, .html td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
 .html th { background: var(--bg); }
 .html td p, .html th p { margin: 0; }
+/* An answer's own text has no paragraph gap under it (it read as an extra blank line). */
+.option .html p, .chip .html p, .option-hint p { margin: 0; }
+.option .html p + p { margin-top: 6px; }
+/* Answers sit a little in from the question's edges. */
+.answer { margin: 0 10px; }
 
 /* References and parts ------------------------------------------------------ */
 .references { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
@@ -307,11 +312,11 @@ textarea.field { max-width: none; resize: vertical; }
 .field-problem { display: flex; align-items: center; gap: 6px; color: var(--alert); font-size: 0.88rem; margin-top: 6px; }
 .field-problem .icon { width: 16px; height: 16px; }
 .field.number { max-width: 220px; }
-.editor-field { position: relative; display: flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; max-width: 520px; }
+.editor-field { position: relative; display: flex; align-items: center; gap: 8px; min-height: 34px; cursor: pointer; max-width: 520px; }
 .editor-field.kind-date, .editor-field.kind-time, .editor-field.kind-datetime { max-width: 260px; }
 .editor-field > .icon { margin-left: auto; color: var(--muted); width: 18px; height: 18px; }
 .editor-field.editing { padding: 0; cursor: default; }
-.editor-field.editing .dhg-input { height: 40px; border-radius: 8px; font-size: 1rem; padding: 0 10px; }
+.editor-field.editing .dhg-input { height: 34px; border-radius: 8px; font-size: 1rem; padding: 0 7px; }
 .editor-field.is-disabled { opacity: 0.55; cursor: not-allowed; }
 .editor-field .placeholder { color: var(--muted); }
 .value-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 0; }

@@ -575,15 +575,17 @@ function QuestionView({ q, ctx, number }) {
         <HelpIcons ids={q.help} ctx={ctx} />
       </div>
       {hint && !q.prompt && <Html className="hint" text={hint} />}
-      <Control q={q} ctx={ctx} disabled={!enabled} value={value} labelledBy={promptId} />
-      {constraintHint(q) && <div className="field-hint">{constraintHint(q)}</div>}
-      {showProblem && <div className="field-problem" role="alert"><Icon name="alert" /> {problem}</div>}
-      {attentionWhy && !showProblem && <div className="field-problem" role="alert"><Icon name="alert" /> {attentionWhy}</div>}
-      {q.finishButton && (
-        <div className="question-buttons">
-          <button className="btn tonal" disabled={!enabled || !state.enabled(`finished:${q.id}`) || !state.shown(`finished:${q.id}`)} onClick={() => ctx.onFinished(q)}>{q.finishButton}</button>
-        </div>
-      )}
+      <div className="answer">
+        <Control q={q} ctx={ctx} disabled={!enabled} value={value} labelledBy={promptId} />
+        {constraintHint(q) && <div className="field-hint">{constraintHint(q)}</div>}
+        {showProblem && <div className="field-problem" role="alert"><Icon name="alert" /> {problem}</div>}
+        {attentionWhy && !showProblem && <div className="field-problem" role="alert"><Icon name="alert" /> {attentionWhy}</div>}
+        {q.finishButton && (
+          <div className="question-buttons">
+            <button className="btn tonal" disabled={!enabled || !state.enabled(`finished:${q.id}`) || !state.shown(`finished:${q.id}`)} onClick={() => ctx.onFinished(q)}>{q.finishButton}</button>
+          </div>
+        )}
+      </div>
       {selectedChoices.map((c) => {
         const ups = model.followUps(c.id).filter((f) => state.shown(f.id));
         if (!ups.length) return null;
