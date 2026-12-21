@@ -2,6 +2,8 @@
 
 How a DataHarmonizer schema's tables become forms, and how the Form tab lays them out. The forms are kept in the schema's `extensions.forms` and shown by form.html.
 
+[TOC]
+
 ## Any schema works
 
 Any DataHarmonizer (LinkML) schema can be shown as a form, with no special marking. In Schema Editor, select a schema, open the **Form** tab and press **Demo form** to try it.
@@ -148,6 +150,27 @@ sections:
 A Submit button checks the whole form before it saves the answers (see "Submitting" in the form's own Form Engine Help); the saved file has a `submitted` time. On the Form tab it is the **Submit button** column of the Sections table.
 
 Questions in a questionnaire section are numbered. Slots of the class that no section places are added at the end under "More questions", unless the variation sets `unplaced: omit` or the slot's settings say `omit: true`.
+
+## Section types
+
+A section's type changes how it looks, not what it does. Every type can hold questions, text blocks, references and parts, and rules work the same way in all of them.
+
+- **questionnaire** (the default): questions to answer. Its questions are numbered, and the menu shows it with a list icon.
+- **content**: text to read, such as an introduction or instructions. Questions in it are not numbered, and the menu shows a page icon.
+- **report**: a page of text blocks that rules show or hide by the answers, such as a summary. Nothing writes the summary by itself: you write each block, usually with `initially: hidden`, and give it a rule that shows it when the answers call for it. Questions are not numbered, and the layout is tighter, with no lines between items.
+- **printable_form**: a page laid out for printing, such as a paper form to sign. Like a report, it is unnumbered and tightly laid out. Pair it with `choices_as: list` in the form settings so every menu prints as boxes to tick by pencil.
+
+In Bail Options, the "Submissions Document" section is a report. Its blocks, such as "CONCERN: The accused is not ordinarily a resident of BC.", start hidden, and each has a rule that shows it when the matching answer is given.
+
+## How rules work with sections
+
+- A rule can `show`, `hide`, `enable` or `disable` a section, a part, a question, a menu value, a text block or a button, by its name.
+- A section that starts hidden (`initially: hidden`) stays off the form and out of the menu until a rule shows it. A disabled section is shown greyed out, and nothing in it can be answered until a rule enables it.
+- Showing an item also shows the sections and the question it sits in, so a rule that shows one report block makes its report section appear too.
+- Questions that are hidden or disabled are not checked: a required question only needs an answer while it can be seen and answered.
+- A section whose questions are all marked **Omit**, with nothing else in it, is left off the form.
+- A rule can also test what is on screen: in `form_conditions`, a section or text block name with `true` holds while it is shown, and `false` while it is not.
+- Rules run in order and a later rule wins, so put a general rule first and the exceptions after it.
 
 ## Question settings: slots
 

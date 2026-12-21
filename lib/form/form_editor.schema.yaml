@@ -956,7 +956,7 @@ enums:
         description: Text to read, such as an introduction or instructions.
       report:
         text: report
-        description: A summary built from the answers.
+        description: A page of text blocks that rules show or hide by the answers, such as a summary. Its questions aren't numbered.
       printable_form:
         text: printable_form
         description: A page laid out for printing, such as a paper form to sign.
