@@ -27,7 +27,7 @@ import { reconcileGroups } from './formSync.js';
 import { openHtmlEditor, mountHtmlEditor } from './htmlEditor.js';
 import {
   tablesToForm, withForm, yamlWithForm, locate, setCell, linkId, moveItem, addText, addSection,
-  removeItem, renameId, addMessage, removeMessage, addRule, addCondition, removeCondition,
+  removeItem, renameId, canEmbed, embed, addMessage, removeMessage, addRule, addCondition, removeCondition,
   removeRule, rulesFor, messagesFor, messageUses, pickerMenus, conditionTests,
   RULE_ACTIONS, ids, joinIds, elementIdFrom, labelOf,
 } from './formEdit.js';
@@ -311,7 +311,73 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar 
   }, [sel, mode, showAll, model]);
 
   const startPick = (label, fn) => setPicking({ label, apply: fn });
-  // Edit mode's controls on each question: Required (the form's own setting).
+  // Dragging a question (by its grip, or from the outline) onto a choice of
+  // another question embeds it after that choice; onto a question whose menu
+  // is a pulldown, a small menu asks which choice; onto its section, out of
+  // any question.
+  const dragging = useRef(null);
+  const [dropAt, setDropAt] = useState(null); // the element id under the drag
+  const [chooser, setChooser] = useState(null); // { q, target, x, y }
+  const dropTarget = (e) => {
+    const q = dragging.current;
+    if (!q) return null;
+    const choice = e.target?.closest?.('.choice[id^="c-"], .option-hit[id^="c-"]');
+    if (choice) {
+      const id = choice.id.slice(2);
+      const eq = id.indexOf('=');
+      const target = id.slice(0, eq);
+      return canEmbed(tables, q, target, menus) ? { kind: 'choice', id, target, value: id.slice(eq + 1) } : null;
+    }
+    const el = e.target?.closest?.('.element.question[data-element]');
+    if (el) {
+      const target = el.getAttribute('data-element');
+      if (target === q) return null;
+      return canEmbed(tables, q, target, menus) ? { kind: 'question', id: target, target } : null;
+    }
+    const sec = e.target?.closest?.('section[id^="section-"]');
+    const row = tables.items.find((r) => r.name === q);
+    if (sec && row?.follows) return { kind: 'section', id: sec.id.slice('section-'.length) };
+    return null;
+  };
+  const onDragOver = (e) => {
+    if (!dragging.current) return;
+    const t = dropTarget(e);
+    if (!t) { if (dropAt) setDropAt(null); return; }
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+    if (dropAt !== t.id) setDropAt(t.id);
+  };
+  const onDrop = (e) => {
+    const q = dragging.current;
+    const t = q && dropTarget(e);
+    dragging.current = null;
+    setDropAt(null);
+    if (!t) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (t.kind === 'choice') apply((x) => embed(x, q, t.target, t.value));
+    else if (t.kind === 'section') apply((x) => embed(x, q));
+    else {
+      const values = menus.valuesOf.get(t.target) ?? [];
+      if (values.length === 1) apply((x) => embed(x, q, t.target, values[0]));
+      else {
+        const c = canvasRef.current?.getBoundingClientRect?.() ?? { left: 0, top: 0 };
+        setChooser({ q, target: t.target, x: (e.clientX ?? 0) - c.left + (canvasRef.current?.scrollLeft ?? 0), y: (e.clientY ?? 0) - c.top + (canvasRef.current?.scrollTop ?? 0) });
+      }
+    }
+    select(q, { scroll: false });
+  };
+  const startDrag = (id) => (e) => {
+    e.stopPropagation();
+    dragging.current = id;
+    try { e.dataTransfer?.setData('text/plain', id); } catch { /* some browsers */ }
+    if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+  };
+  const endDrag = () => { dragging.current = null; setDropAt(null); };
+  useEffect(() => { setChooser(null); }, [mode, variation]);
+
+  // Edit mode's controls on each question: a grip to drag it, and Required
+  // (the form's own setting).
   const editTools = useCallback((q) => {
     const i = (tables.items ?? []).findIndex((r) => r.name === q.id && (r.kind || 'question') === 'question');
     if (i < 0) return null;
@@ -321,6 +387,15 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar 
       : (q.slot?.required ? 'The field is already required by the schema. Click to require it on the form too.' : 'Click to require an answer on this form.');
     return (
       <span className="fe-q-tools">
+        <span
+          className="fe-grip"
+          data-edit-tool="drag"
+          draggable
+          onDragStart={startDrag(q.id)}
+          onDragEnd={endDrag}
+          title="Drag onto a choice of another question to show this question after that choice; drag onto its section to take it out again"
+          aria-label={`Drag ${q.id}`}
+        >⠿</span>
         <button
           type="button"
           data-edit-tool="required"
@@ -332,6 +407,7 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar 
         >Required</button>
       </span>
     );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tables, apply]);
   const pageInitial = useMemo(() => ({ variation, menu: [variation] }), [variation]);
   const problems = model.problems ?? [];
@@ -388,6 +464,8 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar 
           apply={apply}
           loc={loc}
           onSelectAfter={(id) => select(id)}
+          onDragStart={startDrag}
+          onDragEnd={endDrag}
         />
         <main
           className={`fe-canvas mode-${mode}`}
@@ -395,8 +473,21 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar 
           onMouseDownCapture={onDown}
           onClickCapture={onClick}
           onDoubleClickCapture={onDouble}
+          onDragOver={onDragOver}
+          onDrop={onDrop}
+          onDragLeave={(e) => { if (e.target === canvasRef.current) setDropAt(null); }}
         >
           <style>{css}</style>
+          {dropAt && <style>{`.fe-canvas [data-element="${attr(dropAt)}"], .fe-canvas [id="c-${attr(dropAt)}"], .fe-canvas [id="section-${attr(dropAt)}"] { outline: 3px dashed var(--fe-pick) !important; outline-offset: 2px; background: rgb(123 63 211 / 8%); }`}</style>}
+          {chooser && (
+            <div className="fe-chooser" style={{ top: chooser.y, left: chooser.x }} role="menu" aria-label={`Embed ${chooser.q} after which choice of ${chooser.target}?`}>
+              <div className="fe-chooser-head">Show <code>{chooser.q}</code> after which answer to <code>{chooser.target}</code>?</div>
+              {(menus.valuesOf.get(chooser.target) ?? []).map((v) => (
+                <button key={v} role="menuitem" className="fe-chooser-item" onClick={() => { apply((x) => embed(x, chooser.q, chooser.target, v)); setChooser(null); }}>{v}</button>
+              ))}
+              <button className="btn small" onClick={() => setChooser(null)}>Cancel</button>
+            </div>
+          )}
           {inline && (
             <InlineEditor
               key={`${inline.id}:${inline.field}`}
@@ -492,7 +583,7 @@ function InlineEditor({ canvas, edit, onSave, onCancel }) {
 
 // ---- outline ---------------------------------------------------------------
 
-function Outline({ tables, sel, onSelect, apply, loc, onSelectAfter }) {
+function Outline({ tables, sel, onSelect, apply, loc, onSelectAfter, onDragStart, onDragEnd }) {
   const sections = tables.sections ?? [];
   const items = tables.items ?? [];
   const kids = new Map();
@@ -511,7 +602,10 @@ function Outline({ tables, sel, onSelect, apply, loc, onSelectAfter }) {
       <button
         className={`fe-node kind-${r.kind || 'question'} ${r.follows ? 'is-follow' : ''} ${sel === r.name ? 'on' : ''} ${r.omit ? 'is-omitted' : ''}`}
         onClick={() => onSelect(r.name)}
-        title={r.name}
+        title={(r.kind || 'question') === 'question' ? `${r.name}: drag onto a choice of another question on the form to show it after that choice` : r.name}
+        draggable={(r.kind || 'question') === 'question'}
+        onDragStart={(r.kind || 'question') === 'question' ? onDragStart(r.name) : undefined}
+        onDragEnd={onDragEnd}
       >
         <span className="fe-kind">{(r.kind || 'question')[0].toUpperCase()}</span>{itemLabel(r)}
       </button>

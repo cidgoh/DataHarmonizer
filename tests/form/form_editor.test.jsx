@@ -8,7 +8,7 @@ import { schemaFromText } from '@/lib/form/load.js';
 import { variationToTables } from '@/lib/form/formTables.js';
 import {
   locate, rulesFor, addMessage, linkId, tablesToForm, yamlWithForm, moveItem, addRule, addText,
-  removeMessage, elementIdFrom, pickerMenus, setCell, ruleGroups, renameId, removeItem, messageOptions,
+  removeMessage, elementIdFrom, pickerMenus, setCell, ruleGroups, renameId, removeItem, messageOptions, canEmbed, embed,
 } from '@/lib/form/formEdit.js';
 
 // The visual form editor (form_editor.html): its editing helpers, and the
@@ -104,6 +104,17 @@ describe('formEdit helpers', () => {
     expect(removeItem(t, q)).toBe(t);
     const tb = addText(t, { section: 'section_1' });
     expect(removeItem(tb.tables, tb.index).items.length).toBe(t.items.length);
+  });
+
+  test('canEmbed refuses itself, menu-less questions and loops', () => {
+    let t = fresh();
+    const m = pickerMenus(t, schema, cls);
+    expect(canEmbed(t, 'IDAU1OII', 'IDANSKAI', m)).toBe(true);
+    expect(canEmbed(t, 'IDAU1OII', 'IDAU1OII', m)).toBe(false);
+    t = embed(t, 'IDAU1OII', 'IDANSKAI', 'yes');
+    expect(canEmbed(t, 'IDANSKAI', 'IDAU1OII', m)).toBe(false);
+    expect(t.items.find((r) => r.name === 'IDAU1OII')).toMatchObject({ follows: 'IDANSKAI', follows_value: 'yes' });
+    expect(embed(t, 'IDAU1OII').items.find((r) => r.name === 'IDAU1OII')).toMatchObject({ follows: '', follows_value: '' });
   });
 
   test('yamlWithForm replaces one form and keeps the rest of the text', () => {
@@ -270,6 +281,33 @@ describe('the form editor page', () => {
     expect(toggle().classList.contains('on')).toBe(false);
     click(button('Try it'));
     expect(host.querySelector('.fe-canvas [data-edit-tool]')).toBeNull();
+  });
+
+  test('dragging a question onto another question\'s choice embeds it there; onto its section takes it out', () => {
+    const sent = [];
+    mount({ onSaveToBuilder: (forms) => sent.push(forms) });
+    const fire = (el, type) => act(() => { el.dispatchEvent(new Event(type, { bubbles: true, cancelable: true })); });
+    const grip = host.querySelector('.fe-canvas [data-element="IDAU1OII"] [data-edit-tool="drag"]');
+    expect(grip.getAttribute('draggable')).toBe('true');
+    fire(grip, 'dragstart');
+    const choice = host.querySelector('.fe-canvas [id="c-IDANSKAI=yes"]');
+    expect(choice).toBeTruthy();
+    fire(choice, 'dragover');
+    fire(choice, 'drop');
+    click(button('Save to Schema Builder'));
+    expect(sent[0].bail_options.slots.IDAU1OII.follows).toBe('IDANSKAI=yes');
+    // It now shows under that choice.
+    expect(host.querySelector('.fe-canvas [data-element="IDANSKAI"] .followups [data-element="IDAU1OII"]')).toBeTruthy();
+    // Into its own follow-up would loop: refused.
+    fire(host.querySelector('.fe-canvas [data-element="IDANSKAI"] > .prompt [data-edit-tool="drag"]'), 'dragstart');
+    fire(host.querySelector('.fe-canvas [id="c-IDAU1OII=yes"]'), 'drop');
+    click(button('Save to Schema Builder'));
+    expect(sent[1].bail_options.slots.IDANSKAI?.follows ?? '').toBe('');
+    // Dragged onto its section, it is no longer embedded.
+    fire(host.querySelector('.fe-canvas [data-element="IDAU1OII"] [data-edit-tool="drag"]'), 'dragstart');
+    fire(host.querySelector('.fe-canvas [id="section-section_1"] .section-title'), 'drop');
+    click(button('Save to Schema Builder'));
+    expect(sent[2].bail_options.slots.IDAU1OII?.follows ?? '').toBe('');
   });
 
   test('Pick sets a field from the next click on the form, and Undo takes it back', () => {
