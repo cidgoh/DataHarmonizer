@@ -1,0 +1,832 @@
+// The visual form editor (web/form_editor.html, built to
+// web/dist/form_editor.html). The form is shown as the form page draws it,
+// with an outline of its sections on the left and, on the right, the settings,
+// rules and messages of whatever part of the form is selected.
+//
+//   Edit mode: a click on the form selects a section, question, menu value,
+//     text block, reference, help icon or Finished response button. A double
+//     click edits its wording. Every element is shown, whatever the rules say,
+//     unless "Show all" is off; elements the rules hide at the start are faded.
+//   Try it: the form works as respondents see it, so rules can be tried out.
+//
+// Edits go to the same tables as Schema Editor's Form tab (formTables.js) and
+// are written back with tablesToVariation(), so both editors make the same
+// extensions.forms.<form name>. Pickers list what a field can link to, and
+// "Pick" takes the next element clicked on the form, as the old Xopus editor
+// did with its id tags.
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import FormPage from './FormApp.jsx';
+import { Html } from './html.jsx';
+import { buildFormModel, formVariations, formClasses } from './model.js';
+import { evaluate, emptyResponses } from './engine.js';
+import { variationToTables } from './formTables.js';
+import { tableFields } from './editorSchema.js';
+import { reconcileGroups } from './formSync.js';
+import { openHtmlEditor } from './htmlEditor.js';
+import {
+  tablesToForm, withForm, yamlWithForm, locate, setCell, linkId, moveItem, addText, addSection,
+  removeItem, renameId, addMessage, removeMessage, addRule, addCondition, removeCondition,
+  removeRule, rulesFor, messagesFor, messageUses, pickerMenus, conditionTests,
+  RULE_ACTIONS, ids, joinIds, elementIdFrom, labelOf,
+} from './formEdit.js';
+import YAML from 'yaml';
+
+const KIND_LABEL = {
+  section: 'Section', question: 'Question', text: 'Text block', reference: 'Reference',
+  choice: 'Menu value', button: 'Finished response button', message: 'Message',
+};
+const QUESTION_ONLY = new Set(['required', 'widget', 'follows', 'follows_value', 'finish_button', 'placeholder', 'omit']);
+const ACTION_LABEL = { set: 'Set', clear: 'Clear', show: 'Show', hide: 'Hide', enable: 'Enable', disable: 'Disable' };
+
+const formsOf = (schema) => {
+  const ext = schema?.extensions?.forms;
+  if (!ext || typeof ext !== 'object') return {};
+  return ('value' in ext ? ext.value : ext) ?? {};
+};
+
+const attr = (s) => String(s).replace(/["\\]/g, '\\$&');
+
+function download(text, fileName, type = 'text/yaml') {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/**
+ * The editor. schema: a LinkML schema with induced class attributes; text:
+ * its YAML (kept as is on download, but for the forms); initial: { variation };
+ * onSaveToBuilder(forms): optional, sends edited forms back to Schema Builder.
+ */
+export default function FormEditor({ schema: schema0, text, initial = {}, onSaveToBuilder, onOpenSchema, fileName }) {
+  const [schema, setSchema] = useState(schema0);
+  const variations = formVariations(schema);
+  const [variation, setVariation] = useState(() => {
+    const v = initial.variation;
+    return v && variations.some((x) => x.name === v) ? v : variations[0]?.name ?? null;
+  });
+  const edited = useRef({}); // form name -> the form as last edited
+  const [dirty, setDirty] = useState(false);
+  const [savedNote, setSavedNote] = useState('');
+
+  const onForm = useCallback((name, form, changed) => {
+    edited.current[name] = form;
+    if (changed) {
+      setDirty(true);
+      setSavedNote('');
+    }
+  }, []);
+
+  const withEdits = useCallback(() => {
+    let s = schema;
+    for (const [n, f] of Object.entries(edited.current)) s = withForm(s, n, f);
+    return s;
+  }, [schema]);
+
+  const switchTo = (name) => {
+    setSchema(withEdits());
+    edited.current = { ...edited.current };
+    setVariation(name);
+  };
+
+  const startForm = (cls) => {
+    let sections = [];
+    try {
+      const m = buildFormModel(schema, { className: cls });
+      sections = m.topSections.map((s) => ({ name: s.id, title: s.title, items: s.items.map((i) => i.id) }));
+    } catch { sections = []; }
+    const names = new Set(Object.keys(formsOf(schema)));
+    let name = `${cls}_form`;
+    for (let n = 2; names.has(name); n++) name = `${cls}_form_${n}`;
+    const form = { title: schema.classes[cls]?.title || cls, class: cls, sections };
+    edited.current[name] = form;
+    setSchema(withForm(withEdits(), name, form));
+    setVariation(name);
+    setDirty(true);
+  };
+
+  const saveYaml = () => {
+    let out;
+    if (text) {
+      out = text;
+      for (const [n, f] of Object.entries(edited.current)) out = yamlWithForm(out, n, f);
+    } else {
+      out = YAML.stringify(withEdits(), { lineWidth: 0 });
+    }
+    download(out, fileName || `${schema.name || 'schema'}.yaml`);
+    setDirty(false);
+    setSavedNote('Downloaded the schema.');
+  };
+  const saveToBuilder = () => {
+    onSaveToBuilder(structuredClone(edited.current));
+    setDirty(false);
+    setSavedNote('Sent to Schema Builder. Save the schema there to keep it.');
+  };
+
+  if (!variation) {
+    const classes = formClasses(schema);
+    return (
+      <div className="fe-empty">
+        <h1>Form editor</h1>
+        <p>This schema has no form yet. Start one from a table:</p>
+        <ul>{classes.map((c) => <li key={c.name}><button className="btn" onClick={() => startForm(c.name)}>{c.title}</button></li>)}</ul>
+        {onOpenSchema && <OpenButton onFile={onOpenSchema} />}
+      </div>
+    );
+  }
+
+  return (
+    <VariationEditor
+      key={variation}
+      schema={schema}
+      variation={variation}
+      variations={variations}
+      onSwitch={switchTo}
+      onForm={onForm}
+      bar={(
+        <>
+          {savedNote && <span className="fe-note">{savedNote}</span>}
+          {onSaveToBuilder && <button className="btn primary" onClick={saveToBuilder} title="Put the edited forms back in Schema Builder's schema">Save to Schema Builder</button>}
+          <button className={`btn ${onSaveToBuilder ? '' : 'primary'}`} onClick={saveYaml} title="Download the schema YAML with the edited forms">Download schema</button>
+          {dirty && <span className="fe-dirty" title="There are edits not yet saved">Unsaved</span>}
+          {onOpenSchema && <OpenButton onFile={onOpenSchema} />}
+        </>
+      )}
+    />
+  );
+}
+
+function OpenButton({ onFile }) {
+  const ref = useRef(null);
+  return (
+    <>
+      <button className="btn" onClick={() => ref.current?.click()}>Open schema…</button>
+      <input ref={ref} type="file" accept=".yaml,.yml,.json" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onFile(f); }} />
+    </>
+  );
+}
+
+function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar }) {
+  const stored = formsOf(schema)[variation] ?? {};
+  const className = stored.class && schema.classes?.[stored.class] ? stored.class : formClasses(schema)[0]?.name;
+  // Questions sit in their slot group's section, as on the Form tab.
+  const base = useMemo(() => reconcileGroups(stored, schema, className), [stored, schema, className]);
+  const [hist, setHist] = useState(() => ({ past: [], now: variationToTables(base, schema, className), future: [] }));
+  const tables = hist.now;
+  const apply = useCallback((fn) => setHist((h) => {
+    const next = typeof fn === 'function' ? fn(h.now) : fn;
+    if (!next || next === h.now) return h;
+    return { past: [...h.past.slice(-200), h.now], now: next, future: [] };
+  }), []);
+  const undo = () => setHist((h) => (h.past.length ? { past: h.past.slice(0, -1), now: h.past[h.past.length - 1], future: [h.now, ...h.future] } : h));
+  const redo = () => setHist((h) => (h.future.length ? { past: [...h.past, h.now], now: h.future[0], future: h.future.slice(1) } : h));
+
+  const form = useMemo(() => tablesToForm(tables, base, schema, className), [tables, base, schema, className]);
+  const first = useRef(true);
+  useEffect(() => {
+    onForm(variation, form, !first.current);
+    first.current = false;
+  }, [form, variation, onForm]);
+  const preview = useMemo(() => withForm(schema, variation, form), [schema, variation, form]);
+  const model = useMemo(() => {
+    try { return buildFormModel(preview, { variation }); } catch (e) { return { error: e.message, problems: [{ level: 'error', text: e.message }] }; }
+  }, [preview, variation]);
+  const menus = useMemo(() => pickerMenus(tables, schema, className), [tables, schema, className]);
+
+  const [mode, setMode] = useState('edit');
+  const [showAll, setShowAll] = useState(true);
+  const [sel, setSel] = useState(null);
+  const [picking, setPicking] = useState(null); // { label, apply(id) }
+  const [showProblems, setShowProblems] = useState(false);
+  const scrollOnSelect = useRef(false);
+  const canvasRef = useRef(null);
+  const loc = useMemo(() => locate(tables, schema, className, sel), [tables, schema, className, sel]);
+
+  const select = (id, { scroll = true } = {}) => {
+    scrollOnSelect.current = scroll;
+    setSel(id);
+  };
+  useEffect(() => {
+    if (!scrollOnSelect.current || !sel || !canvasRef.current) return;
+    scrollOnSelect.current = false;
+    const q = `[data-element="${attr(sel)}"], [id="c-${attr(sel)}"], [id="section-${attr(sel)}"], [data-edit-id="${attr(sel)}"]`;
+    const el = canvasRef.current.querySelector(q);
+    el?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+  }, [sel]);
+
+  // Keys: undo, redo, Escape.
+  useEffect(() => {
+    const onKey = (e) => {
+      const inField = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName) || e.target?.isContentEditable;
+      if (e.key === 'Escape') { setPicking(null); return; }
+      if (inField || !(e.ctrlKey || e.metaKey)) return;
+      if (e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
+      if (e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  const editHtml = async (table, index, field, title) => {
+    const r = tables[table]?.[index];
+    if (!r) return;
+    const html = await openHtmlEditor({ title, html: r[field] ?? '' });
+    if (html !== null) apply((t) => setCell(t, table, index, field, html));
+  };
+  const mainHtmlField = (l) => (l.table === 'values' ? 'label' : 'content');
+  const editMain = (l) => {
+    if (!l || l.kind === 'button') return;
+    editHtml(l.table, l.index, mainHtmlField(l), `${KIND_LABEL[l.kind]} ${l.id}`);
+  };
+
+  // Clicks on the form in edit mode select (or pick) instead of answering.
+  const editing = mode === 'edit' || !!picking;
+  const onDown = (e) => {
+    if (!editing || !elementIdFrom(e.target)) return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  const onClick = (e) => {
+    if (!editing) return;
+    const id = elementIdFrom(e.target);
+    if (!id) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (picking) {
+      picking.apply(id);
+      setPicking(null);
+    } else select(id, { scroll: false });
+  };
+  const onDouble = (e) => {
+    if (mode !== 'edit' || picking) return;
+    const id = elementIdFrom(e.target);
+    if (!id) return;
+    e.preventDefault();
+    e.stopPropagation();
+    select(id, { scroll: false });
+    editMain(locate(tables, schema, className, id));
+  };
+
+  // Faded: what the rules hide when the form opens. Outlined: the selection.
+  const css = useMemo(() => {
+    const out = [];
+    if (sel) {
+      const s = attr(sel);
+      out.push(`.fe-canvas [data-element="${s}"], .fe-canvas [id="c-${s}"], .fe-canvas [id="section-${s}"], .fe-canvas [data-edit-id="${s}"] { outline: 2px solid var(--fe-accent); outline-offset: 2px; border-radius: 4px; }`);
+    }
+    if (mode === 'edit' && showAll && model.items instanceof Map) {
+      let start;
+      try { start = evaluate(model, emptyResponses(model)); } catch { start = null; }
+      if (start) {
+        const hidden = [...model.items.keys()].filter((id) => !start.shown(id)).map(attr);
+        if (hidden.length) {
+          out.push(`${hidden.map((id) => `.fe-canvas [data-element="${id}"], .fe-canvas [id="section-${id}"], .fe-canvas [id="c-${id}"]`).join(',\n')} { opacity: 0.55; }`);
+        }
+      }
+    }
+    return out.join('\n');
+  }, [sel, mode, showAll, model]);
+
+  const startPick = (label, fn) => setPicking({ label, apply: fn });
+  const pageInitial = useMemo(() => ({ variation, menu: [variation] }), [variation]);
+  const problems = model.problems ?? [];
+
+  return (
+    <div className={`fe-app ${picking ? 'is-picking' : ''}`}>
+      <header className="fe-bar">
+        <strong className="fe-title">Form editor</strong>
+        <label className="fe-field-inline">Form{' '}
+          <select value={variation} onChange={(e) => onSwitch(e.target.value)}>
+            {variations.map((v) => <option key={v.name} value={v.name}>{v.title} ({v.name})</option>)}
+          </select>
+        </label>
+        <div className="fe-modes" role="radiogroup" aria-label="Mode">
+          <button role="radio" aria-checked={mode === 'edit'} className={`btn ${mode === 'edit' ? 'on' : ''}`} onClick={() => setMode('edit')} title="Click the form to select and edit its parts">Edit</button>
+          <button role="radio" aria-checked={mode === 'try'} className={`btn ${mode === 'try' ? 'on' : ''}`} onClick={() => setMode('try')} title="Answer the form as a respondent would, so the rules run">Try it</button>
+        </div>
+        {mode === 'edit' && (
+          <label className="fe-field-inline" title="Show every part of the form, whatever the rules say. Parts the rules hide at the start are faded.">
+            <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} /> Show all
+          </label>
+        )}
+        <button className="btn" onClick={undo} disabled={!hist.past.length} title="Undo (Ctrl+Z)">Undo</button>
+        <button className="btn" onClick={redo} disabled={!hist.future.length} title="Redo (Ctrl+Shift+Z)">Redo</button>
+        <button className={`btn fe-problems ${problems.length ? 'has' : ''}`} onClick={() => setShowProblems((x) => !x)}>
+          {problems.length ? `${problems.length} form ${problems.length === 1 ? 'problem' : 'problems'}` : 'No form problems'}
+        </button>
+        <span className="fe-spacer" />
+        {bar}
+      </header>
+      {showProblems && problems.length > 0 && (
+        <ul className="fe-problem-list">
+          {problems.map((p, i) => {
+            const target = p.where?.name && locate(tables, schema, className, p.where.name) ? p.where.name : null;
+            return (
+              <li key={i} className={p.level}>
+                {target ? <button className="link" onClick={() => select(target)}>{p.text}</button> : p.text}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {picking && (
+        <div className="fe-picking" role="status">
+          Click a part of the form, or of the outline, for <strong>{picking.label}</strong>.{' '}
+          <button className="btn small" onClick={() => setPicking(null)}>Cancel</button>
+        </div>
+      )}
+      <div className="fe-body">
+        <Outline
+          tables={tables}
+          sel={sel}
+          onSelect={(id) => (picking ? (picking.apply(id), setPicking(null)) : select(id))}
+          apply={apply}
+          loc={loc}
+          onSelectAfter={(id) => select(id)}
+        />
+        <main
+          className={`fe-canvas mode-${mode}`}
+          ref={canvasRef}
+          onMouseDownCapture={onDown}
+          onClickCapture={onClick}
+          onDoubleClickCapture={onDouble}
+        >
+          <style>{css}</style>
+          {model.error
+            ? <div className="app-error"><p>{model.error}</p></div>
+            : (
+              <FormPage
+                key={`${variation}:${mode}`}
+                schema={preview}
+                initial={pageInitial}
+                reveal={mode === 'edit' && showAll}
+                initialView={{ kind: 'all' }}
+              />
+            )}
+        </main>
+        <Inspector
+          tables={tables}
+          schema={schema}
+          className={className}
+          variation={form}
+          loc={loc}
+          menus={menus}
+          apply={apply}
+          select={select}
+          startPick={startPick}
+          editHtml={editHtml}
+          editMain={editMain}
+        />
+      </div>
+    </div>
+  );
+}
+
+// ---- outline ---------------------------------------------------------------
+
+function Outline({ tables, sel, onSelect, apply, loc, onSelectAfter }) {
+  const sections = tables.sections ?? [];
+  const items = tables.items ?? [];
+  const kids = new Map();
+  for (const s of sections) {
+    const p = s.parent && sections.some((x) => x.name === s.parent) ? s.parent : '';
+    if (!kids.has(p)) kids.set(p, []);
+    kids.get(p).push(s);
+  }
+  const itemsOf = (name) => items.map((r, i) => [r, i]).filter(([r]) => (r.section ?? '') === name);
+  const itemLabel = (r) => {
+    const words = String(r.title || r.content || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+    return words ? `${r.name}: ${words.length > 50 ? `${words.slice(0, 49)}…` : words}` : r.name;
+  };
+  const itemRows = (name) => itemsOf(name).map(([r, i]) => (
+    <li key={`i${i}`}>
+      <button
+        className={`fe-node kind-${r.kind || 'question'} ${r.follows ? 'is-follow' : ''} ${sel === r.name ? 'on' : ''} ${r.omit ? 'is-omitted' : ''}`}
+        onClick={() => onSelect(r.name)}
+        title={r.name}
+      >
+        <span className="fe-kind">{(r.kind || 'question')[0].toUpperCase()}</span>{itemLabel(r)}
+      </button>
+    </li>
+  ));
+  const tree = (parent, depth = 0) => (kids.get(parent) ?? []).map((s) => (
+    <li key={`s${s.name}`}>
+      <button className={`fe-node kind-section ${sel === s.name ? 'on' : ''}`} onClick={() => onSelect(s.name)} title={s.name}>
+        <span className="fe-kind">§</span>{s.title || s.name}
+      </button>
+      <ul>{itemRows(s.name)}{tree(s.name, depth + 1)}</ul>
+    </li>
+  ));
+  const loose = itemsOf('');
+
+  const isItem = loc?.table === 'items';
+  const section = isItem ? items[loc.index]?.section ?? '' : loc?.kind === 'section' ? loc.id : '';
+  const add = (kind) => {
+    const r = addText(tables, isItem ? { section, after: loc.index, kind } : { section, kind });
+    apply(r.tables);
+    onSelectAfter(r.name);
+  };
+  return (
+    <nav className="fe-outline" aria-label="Form outline">
+      <div className="fe-outline-tools">
+        <button className="btn small" disabled={!isItem} onClick={() => apply((t) => moveItem(t, loc.index, -1))} title="Move up in its section">↑</button>
+        <button className="btn small" disabled={!isItem} onClick={() => apply((t) => moveItem(t, loc.index, 1))} title="Move down in its section">↓</button>
+        <button className="btn small" onClick={() => add('text')} title="Add a text block after the selection">+ Text</button>
+        <button className="btn small" onClick={() => add('reference')} title="Add a reference after the selection">+ Reference</button>
+        <button className="btn small" onClick={() => {
+          const r = addSection(tables, { parent: loc?.kind === 'section' ? loc.id : '' });
+          apply(r.tables);
+          onSelectAfter(r.name);
+        }} title="Add a section (inside the selected section)">+ Section</button>
+        <button className="btn small" disabled={!isItem || loc.kind === 'question'} onClick={() => apply((t) => removeItem(t, loc.index))}
+          title="Remove a text block or reference (a question stays: tick its Omit to leave it off the form)">Remove</button>
+      </div>
+      <ul className="fe-tree">
+        {tree('')}
+        {loose.length > 0 && (
+          <li>
+            <span className="fe-node kind-section fe-loose">Not in a section</span>
+            <ul>{itemRows('')}</ul>
+          </li>
+        )}
+      </ul>
+    </nav>
+  );
+}
+
+// ---- inspector -------------------------------------------------------------
+
+function Inspector({ tables, schema, className, variation, loc, menus, apply, select, startPick, editHtml, editMain }) {
+  if (!loc) {
+    return (
+      <aside className="fe-inspector">
+        <p className="muted">Click a part of the form, or of the outline, to see its settings, the rules about it and its messages.</p>
+        <p className="muted">Double-click a part of the form to edit its wording. Use <em>Try it</em> to answer the form and see the rules work.</p>
+      </aside>
+    );
+  }
+  const row = tables[loc.table]?.[loc.index] ?? {};
+  const set = (field, value) => apply((t) => setCell(t, loc.table, loc.index, field, value));
+  const kind = loc.kind;
+  let fields = tableFields(loc.table);
+  if (loc.table === 'items') {
+    fields = fields.filter((f) => f.name !== 'kind');
+    if (kind === 'text') fields = fields.filter((f) => !QUESTION_ONLY.has(f.name) && f.name !== 'see_also');
+    else if (kind === 'reference') fields = fields.filter((f) => !QUESTION_ONLY.has(f.name) && f.name !== 'help');
+    else if (kind === 'button') fields = fields.filter((f) => f.name === 'finish_button');
+    else fields = fields.filter((f) => f.name !== 'see_also');
+  }
+  const { tests, acts } = rulesFor(tables, loc.id, { question: kind === 'question' });
+  const testStarts = new Set(tests.map((g) => g.start));
+  const actsOnly = acts.filter((g) => !testStarts.has(g.start));
+  const canLink = loc.table === 'items' && kind !== 'reference' && kind !== 'button' || loc.table === 'values';
+  const msgs = kind === 'message' ? [] : messagesFor(tables, loc);
+
+  const newRule = () => {
+    if (kind === 'question' || kind === 'choice' || kind === 'button') {
+      const q = kind === 'question' ? loc.id : kind === 'button' ? loc.id : loc.question;
+      const value = kind === 'choice' ? loc.id.slice(loc.id.indexOf('=') + 1) : '';
+      const r = addRule(tables, { question: q, test: kind === 'button' ? 'pressed' : 'equals', values: value, stem: `r_${q}` });
+      apply(r.tables);
+    } else {
+      const r = addRule(tables, { stem: `r_show_${loc.id}` });
+      apply(setCell(r.tables, 'rules', r.start, 'show', loc.id));
+    }
+  };
+
+  return (
+    <aside className="fe-inspector">
+      <div className="fe-head">
+        <span className="fe-badge">{KIND_LABEL[kind] ?? kind}</span>
+        <code>{loc.id}</code>
+        {kind !== 'button' && <button className="btn small" onClick={() => editMain(loc)}>Edit wording…</button>}
+      </div>
+
+      <section className="fe-panel">
+        <h3>Settings</h3>
+        {fields.map((f) => (
+          <FieldEditor
+            key={f.name}
+            f={f}
+            row={row}
+            value={row[f.name]}
+            onChange={(v) => set(f.name, v)}
+            menus={menus}
+            select={select}
+            startPick={startPick}
+            onEditHtml={() => editHtml(loc.table, loc.index, f.name, `${f.title} of ${loc.id}`)}
+            locked={kind === 'question' && (f.name === 'name' || f.name === 'section')}
+            onRename={(f.name === 'name' || f.name === 'id') && kind !== 'question' && kind !== 'choice'
+              ? (v) => { apply((t) => renameId(t, loc.id, v)); select(String(v).trim(), { scroll: false }); }
+              : null}
+          />
+        ))}
+      </section>
+
+      {kind === 'message' ? (
+        <MessageUses tables={tables} id={loc.id} schema={schema} className={className} select={select}
+          onDelete={() => { apply((t) => removeMessage(t, loc.index)); select(null); }} />
+      ) : null}
+
+      <section className="fe-panel">
+        <h3>Rules {kind === 'message' ? 'that show it' : 'about it'}</h3>
+        {!tests.length && !actsOnly.length && <p className="muted">None yet.</p>}
+        {tests.length > 0 && <h4>Testing it</h4>}
+        {tests.map((g) => <RuleCard key={g.start} g={g} tables={tables} schema={schema} className={className} variation={variation} menus={menus} apply={apply} select={select} startPick={startPick} />)}
+        {actsOnly.length > 0 && <h4>Acting on it</h4>}
+        {actsOnly.map((g) => <RuleCard key={g.start} g={g} tables={tables} schema={schema} className={className} variation={variation} menus={menus} apply={apply} select={select} startPick={startPick} />)}
+        <button className="btn small" onClick={newRule}>
+          {kind === 'question' || kind === 'choice' || kind === 'button' ? '+ New rule testing this' : '+ New rule that shows this'}
+        </button>
+      </section>
+
+      {kind !== 'message' && (
+        <section className="fe-panel">
+          <h3>Messages</h3>
+          {!msgs.length && <p className="muted">None linked.</p>}
+          {msgs.map((m) => {
+            const mr = tables.messages[m.index];
+            return (
+              <div key={m.id} className={`fe-message style-${mr.style || mr.type}`}>
+                <div className="fe-message-head">
+                  <span className="fe-badge">{mr.style || mr.type}</span>
+                  <button className="link" onClick={() => select(m.id)}>{m.id}</button>
+                  <span className="muted">{m.how === 'help' ? 'help icon' : m.how}</span>
+                </div>
+                <Html className="fe-message-text" text={mr.content || ''} />
+                <div className="fe-row">
+                  <button className="btn small" onClick={() => editHtml('messages', m.index, 'content', `Message ${m.id}`)}>Edit text…</button>
+                  {m.how === 'help' && canLink && <button className="btn small" onClick={() => apply((t) => linkId(t, loc.table, loc.index, 'help', m.id, false))}>Unlink</button>}
+                </div>
+              </div>
+            );
+          })}
+          {canLink && (
+            <LinkMessage
+              menus={menus}
+              linked={ids(row.help)}
+              onLink={(id) => apply((t) => linkId(t, loc.table, loc.index, 'help', id))}
+              onNew={(style) => apply((t) => {
+                const r = addMessage(t, { style });
+                return linkId(r.tables, loc.table, loc.index, 'help', r.id);
+              })}
+            />
+          )}
+        </section>
+      )}
+    </aside>
+  );
+}
+
+function LinkMessage({ menus, linked, onLink, onNew }) {
+  const [style, setStyle] = useState('info');
+  const options = menus.messages.filter((m) => !linked.includes(m.id));
+  return (
+    <div className="fe-row fe-link-message">
+      <GroupedSelect options={options} value="" placeholder="Link a message…" onChange={(v) => v && onLink(v)} />
+      <span className="muted">or new</span>
+      <select value={style} onChange={(e) => setStyle(e.target.value)} aria-label="New message style">
+        <option value="info">info</option>
+        <option value="advice">advice</option>
+        <option value="alert">alert</option>
+        <option value="document">document</option>
+      </select>
+      <button className="btn small" onClick={() => onNew(style)}>+ New</button>
+    </div>
+  );
+}
+
+function MessageUses({ tables, id, schema, className, select, onDelete }) {
+  const uses = messageUses(tables, id, schema, className);
+  return (
+    <section className="fe-panel">
+      <h3>Used by</h3>
+      {!uses.length && <p className="muted">Nothing links to this message yet.</p>}
+      <ul className="fe-uses">
+        {uses.map((u, i) => (
+          <li key={i}>{u.table === 'rules' ? <span>{u.label}</span> : <button className="link" onClick={() => u.id && select(u.id)}>{u.label}</button>}</li>
+        ))}
+      </ul>
+      <button className="btn small danger" onClick={onDelete} title="Delete the message and every link to it">Delete message</button>
+    </section>
+  );
+}
+
+// ---- fields ----------------------------------------------------------------
+
+function optionsFor(f, row, menus) {
+  switch (f.menu) {
+    case 'messages': return menus.messages;
+    case 'sections': return menus.sections;
+    case 'choice_questions': return menus.choice_questions;
+    case 'rule_questions': return menus.rule_questions;
+    case 'rule_choices': return menus.choices;
+    case 'rule_show': case 'rule_page': return menus.show;
+    case 'rule_triggers': return menus.triggers;
+    case 'follows_values':
+      return (menus.valuesOf.get(String(row.follows ?? '')) ?? []).map((v) => ({ id: v, label: v }));
+    case 'question_values':
+      return (menus.valuesOf.get(String(row.question ?? '')) ?? []).map((v) => ({ id: v, label: v }));
+    default: return null;
+  }
+}
+
+function FieldEditor({ f, row, value, onChange, menus, select, startPick, onEditHtml, locked = false, onRename = null }) {
+  const label = <span className="fe-label" title={f.description}>{f.title}</span>;
+  if (onRename) {
+    return (
+      <label className="fe-field">
+        {label}
+        <TextInput value={value ?? ''} onChange={onRename} />
+      </label>
+    );
+  }
+  if (locked) {
+    return (
+      <div className="fe-field">
+        {label}
+        <span className="fe-locked" title="A question is a field of the table: its name and section (its slot group) are set in Schema Builder.">{String(value ?? '') || '(none)'}</span>
+      </div>
+    );
+  }
+  if (f.html) {
+    return (
+      <div className="fe-field">
+        {label}
+        <div className="fe-html" role="button" tabIndex={0} onClick={onEditHtml} onKeyDown={(e) => (e.key === 'Enter' ? onEditHtml() : null)} title="Click to edit">
+          {value ? <Html text={value} /> : <span className="muted">(none)</span>}
+        </div>
+      </div>
+    );
+  }
+  if (f.range === 'boolean') {
+    return (
+      <label className="fe-field fe-check">
+        <input type="checkbox" checked={value === true || value === 'true'} disabled={f.readonly} onChange={(e) => onChange(e.target.checked)} /> {label}
+      </label>
+    );
+  }
+  let options = f.name === 'follows_value'
+    ? (menus.valuesOf.get(String(row.follows ?? '')) ?? []).map((v) => ({ id: v, label: v }))
+    : optionsFor(f, row, menus);
+  if (!options && f.enumValues) options = f.enumValues.map((v) => ({ id: v.value, label: v.title || v.value }));
+  if (options) {
+    if (f.multivalued) {
+      return (
+        <div className="fe-field">
+          {label}
+          <IdList value={value} options={options} onChange={onChange} select={select} startPick={f.menu ? () => startPick(f.title, (id) => onChange(joinIds([...ids(value), id]))) : null} />
+        </div>
+      );
+    }
+    return (
+      <div className="fe-field">
+        {label}
+        <div className="fe-row">
+          <GroupedSelect options={options} value={value ?? ''} allowBlank={!f.required} onChange={onChange} disabled={f.readonly} />
+          {f.menu && !['follows_values', 'question_values'].includes(f.menu) && f.name !== 'follows_value' && (
+            <button className="btn small" onClick={() => startPick(f.title, onChange)} title="Pick it on the form">Pick</button>
+          )}
+        </div>
+      </div>
+    );
+  }
+  return (
+    <label className="fe-field">
+      {label}
+      <TextInput value={value ?? ''} onChange={onChange} disabled={f.readonly} />
+    </label>
+  );
+}
+
+/** A text box that changes the tables when it loses focus or on Enter. */
+function TextInput({ value, onChange, disabled, placeholder }) {
+  const [v, setV] = useState(String(value ?? ''));
+  useEffect(() => setV(String(value ?? '')), [value]);
+  const commit = () => { if (v !== String(value ?? '')) onChange(v); };
+  return (
+    <input type="text" value={v} disabled={disabled} placeholder={placeholder}
+      onChange={(e) => setV(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') commit(); }} />
+  );
+}
+
+function GroupedSelect({ options, value, onChange, allowBlank = true, disabled, placeholder }) {
+  const groups = [];
+  for (const o of options) {
+    const g = o.group ?? '';
+    let last = groups[groups.length - 1];
+    if (!last || last.g !== g) groups.push(last = { g, opts: [] });
+    last.opts.push(o);
+  }
+  const known = !value || options.some((o) => o.id === value);
+  return (
+    <select value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
+      {(allowBlank || placeholder) && <option value="">{placeholder ?? '(none)'}</option>}
+      {!known && <option value={value}>{value} (not in this form)</option>}
+      {groups.map(({ g, opts }, i) => (g
+        ? <optgroup key={i} label={g}>{opts.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</optgroup>
+        : opts.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)))}
+    </select>
+  );
+}
+
+/** A list of linked ids, each one clickable, with a menu and Pick to add more. */
+function IdList({ value, options, onChange, select, startPick }) {
+  const list = ids(value);
+  const known = new Set(options.map((o) => o.id));
+  return (
+    <div className="fe-idlist">
+      {list.map((id) => (
+        <span key={id} className={`fe-chip ${known.has(id) ? '' : 'is-unknown'}`}>
+          {select ? <button className="link" onClick={() => select(id)} title="Select it">{id}</button> : id}
+          <button className="fe-x" aria-label={`Remove ${id}`} onClick={() => onChange(joinIds(list.filter((x) => x !== id)))}>×</button>
+        </span>
+      ))}
+      <div className="fe-row">
+        <GroupedSelect options={options.filter((o) => !list.includes(o.id))} value="" placeholder="Add…" onChange={(v) => v && onChange(joinIds([...list, v]))} />
+        {startPick && <button className="btn small" onClick={startPick} title="Pick it on the form">Pick</button>}
+      </div>
+    </div>
+  );
+}
+
+// ---- rules -----------------------------------------------------------------
+
+function RuleCard({ g, tables, schema, className, variation, menus, apply, select, startPick }) {
+  const head = g.rows[0];
+  const setRow = (i, field, value) => apply((t) => setCell(t, 'rules', i, field, value));
+  const [open, setOpen] = useState(true);
+  return (
+    <div className="fe-rule">
+      <div className="fe-rule-head">
+        <button className="fe-toggle" onClick={() => setOpen((x) => !x)} aria-expanded={open}>{open ? '▾' : '▸'}</button>
+        <TextInput value={head.name} onChange={(v) => setRow(g.start, 'name', v)} placeholder="rule name" />
+        <button className="btn small danger" onClick={() => apply((t) => removeRule(t, g.start))} title="Delete this rule">Delete</button>
+      </div>
+      {open && (
+        <>
+          <TextInput value={head.description} onChange={(v) => setRow(g.start, 'description', v)} placeholder="What the rule is for (optional)" />
+          <div className="fe-when">
+            {g.rows.map((r, k) => {
+              const i = g.start + k;
+              const isOr = k > 0 && String(r.name ?? '').trim().toLowerCase() === 'or';
+              const q = String(r.question ?? '');
+              const tests = conditionTests(tables, schema, className, variation, q);
+              const vals = menus.valuesOf.get(q);
+              const test = String(r.test ?? '');
+              const pickValues = vals?.length && (!test || test === 'equals' || test === 'not equals');
+              const noValues = ['answered', 'not answered', 'holds', 'does not hold', 'pressed', 'not pressed', 'shown', 'not shown'].includes(test);
+              return (
+                <div key={i} className="fe-cond">
+                  <span className="fe-cond-word">{k === 0 ? 'When' : isOr ? 'Or' : 'and'}</span>
+                  <div className="fe-row">
+                    <GroupedSelect options={menus.rule_questions} value={q} onChange={(v) => setRow(i, 'question', v)} />
+                    <button className="btn small" onClick={() => startPick('When', (id) => {
+                      const eq = id.indexOf('=');
+                      if (eq > 0 && !id.startsWith('finished:')) apply((t) => setCell(setCell(setCell(t, 'rules', i, 'question', id.slice(0, eq)), 'rules', i, 'test', 'equals'), 'rules', i, 'values', id.slice(eq + 1)));
+                      else setRow(i, 'question', id);
+                    })} title="Pick it on the form">Pick</button>
+                  </div>
+                  <select value={test} onChange={(e) => setRow(i, 'test', e.target.value)} aria-label="Test">
+                    <option value="">(test)</option>
+                    {tests.map((t) => <option key={t} value={t}>{t}</option>)}
+                    {test && !tests.includes(test) && <option value={test}>{test}</option>}
+                  </select>
+                  {!noValues && (pickValues
+                    ? <IdList value={r.values} options={vals.map((v) => ({ id: v, label: v }))} onChange={(v) => setRow(i, 'values', v)} />
+                    : <TextInput value={r.values ?? ''} onChange={(v) => setRow(i, 'values', v)} placeholder="value" />)}
+                  {k > 0 && <button className="fe-x" aria-label="Remove this condition" onClick={() => apply((t) => removeCondition(t, i))}>×</button>}
+                </div>
+              );
+            })}
+            <div className="fe-row">
+              <button className="btn small" onClick={() => apply((t) => addCondition(t, g.start))}>+ and</button>
+              <button className="btn small" onClick={() => apply((t) => addCondition(t, g.start, { or: true }))}>+ or</button>
+            </div>
+          </div>
+          <div className="fe-then">
+            <span className="fe-cond-word">Then</span>
+            {RULE_ACTIONS.map((a) => (
+              <div key={a} className="fe-action">
+                <span className="fe-label">{ACTION_LABEL[a]}</span>
+                <IdList
+                  value={head[a]}
+                  options={a === 'set' || a === 'clear' ? menus.choices : menus.show}
+                  onChange={(v) => setRow(g.start, a, v)}
+                  select={select}
+                  startPick={() => startPick(`${ACTION_LABEL[a]} in rule ${head.name}`, (id) => setRow(g.start, a, joinIds([...ids(head[a]), id])))}
+                />
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+export { labelOf };

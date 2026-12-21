@@ -44,7 +44,7 @@ types:
 
 ## The Form tab in Schema Editor
 
-Select a schema on the Schema tab, then open the **Form** tab; the tab and the File menu's form items stay greyed until a schema is selected. Choose a form from the **Form** menu, or press **New form…** to start one for the table selected on the Class tab; it starts with one section per slot group. **Demo form** opens it in a new window.
+Select a schema on the Schema tab, then open the **Form** tab; the tab and the File menu's form items stay greyed until a schema is selected. Choose a form from the **Form** menu, or press **New form…** to start one for the table selected on the Class tab; it starts with one section per slot group. **Demo form** opens it in a new window, and **Edit visually** opens it in the visual form editor (see below).
 
 The tab has two tiers of tables:
 
@@ -74,6 +74,17 @@ The Rules table has one row per condition. A rule's first row holds its name and
 Rows keep the form's order: the Form tab's tables don't sort.
 
 The form's problems (names that don't resolve) are counted at the top right of the tab; point at the count to read them. Everything is saved with the schema, under `extensions.forms`.
+
+## The visual form editor
+
+**Edit visually**, on the Form tab, opens the form in the visual form editor (`form_editor.html`, built beside `form.html`). It edits the same form as the Form tab's tables, laid out as the form itself:
+
+- **The form**, in the middle, drawn as respondents see it. In **Edit** mode a click selects a section, question, menu value, text block, reference, help icon or Finished response button, and a double click edits its wording. **Show all** draws every part, follow-up questions included, whatever the rules say; parts that the rules hide when the form opens are faded. **Try it** works the form as a respondent would, so you can check the rules.
+- **The outline**, on the left: sections and their questions, text and references. **↑** and **↓** move the selected item within its section; **+ Text**, **+ Reference** and **+ Section** add one after the selection. A question stays in its slot group's section, as on the Form tab; tick **Omit** to leave it off.
+- **The inspector**, on the right: the selection's settings (the Form tab's columns), the rules that test it or act on it, and its messages. Rules read *When … Then …*, with **+ and** and **+ or** for more conditions and **+ New rule** to start one. Messages can be linked from the list of the form's messages, made new in a style (info, advice, alert or document), edited, opened or unlinked.
+- **Pick**: beside any field that names part of the form (a help message, a rule's When, Set, Show and so on), **Pick** takes the next part you click on the form or in the outline.
+
+Renaming a section, text block, reference or message there carries the new name to its links and rules. **Undo** and **Redo** (Ctrl+Z, Ctrl+Shift+Z) step through the edits. **Save to Schema Builder** puts the edited forms back in the schema, where the Form tab shows them; save the schema there to keep them. Opened on its own, as `form_editor.html?schema=bail_options&form=bail_options` or with **Open schema…**, the editor's **Download schema** saves the schema YAML with the edited forms, leaving the rest of the file as it was.
 
 ## How menus show
 

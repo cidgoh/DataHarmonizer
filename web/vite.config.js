@@ -9,6 +9,8 @@
 // --mode form builds the form page (web/form.html) into web/dist/form.html,
 // a one-file page with a build of its own. form.html?schema=<template folder>
 // runs that template's form; Schema Builder's "Demo form" opens it.
+// --mode form_editor builds the visual form editor (web/form_editor.html) into
+// web/dist/form_editor.html the same way; the Form tab's "Edit visually" opens it.
 // DH_TEMPLATES_DIR (used by yarn build:websolo) builds from another folder
 // under web/ in place of web/templates.
 import path from 'node:path';
@@ -23,7 +25,7 @@ const rootDir = path.dirname(webDir);
 
 export default defineConfig(({ command, mode }) => {
   const isBuild = command === 'build';
-  const page = mode === 'form' ? 'form' : 'index';
+  const page = mode === 'form' || mode === 'form_editor' ? mode : 'index';
   const templatesDir = process.env.DH_TEMPLATES_DIR || 'templates';
   const schemasModule = isBuild ? 'schemas.js' : 'schemas.dev.js';
   return {
@@ -47,7 +49,7 @@ export default defineConfig(({ command, mode }) => {
     ],
     build: {
       outDir: 'dist',
-      // index is built first and starts web/dist afresh; form.html joins it.
+      // index is built first and starts web/dist afresh; form.html and form_editor.html join it.
       emptyOutDir: page === 'index',
       chunkSizeWarningLimit: 8000,
       rollupOptions: { input: path.join(webDir, `${page}.html`) },

@@ -33,8 +33,11 @@ const CHOOSE = '\u0000choose'; // pick.variation while a menu of forms waits for
  * the forms to offer (one: that form; several: the respondent picks one).
  * onOpenSchema(file): optional, offers "Open a schema" in the menu.
  * onSavePage(pick): optional, offers "Save as one page" (this form, schema included).
+ * reveal: show every element, whatever the rules say (the visual editor's
+ * "Show all" view). initialView: { kind: 'all' } or { kind: 'section', id }
+ * to open on, ahead of the page address.
  */
-export default function FormPage({ schema, initial = {}, onOpenSchema, onSavePage, notice: outerNotice }) {
+export default function FormPage({ schema, initial = {}, onOpenSchema, onSavePage, notice: outerNotice, reveal = false, initialView = null }) {
   const allVariations = useMemo(() => formVariations(schema), [schema]);
   const menu = useMemo(() => (Array.isArray(initial.menu) && initial.menu.length ? initial.menu.map(String) : null), [initial.menu]);
   const variations = useMemo(
@@ -97,18 +100,20 @@ export default function FormPage({ schema, initial = {}, onOpenSchema, onSavePag
       onOpenSchema={onOpenSchema}
       onSavePage={onSavePage}
       outerNotice={[outerNotice, menuNotice].filter(Boolean).join(' ')}
+      reveal={reveal}
+      initialView={initialView}
     />
   );
 }
 
-function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice }) {
+function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice, reveal = false, initialView = null }) {
   const { form } = model;
   const [responses, setResponses] = useState(() => emptyResponses(model));
   const [notes, setNotes] = useState([]); // messages shown in the side panel
   const [docId, setDocId] = useState(null);
   const [helpOpen, setHelpOpen] = useState(false);
   // The page shown: a section, or all in one. A link to #all or #section=<id> opens there.
-  const [view, setView] = useState(() => viewFromHash(model) ?? { kind: 'section', id: model.topSections[0]?.id });
+  const [view, setView] = useState(() => initialView ?? viewFromHash(model) ?? { kind: 'section', id: model.topSections[0]?.id });
   const [autoAdvance, setAutoAdvance] = useState(true);
   const [showProblems, setShowProblems] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
@@ -121,7 +126,8 @@ function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice }) {
   const [seed, setSeed] = useState(() => newSeed());
   const order = useMemo(() => presentationOrder(model, seed), [model, seed]);
 
-  const state = useMemo(() => evaluate(model, responses), [model, responses]);
+  const ruled = useMemo(() => evaluate(model, responses), [model, responses]);
+  const state = useMemo(() => (reveal ? { ...ruled, shown: () => true, enabled: () => true, revealAll: true } : ruled), [ruled, reveal]);
   // After a Submit press finds problems, the form points them out until they're fixed.
   const [attempted, setAttempted] = useState(false);
   const [submitted, setSubmitted] = useState(null);
@@ -606,11 +612,11 @@ function QuestionView({ q, ctx, number }) {
         {attentionWhy && !showProblem && <div className="field-problem" role="alert"><Icon name="alert" /> {attentionWhy}</div>}
         {q.finishButton && (
           <div className="question-buttons">
-            <button className="btn tonal" disabled={!enabled || !state.enabled(`finished:${q.id}`) || !state.shown(`finished:${q.id}`)} onClick={() => ctx.onFinished(q)}>{q.finishButton}</button>
+            <button className="btn tonal" data-edit-id={`finished:${q.id}`} disabled={!enabled || !state.enabled(`finished:${q.id}`) || !state.shown(`finished:${q.id}`)} onClick={() => ctx.onFinished(q)}>{q.finishButton}</button>
           </div>
         )}
       </div>
-      {selectedChoices.map((c) => {
+      {(state.revealAll ? q.choices : selectedChoices).map((c) => {
         const ups = model.followUps(c.id).filter((f) => state.shown(f.id));
         if (!ups.length) return null;
         return (
@@ -978,7 +984,7 @@ function HelpIcons({ ids, ctx }) {
       {msgs.map((m) => {
         const label = m.title || (m.type === 'document' ? 'Read the document' : 'Help');
         return (
-          <button key={m.id} type="button" className="icon-btn small" title={label} aria-label={label} onClick={() => ctx.openHelp(m.id)}>
+          <button key={m.id} type="button" className="icon-btn small" data-edit-id={m.id} title={label} aria-label={label} onClick={() => ctx.openHelp(m.id)}>
             <Icon name={m.type === 'document' ? 'book' : 'info'} />
           </button>
         );

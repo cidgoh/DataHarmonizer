@@ -15,7 +15,8 @@ code or CSS should come back.
 Yarn is the package manager.
 
 - `yarn build:web` builds into `web/dist`: one self-contained `index.html`,
-  the `schema_builder.html` redirect, the form page `form.html`, and schema
+  the `schema_builder.html` redirect, the form page `form.html`, the visual
+  form editor `form_editor.html`, and schema
   script files in `web/dist/dist-schemas`. `web/dist` is not committed, so rebuild after each pull.
 - `yarn dev` runs the Vite dev server on port 8080.
 - `npx vitest run` (or `yarn test`) runs the unit tests in `tests/grid` and
@@ -69,7 +70,14 @@ Yarn is the package manager.
   `dist-schemas/<folder>_schema.yaml.js`, also from disk; the Form tab's
   "Demo form" opens `form.html?from=schema-builder` and hands it the edited
   schema by window message; the page's "Save as one page" writes itself with
-  the schema embedded (`lib/form/load.js`). Tests are in `tests/form/`.
+  the schema embedded (`lib/form/load.js`). The visual form editor,
+  `web/form_editor.html` (built to `web/dist/form_editor.html`, `yarn
+  build:form-editor` alone), is `lib/form/FormEditorApp.jsx` with helpers in
+  `lib/form/formEdit.js`: it draws the form with `FormApp.jsx` (`reveal`
+  shows every element), edits the Form tab's tables and writes them back with
+  `tablesToVariation()`. The Form tab's "Edit visually" opens it like "Demo
+  form" and its "Save to Schema Builder" posts the forms back
+  (`FORM_EDITOR_SAVE`). Tests are in `tests/form/`.
   `SHOW_FORM_TAB` at the top of `lib/SchemaEditor.js` turns the Form tab off
   while forms in `extensions.forms` are still loaded, kept in step with
   renames and deletes (`lib/form/formSync.js`), and saved.

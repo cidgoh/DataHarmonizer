@@ -1,0 +1,235 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import React, { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import YAML from 'yaml';
+import FormEditor from '@/lib/form/FormEditorApp.jsx';
+import { schemaFromText } from '@/lib/form/load.js';
+import { variationToTables } from '@/lib/form/formTables.js';
+import {
+  locate, rulesFor, addMessage, linkId, tablesToForm, yamlWithForm, moveItem, addRule, addText,
+  removeMessage, elementIdFrom, pickerMenus, setCell, ruleGroups, renameId, removeItem,
+} from '@/lib/form/formEdit.js';
+
+// The visual form editor (form_editor.html): its editing helpers, and the
+// page itself in jsdom with the Bail Options form.
+
+const file = 'web/templates/bail_options/schema.yaml';
+const text = fs.readFileSync(path.join(process.cwd(), file), 'utf8');
+const schema = schemaFromText(text, file);
+const form = schema.extensions.forms.value.bail_options;
+const cls = form.class;
+const fresh = () => variationToTables(form, schema, cls);
+
+describe('formEdit helpers', () => {
+  test('locate finds each kind of element in the tables', () => {
+    const t = fresh();
+    expect(locate(t, schema, cls, 'IDAQ14HD')).toMatchObject({ table: 'items', kind: 'question' });
+    expect(locate(t, schema, cls, 'section_1')).toMatchObject({ table: 'sections', kind: 'section' });
+    expect(locate(t, schema, cls, 'help_0')).toMatchObject({ table: 'messages', kind: 'message' });
+    const yes = t.values.find((r) => r.value === 'yes');
+    const q = Object.keys(schema.classes[cls].attributes).find((n) => locate(t, schema, cls, `${n}=yes`)?.table === 'values');
+    expect(q).toBeTruthy();
+    expect(yes).toBeTruthy();
+    expect(locate(t, schema, cls, 'nothing_here')).toBeNull();
+  });
+
+  test('rulesFor finds the rules that test a question and the ones acting on an element', () => {
+    const t = fresh();
+    const { tests } = rulesFor(t, 'IDAQ14HD_2', { question: true });
+    expect(tests.map((g) => g.rows[0].name)).toContain('r_s1_youth');
+    const { acts } = rulesFor(t, 'help_1');
+    expect(acts.map((g) => g.rows[0].name)).toContain('r_s1_youth');
+  });
+
+  test('a new message linked to a question ends up in the form', () => {
+    let t = fresh();
+    const i = locate(t, schema, cls, 'IDAQ14HD').index;
+    const r = addMessage(t, { style: 'alert', content: '<p>Careful</p>' });
+    t = linkId(r.tables, 'items', i, 'help', r.id);
+    const out = tablesToForm(t, form, schema, cls);
+    expect(out.messages[r.id]).toMatchObject({ style: 'alert', description: '<p>Careful</p>' });
+    expect(out.slots.IDAQ14HD.help).toContain(r.id);
+    // Deleting it takes the link away too.
+    const gone = tablesToForm(removeMessage(t, locate(t, schema, cls, r.id).index), form, schema, cls);
+    expect(gone.messages[r.id]).toBeUndefined();
+    expect(gone.slots.IDAQ14HD.help ?? []).not.toContain(r.id);
+  });
+
+  test('moving an item stays within its section', () => {
+    const t = fresh();
+    const i = t.items.findIndex((r) => r.section === 'section_1');
+    const moved = moveItem(t, i, 1);
+    expect(moved.items[i + 1].name).toBe(t.items[i].name);
+    expect(moveItem(t, i, -1)).toBe(t); // already first in its section
+  });
+
+  test('a new rule and a new text block are written as the Form tab writes them', () => {
+    let t = fresh();
+    const r = addRule(t, { question: 'IDAQ14HD', test: 'equals', values: 'yes', stem: 'r_test' });
+    t = setCell(r.tables, 'rules', r.start, 'show', 'help_2');
+    const tb = addText(t, { section: 'section_2' });
+    t = setCell(tb.tables, 'items', tb.index, 'content', '<p>Hello</p>');
+    const out = tablesToForm(t, form, schema, cls);
+    const rule = out.rules.find((x) => x.name === r.name);
+    expect(rule.preconditions.slot_conditions.IDAQ14HD).toBeTruthy();
+    expect(JSON.stringify(rule.then)).toContain('help_2');
+    const sec = (function find(list) {
+      for (const s of list ?? []) {
+        if (s.name === 'section_2') return s;
+        const k = find(s.sections);
+        if (k) return k;
+      }
+      return null;
+    }(out.sections));
+    expect(sec.items.some((it) => it?.text === '<p>Hello</p>')).toBe(true);
+  });
+
+  test('renaming a message or section carries the new name to links and rules', () => {
+    const t = renameId(fresh(), 'help_1', 'youth_help');
+    const out = tablesToForm(t, form, schema, cls);
+    expect(out.messages.youth_help).toBeTruthy();
+    expect(out.messages.help_1).toBeUndefined();
+    expect(JSON.stringify(out.rules.find((r) => r.name === 'r_s1_youth').then)).toContain('youth_help');
+    const s2 = renameId(fresh(), 'section_1', 'preliminary');
+    expect(s2.items.some((r) => r.section === 'preliminary')).toBe(true);
+    // Not a valid id, or taken: nothing changes.
+    expect(renameId(fresh(), 'help_1', 'help_2').messages.some((m) => m.id === 'help_1')).toBe(true);
+    expect(renameId(fresh(), 'help_1', '9 bad').messages.some((m) => m.id === 'help_1')).toBe(true);
+  });
+
+  test('a question is never removed, only a text block or reference', () => {
+    const t = fresh();
+    const q = locate(t, schema, cls, 'IDAQ14HD').index;
+    expect(removeItem(t, q)).toBe(t);
+    const tb = addText(t, { section: 'section_1' });
+    expect(removeItem(tb.tables, tb.index).items.length).toBe(t.items.length);
+  });
+
+  test('yamlWithForm replaces one form and keeps the rest of the text', () => {
+    const small = 'id: x\nname: x\n# a comment\nclasses:\n  A:\n    name: A\nextensions:\n  forms:\n    tag: forms\n    value:\n      f1:\n        title: One\n      f2:\n        title: Two\n';
+    const out = yamlWithForm(small, 'f1', { title: 'Changed', class: 'A' });
+    expect(out).toContain('# a comment');
+    const doc = YAML.parse(out);
+    expect(doc.extensions.forms.value.f1).toEqual({ title: 'Changed', class: 'A' });
+    expect(doc.extensions.forms.value.f2).toEqual({ title: 'Two' });
+    const none = YAML.parse(yamlWithForm('id: y\nname: y\n', 'g', { title: 'G' }));
+    expect(none.extensions.forms).toEqual({ tag: 'forms', value: { g: { title: 'G' } } });
+  });
+
+  test('pickerMenus lists messages, choices and things a rule can show', () => {
+    const m = pickerMenus(fresh(), schema, cls);
+    expect(m.messages.some((o) => o.id === 'help_0')).toBe(true);
+    expect(m.choices.some((o) => o.id.startsWith('IDAQ14HD='))).toBe(true);
+    expect(m.show.some((o) => o.id === 'section_1')).toBe(true);
+    expect(m.rule_questions.some((o) => o.id === 'IDAQ14HD')).toBe(true);
+  });
+
+  test('elementIdFrom reads the ids the form page tags its elements with', () => {
+    document.body.innerHTML = `
+      <section id="section-s1"><h1 id="t">Title</h1>
+        <div data-element="q1"><span id="p">Prompt</span>
+          <button class="choice" id="c-q1=yes"><span id="cy">Yes</span></button>
+          <button data-edit-id="help_3" id="h">i</button>
+        </div>
+      </section>`;
+    const $ = (id) => document.getElementById(id);
+    expect(elementIdFrom($('t'))).toBe('s1');
+    expect(elementIdFrom($('p'))).toBe('q1');
+    expect(elementIdFrom($('cy'))).toBe('q1=yes');
+    expect(elementIdFrom($('h'))).toBe('help_3');
+    document.body.innerHTML = '';
+  });
+});
+
+describe('the form editor page', () => {
+  beforeAll(() => {
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+    HTMLDialogElement.prototype.showModal ??= function () { this.open = true; };
+    HTMLDialogElement.prototype.close ??= function () { this.open = false; };
+    Element.prototype.scrollIntoView ??= function () {};
+    window.scrollTo = () => {};
+  });
+
+  let root;
+  let host;
+  const mount = (props = {}) => {
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    root = createRoot(host);
+    act(() => root.render(<FormEditor schema={schema} text={text} initial={{ variation: 'bail_options' }} {...props} />));
+    return host;
+  };
+  afterEach(() => {
+    act(() => root.unmount());
+    host.remove();
+    document.body.innerHTML = '';
+  });
+  const click = (el) => act(() => el.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+  const button = (label, within = host) => [...within.querySelectorAll('button')].find((b) => b.textContent.trim() === label);
+  const inspector = () => host.querySelector('.fe-inspector');
+
+  test('shows the outline, the form and, on a click, what was clicked', () => {
+    mount();
+    expect(host.querySelector('.fe-outline').textContent).toContain('Preliminary Logic');
+    const q = host.querySelector('.fe-canvas [data-element="IDAQ14HD"]');
+    expect(q).toBeTruthy();
+    click(q.querySelector('.prompt') ?? q);
+    expect(inspector().querySelector('code').textContent).toBe('IDAQ14HD');
+    expect(inspector().textContent).toContain('Question');
+    expect(inspector().textContent).toContain('r_IDAGKICF'); // the rule that tests it
+  });
+
+  test('in edit mode a click on a menu value selects it and does not answer', () => {
+    mount();
+    const choice = host.querySelector('.fe-canvas [id^="c-IDAQ14HD="]');
+    expect(choice).toBeTruthy();
+    click(choice);
+    expect(inspector().querySelector('code').textContent).toBe(choice.id.slice(2));
+    expect(choice.getAttribute('aria-checked')).not.toBe('true');
+  });
+
+  test('Show all draws follow-up questions the rules hide at the start', () => {
+    mount();
+    expect(host.querySelector('.fe-canvas [data-element="s1_yp_release"]')).toBeTruthy();
+    click(button('Try it'));
+    expect(host.querySelector('.fe-canvas [data-element="s1_yp_release"]')).toBeNull();
+  });
+
+  test('a new message linked from the inspector shows on the form and goes back to Schema Builder', () => {
+    const sent = [];
+    mount({ onSaveToBuilder: (forms) => sent.push(forms) });
+    click(host.querySelector('.fe-canvas [data-element="IDAMNPAI"]'));
+    const link = inspector().querySelector('.fe-link-message');
+    act(() => {
+      const sel = link.querySelectorAll('select')[1];
+      sel.value = 'alert';
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    click(button('+ New', link));
+    const id = [...inspector().querySelectorAll('.fe-message .link')].map((b) => b.textContent).find((t) => t.startsWith('help'));
+    expect(id).toBeTruthy();
+    expect(host.querySelector(`.fe-canvas [data-element="IDAMNPAI"] [data-edit-id="${id}"]`)).toBeTruthy();
+    click(button('Save to Schema Builder'));
+    expect(sent[0].bail_options.messages[id]).toMatchObject({ style: 'alert' });
+    expect(sent[0].bail_options.slots.IDAMNPAI.help).toContain(id);
+  });
+
+  test('Pick sets a field from the next click on the form, and Undo takes it back', () => {
+    mount();
+    click(host.querySelector('.fe-canvas [data-element="IDAMNPAI"]'));
+    const rulesBefore = ruleGroups(fresh().rules).length;
+    click(button('+ New rule testing this'));
+    const card = [...inspector().querySelectorAll('.fe-rule')].pop();
+    const showRow = [...card.querySelectorAll('.fe-action')].find((a) => a.textContent.startsWith('Show'));
+    click(button('Pick', showRow));
+    expect(host.querySelector('.fe-picking')).toBeTruthy();
+    click(host.querySelector('.fe-canvas [data-element="IDAU1OII"]'));
+    expect(host.querySelector('.fe-picking')).toBeNull();
+    const chips = () => [...[...inspector().querySelectorAll('.fe-rule')].pop().querySelectorAll('.fe-action .fe-chip')].map((c) => c.textContent);
+    expect(chips().some((t) => t.startsWith('IDAU1OII'))).toBe(true);
+    click(button('Undo'));
+    expect(chips().some((t) => t.startsWith('IDAU1OII'))).toBe(false);
+    expect(rulesBefore).toBeGreaterThan(0);
+  });
+});
