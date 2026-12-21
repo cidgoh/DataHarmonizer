@@ -245,7 +245,7 @@ describe('cell checks from the Form tab schema', () => {
 
   test('required, pattern and menu', () => {
     const tables = {
-      sections: [{ name: 'part one' }, { title: 'No name' }],
+      sections: [{ name: 'Database Identifiers' }, { title: 'No name' }, { name: ' padded  name ' }],
       items: [{ name: 'q1', kind: 'question', widget: 'wheel' }],
       values: [],
       rules: [{ name: 'r1', question: 'q1', test: 'equals', values: 'x' }],
@@ -254,7 +254,7 @@ describe('cell checks from the Form tab schema', () => {
     const out = checkCells(tables, { name: 'form 1', choices_as: 'list' }, (table, row, f) => (table === 'rules' && f.name === 'question' ? ['q2'] : null));
     const where = out.map((p) => `${p.table}:${p.index ?? ''}:${p.field}`);
     expect(where).toEqual([
-      'details::name', 'items:0:widget', 'sections:0:name', 'sections:1:name', 'rules:0:question', 'messages:0:style',
+      'details::name', 'items:0:widget', 'sections:1:name', 'sections:2:name', 'rules:0:question', 'messages:0:style',
     ]);
     expect(out.find((p) => p.table === 'sections' && p.index === 1).empty).toBe(true);
   });

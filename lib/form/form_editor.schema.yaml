@@ -111,10 +111,14 @@ classes:
     slot_usage:
       name:
         name: name
-        pattern: '^[A-Za-z_][A-Za-z0-9_.-]*$'
+        pattern: '^\S+( \S+)*$'
         rank: 2
         title: Name
-        description: The section's id, used by rules (to show or hide it) and by questions placed in it.
+        description: >-
+          The section's id, used by rules (to show or hide it) and by questions
+          placed in it. Any text, with single spaces between words and none at
+          either end (whitespace minimized), like a slot group's name, e.g. "Database Identifiers"; a question sits in
+          the section named or titled by its field's slot group.
         required: true
       parent:
         name: parent
