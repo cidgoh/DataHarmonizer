@@ -16,7 +16,7 @@
 // "Pick" takes the next element clicked on the form, as the old Xopus editor
 // did with its id tags.
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import FormPage from './FormApp.jsx';
 import { Html } from './html.jsx';
 import { buildFormModel, formVariations, formClasses } from './model.js';
@@ -433,6 +433,21 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
   // The form starts over when its picked-at-start values change, so it shows them.
   const defaultsKey = useMemo(() => (tables.items ?? [])
     .filter((r) => r.selected).map((r) => `${r.name}.${r.selected}`).join('|'), [tables]);
+  // A changed start-up pick redraws the form from scratch; keep the place
+  // where it was clicked, not the top of the form.
+  const scrollAt = useRef(0);
+  const firstKey = useRef(true);
+  useLayoutEffect(() => {
+    if (firstKey.current) { firstKey.current = false; return undefined; }
+    const c = canvasRef.current;
+    if (!c) return undefined;
+    const top = scrollAt.current;
+    c.scrollTop = top;
+    // Again once the redrawn form has settled.
+    const f = requestAnimationFrame(() => { c.scrollTop = top; });
+    const t = setTimeout(() => { c.scrollTop = top; }, 80);
+    return () => { cancelAnimationFrame(f); clearTimeout(t); };
+  }, [defaultsKey]);
   const problems = useMemo(() => formProblems(tables, model.problems, schema, className, variation), [tables, model, schema, className, variation]);
 
   return (
@@ -515,6 +530,7 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
           onDragOver={onDragOver}
           onDrop={onDrop}
           onDragLeave={(e) => { if (e.target === canvasRef.current) setDropAt(null); }}
+          onScroll={(e) => { if (e.target === canvasRef.current) scrollAt.current = e.target.scrollTop; }}
         >
           <style>{css}</style>
           {dropAt && <style>{`.fe-canvas [data-element="${attr(dropAt)}"], .fe-canvas [id="c-${attr(dropAt)}"], .fe-canvas [id="section-${attr(dropAt)}"] { outline: 3px dashed var(--fe-pick) !important; outline-offset: 2px; background: rgb(123 63 211 / 8%); }`}</style>}
@@ -609,10 +625,17 @@ function InlineEditor({ canvas, edit, onSave, onCancel }) {
   useEffect(() => {
     if (!ref.current) return undefined;
     const ed = mountHtmlEditor(ref.current, { title: edit.title, html: edit.html, onSave, onCancel });
-    ref.current.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
     return () => ed.close();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // Bring it into view once it sits over its element (before that it is at
+  // the top of the form).
+  const shown = useRef(false);
+  useEffect(() => {
+    if (!pos || shown.current || !ref.current) return;
+    shown.current = true;
+    ref.current.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+  }, [pos]);
   return (
     <div
       ref={ref}
@@ -942,7 +965,7 @@ function Inspector({ tables, schema, className, variation, loc, menus, apply, se
         canRename={kind !== 'question' && kind !== 'choice' && kind !== 'button'}
         onTitle={(v) => set('title', v)}
         onRename={(v) => { apply((t) => renameId(t, loc.id, v)); select(String(v).trim(), { scroll: false }); }}
-        onEditWording={kind !== 'button' ? () => editMain(loc) : null}
+        onEditWording={kind !== 'button' && !onCanvas(loc.id) ? () => editMain(loc) : null}
       />
 
       <section className="fe-panel">

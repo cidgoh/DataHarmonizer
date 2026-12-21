@@ -299,7 +299,8 @@ describe('the form editor page', () => {
     expect(inspector().textContent).toContain('r_IDAGKICF'); // the rule that tests it
     // Its wording is edited on the form, not repeated in the side panel.
     expect(inspector().querySelector('.fe-html')).toBeNull();
-    expect(button('Edit wording…')).toBeTruthy();
+    // It is on the form, where a second click edits it, so no Edit wording button.
+    expect(button('Edit wording…')).toBeUndefined();
   });
 
   test('in edit mode a click on a menu value picks it for when the form opens, and a second click unpicks it', () => {
@@ -323,6 +324,14 @@ describe('the form editor page', () => {
     expect(sent.at(-1).bail_options.enums?.[en]?.permissible_values?.no?.selected).toBeUndefined();
     click(choice('no'));
     expect(choice('no').getAttribute('aria-checked')).not.toBe('true');
+  });
+
+  test('picking a value at start keeps the form where it was scrolled to', () => {
+    mount();
+    const canvas = host.querySelector('.fe-canvas');
+    act(() => { canvas.scrollTop = 640; canvas.dispatchEvent(new Event('scroll')); });
+    click(host.querySelector('.fe-canvas [id="c-IDAQ14HD=yes"]'));
+    expect(canvas.scrollTop).toBe(640);
   });
 
   test('Show all draws follow-up questions the rules hide at the start', () => {
@@ -360,8 +369,8 @@ describe('the form editor page', () => {
     const ed = host.querySelector('.fe-canvas .fe-inline-editor .dh-html-editor');
     expect(ed).toBeTruthy();
     expect(ed.querySelector('.dh-html-editor-tools').textContent).toContain('Edit HTML');
-    // "Edit wording…" with the editor open brings no second one, and no dialog.
-    click(button('Edit wording…'));
+    // Another click with the editor open brings no second one, and no dialog.
+    click(sec);
     expect(host.querySelectorAll('.dh-html-editor').length).toBe(1);
     expect(document.querySelector('.dh-html-editor-overlay')).toBeNull();
     act(() => { ed.querySelector('.dh-html-editor-body').innerHTML = '<p>New words here</p>'; });
