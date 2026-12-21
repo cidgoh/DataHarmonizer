@@ -26,7 +26,8 @@ describe('saving answers', () => {
     const r = answered(m);
     const data = answersData(m, evaluate(m, r), r);
     expect(Object.keys(data)).toEqual(['schema', 'version', 'in_language', 'container', 'form']);
-    expect(data.form).toMatchObject({ name: 'intake', class: 'Visit', saved: expect.any(String) });
+    expect(Object.keys(data.form)).toEqual(['name', 'title', 'version', 'saved']);
+    expect(data.form).toMatchObject({ name: 'intake', saved: expect.any(String) });
     expect(data.schema).toBe('https://example.com/form_test');
     const attr = containerAttribute(m.schema, m.className);
     expect(attr).toBe('visits');
