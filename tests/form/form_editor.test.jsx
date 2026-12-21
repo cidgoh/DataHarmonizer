@@ -8,7 +8,7 @@ import { schemaFromText } from '@/lib/form/load.js';
 import { variationToTables } from '@/lib/form/formTables.js';
 import {
   locate, rulesFor, addMessage, linkId, tablesToForm, yamlWithForm, moveItem, addRule, addText,
-  removeMessage, elementIdFrom, pickerMenus, setCell, ruleGroups, renameId, removeItem, messageOptions, canEmbed, embed,
+  removeMessage, elementIdFrom, pickerMenus, setCell, ruleGroups, renameId, removeItem, messageOptions, canEmbed, embed, toggleDefault,
 } from '@/lib/form/formEdit.js';
 
 // The visual form editor (form_editor.html): its editing helpers, and the
@@ -115,6 +115,39 @@ describe('formEdit helpers', () => {
     expect(canEmbed(t, 'IDANSKAI', 'IDAU1OII', m)).toBe(false);
     expect(t.items.find((r) => r.name === 'IDAU1OII')).toMatchObject({ follows: 'IDANSKAI', follows_value: 'yes' });
     expect(embed(t, 'IDAU1OII').items.find((r) => r.name === 'IDAU1OII')).toMatchObject({ follows: '', follows_value: '' });
+  });
+
+  test('a menu shared by two questions starts differently in each; older menu-wide picks move to the questions', () => {
+    const sh = schemaFromText(`id: https://example.org/s
+name: s
+prefixes: {linkml: https://w3id.org/linkml/}
+imports: [linkml:types]
+default_range: string
+classes:
+  Person:
+    name: Person
+    slots: [birth_country, home_country]
+slots:
+  birth_country: {name: birth_country, range: CountryMenu}
+  home_country: {name: home_country, range: CountryMenu}
+enums:
+  CountryMenu:
+    name: CountryMenu
+    permissible_values: {Canada: {text: Canada}, France: {text: France}}
+`, 's.yaml');
+    const old = { class: 'Person', enums: { CountryMenu: { permissible_values: { Canada: { selected: true, label: 'Canada!' } } } } };
+    let t = variationToTables(old, sh, 'Person');
+    expect(t.items.find((r) => r.name === 'birth_country').selected).toBe('Canada');
+    expect(t.items.find((r) => r.name === 'home_country').selected).toBe('Canada');
+    t = toggleDefault(t, sh, 'Person', 'home_country=France');
+    const out = tablesToForm(t, old, sh, 'Person');
+    expect(out.slots.birth_country.values.Canada.selected).toBe(true);
+    expect(out.slots.home_country.values.France.selected).toBe(true);
+    expect(out.slots.home_country.values.Canada).toBeUndefined();
+    expect(out.enums.CountryMenu.permissible_values.Canada).toEqual({ label: 'Canada!' }); // label stays menu-wide
+    const back = variationToTables(out, sh, 'Person');
+    expect(back.items.find((r) => r.name === 'birth_country').selected).toBe('Canada');
+    expect(back.items.find((r) => r.name === 'home_country').selected).toBe('France');
   });
 
   test('yamlWithForm replaces one form and keeps the rest of the text', () => {
@@ -224,9 +257,11 @@ describe('the form editor page', () => {
     expect(choice('no').getAttribute('aria-checked')).toBe('true');
     expect(choice('yes').getAttribute('aria-checked')).not.toBe('true');
     click(button('Save to Schema Builder'));
+    // Kept with the question, not the menu.
+    expect(sent[0].bail_options.slots.IDAQ14HD.values.no.selected).toBe(true);
+    expect(sent[0].bail_options.slots.IDAQ14HD.values.yes?.selected).toBeFalsy();
     const en = schema.classes[cls].attributes.IDAQ14HD.range;
-    expect(sent[0].bail_options.enums[en].permissible_values.no.selected).toBe(true);
-    expect(sent[0].bail_options.enums[en].permissible_values.yes?.selected).toBeFalsy();
+    expect(sent[0].bail_options.enums?.[en]?.permissible_values?.no?.selected).toBeUndefined();
     click(choice('no'));
     expect(choice('no').getAttribute('aria-checked')).not.toBe('true');
   });

@@ -40,7 +40,7 @@ const KIND_LABEL = {
   choice: 'Menu value', button: 'Finished response button', message: 'Message',
 };
 // Settings toggled on the form itself in Edit mode, so the inspector leaves
-// them out: a question's Required pill, and a menu value's Selected (click the
+// them out: a question's Required pill, and its Selected at start (click a
 // value on the form to have it picked when the form opens).
 const ON_FORM = new Set(['required', 'selected']);
 const QUESTION_ONLY = new Set(['required', 'widget', 'follows', 'follows_value', 'finish_button', 'placeholder', 'omit']);
@@ -430,8 +430,8 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar 
   }, [tables, apply]);
   const pageInitial = useMemo(() => ({ variation, menu: [variation] }), [variation]);
   // The form starts over when its picked-at-start values change, so it shows them.
-  const defaultsKey = useMemo(() => (tables.values ?? [])
-    .filter((r) => r.selected === true || r.selected === 'true').map((r) => `${r.enum}.${r.value}`).join('|'), [tables]);
+  const defaultsKey = useMemo(() => (tables.items ?? [])
+    .filter((r) => r.selected).map((r) => `${r.name}.${r.selected}`).join('|'), [tables]);
   const problems = model.problems ?? [];
 
   return (
@@ -711,7 +711,13 @@ function Inspector({ tables, schema, className, variation, loc, menus, apply, se
     if (kind === 'text') fields = fields.filter((f) => !QUESTION_ONLY.has(f.name) && f.name !== 'see_also');
     else if (kind === 'reference') fields = fields.filter((f) => !QUESTION_ONLY.has(f.name) && f.name !== 'help');
     else if (kind === 'button') fields = fields.filter((f) => f.name === 'finish_button');
-    else fields = fields.filter((f) => f.name !== 'see_also' && !ON_FORM.has(f.name));
+    else {
+      // Selected at start is set by clicking values on the form; a question
+      // whose menu is a pulldown keeps the box here.
+      const firstValue = menus.valuesOf.get(loc.id)?.[0];
+      const clickable = firstValue !== undefined && onCanvas(`${loc.id}=${firstValue}`);
+      fields = fields.filter((f) => f.name !== 'see_also' && (!ON_FORM.has(f.name) || (f.name === 'selected' && !clickable)));
+    }
   }
   // The wording shows on the form and is edited there (a second click, or
   // Edit wording…), so the side panel leaves it out. A message's text isn't
@@ -720,8 +726,6 @@ function Inspector({ tables, schema, className, variation, loc, menus, apply, se
     const main = loc.table === 'values' ? 'label' : 'content';
     fields = fields.filter((f) => f.name !== main);
   }
-  // A value drawn as a chip or option is picked on the form; one in a pulldown keeps its box here.
-  if (loc.table === 'values' && onCanvas(loc.id)) fields = fields.filter((f) => !ON_FORM.has(f.name));
   const { tests, acts } = rulesFor(tables, loc.id, { question: kind === 'question' });
   const testStarts = new Set(tests.map((g) => g.start));
   const actsOnly = acts.filter((g) => !testStarts.has(g.start));

@@ -172,6 +172,7 @@ classes:
       - follows
       - follows_value
       - initially
+      - selected
       - finish_button
       - help
       - placeholder
@@ -275,7 +276,6 @@ classes:
       - description
       - exclusive
       - initially
-      - selected
       - help
       - ordered
     unique_keys:
@@ -767,13 +767,20 @@ slots:
         value: 80
   selected:
     name: selected
-    title: Selected
-    description: The choice is picked when the form opens.
-    range: boolean
+    title: Selected at start
+    description: >-
+      The question's menu values that are picked when the form opens. They
+      belong to this question alone, so a menu that several questions share
+      (country of birth, country of residence ...) can start differently in
+      each. In the visual form editor, click a value on the form to pick it.
+    multivalued: true
     annotations:
+      menu:
+        tag: menu
+        value: item_values
       column_width:
         tag: column_width
-        value: 80
+        value: 140
   ordered:
     name: ordered
     title: Ordered scale
