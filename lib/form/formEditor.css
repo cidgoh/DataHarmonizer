@@ -9,6 +9,8 @@
 .fe-modes { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .fe-modes .btn { border: 0; border-radius: 0; }
 .fe-modes .btn.on { background: var(--primary); color: #fff; }
+.fe-problems { color: #2e7d32; }
+.fe-problems:disabled { opacity: 1; cursor: default; background: #f4f8f4; border-color: #b7d7b9; }
 .fe-problems.has { color: var(--alert); border-color: var(--alert); }
 .fe-dirty { font-size: 0.8rem; color: var(--advice); }
 .fe-note { font-size: 0.85rem; color: var(--ok); }

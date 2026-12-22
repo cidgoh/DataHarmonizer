@@ -600,7 +600,7 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
           )}
           <button className="btn" onClick={undo} disabled={!hist.past.length} title="Undo (Ctrl+Z)">Undo</button>
           <button className="btn" onClick={redo} disabled={!hist.future.length} title="Redo (Ctrl+Shift+Z)">Redo</button>
-          <button className={`btn fe-problems ${problems.length ? 'has' : ''}`} onClick={() => setShowProblems((x) => !x)}>
+          <button className={`btn fe-problems ${problems.length ? 'has' : ''}`} disabled={!problems.length} onClick={() => setShowProblems((x) => !x)}>
             {problems.length ? `${problems.length} form ${problems.length === 1 ? 'problem' : 'problems'}` : 'No form problems'}
           </button>
           {!embedded && <button className="btn" onClick={() => setHelpOpen(true)} title="How to set up a form (the Form tab's guide)">Help</button>}

@@ -74,6 +74,7 @@ describe('Form tab', () => {
     expect(tools.querySelector('[data-cmd="undo"]').disabled).toBe(false);
     expect(tools.querySelector('[data-cmd="redo"]').disabled).toBe(true);
     expect(tools.querySelector('[data-cmd="problems"]').textContent).toBe('2 form problems');
+    expect(tools.querySelector('[data-cmd="problems"]').disabled).toBe(false);
     act(() => tools.querySelector('[data-cmd="undo"]').click());
     act(() => tools.querySelector('[data-cmd="problems"]').click());
     expect(sent.slice(-2)).toEqual([
@@ -110,6 +111,7 @@ describe('Form tab', () => {
     expect(tab.views.values.length).toBe(0);
     act(() => document.querySelector('[data-tier="detail"] [data-table="details"]').click());
     expect(document.getElementById('form-tab-problems').textContent).toBe('No form problems');
+    expect(document.getElementById('form-tab-problems').disabled).toBe(true); // nothing to list
     // The second tier opens on Form details.
     expect(document.querySelector('[data-tier="detail"] .active').dataset.table).toBe('details');
   });

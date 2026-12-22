@@ -428,9 +428,12 @@ td.hide {
 .form-tab-bar select, .form-tab-bar input { font-size: 0.875rem; padding: 1px 4px; }
 .form-tab-sep { width: 1px; height: 22px; background: #dee2e6; }
 .form-tab-bar { position: relative; }
-.form-tab-problems { margin-left: auto; color: #2e7d32; background: none; border: none; padding: 0 2px; cursor: pointer; text-decoration: underline dotted; }
+/* The form's problem count: a button, greyed with green words when there are none. */
+.form-tab-problems { color: #2e7d32; background: #fff; border: 1px solid #b7d7b9; border-radius: 0.2rem; padding: 0.25rem 0.5rem; font-size: 0.875rem; line-height: 1.5; cursor: pointer; }
+.form-tab-problems:disabled { cursor: default; opacity: 1; background: #f4f8f4; }
 .form-tab-problems:empty { display: none; }
-.form-tab-problems.has-problems { color: #b8650a; }
+.form-tab-problems.has-problems { color: #b8650a; border-color: #e0a95c; background: #fff8ee; }
+.form-tab-problems.has-problems:hover { background: #fdecd3; }
 /* The list of problems under the counter; a click on one goes to its cell. */
 .form-tab-problem-list { position: absolute; right: 8px; top: 100%; z-index: 1060; width: min(560px, 90vw); max-height: 50vh; overflow: auto;
   background: #fff; border: 1px solid #adb5bd; border-radius: 4px; box-shadow: 0 4px 12px rgba(0,0,0,.18); font-size: 0.85rem; }
