@@ -904,9 +904,6 @@ function OutlineTree({ tables, title, menus, sel, onSelect, apply, loc, onSelect
     if (!kids.has(p)) kids.set(p, []);
     kids.get(p).push(s);
   }
-  // The selected question's menu values are listed under it (or the question
-  // of a selected value), so a pulldown's values can be selected too.
-  const openQ = loc?.kind === 'question' ? loc.id : loc?.kind === 'choice' ? loc.question : null;
   const itemsOf = (name) => items.map((r, i) => [r, i]).filter(([r]) => (r.section ?? '') === name);
   const itemLabel = (r) => {
     const words = String(r.title || r.content || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
@@ -914,7 +911,6 @@ function OutlineTree({ tables, title, menus, sel, onSelect, apply, loc, onSelect
   };
   const itemRows = (name) => itemsOf(name).map(([r, i]) => {
     const isQ = (r.kind || 'question') === 'question';
-    const values = isQ && r.name === openQ ? menus.valuesOf.get(r.name) ?? [] : [];
     return (
       <li key={`i${i}`}>
         <button
@@ -927,20 +923,6 @@ function OutlineTree({ tables, title, menus, sel, onSelect, apply, loc, onSelect
         >
           <span className="fe-kind">{(r.kind || 'question')[0].toUpperCase()}</span>{itemLabel(r)}
         </button>
-        {values.length > 0 && (
-          <ul className="fe-values">
-            {values.map((v) => {
-              const id = `${r.name}=${v}`;
-              return (
-                <li key={v}>
-                  <button className={`fe-node kind-choice ${sel === id ? 'on' : ''}`} onClick={() => onSelect(id)} title={id}>
-                    <span className="fe-kind">·</span>{v}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
       </li>
     );
   });

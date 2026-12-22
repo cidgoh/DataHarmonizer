@@ -632,17 +632,6 @@ describe('the form editor page', () => {
     expect(inspector().querySelector('.fe-head-kind').textContent).toBe('Message:');
   });
 
-  test('a selected question lists its menu values in the outline, so a pulldown value can be selected', () => {
-    mount();
-    click(host.querySelector('.fe-outline .kind-question'));
-    const q = shownId();
-    const vals = [...host.querySelectorAll('.fe-outline .fe-values .kind-choice')];
-    expect(vals.length).toBeGreaterThan(0);
-    click(vals[0]);
-    expect(shownId()).toBe(vals[0].title);
-    expect(vals[0].title.startsWith(`${q}=`)).toBe(true);
-  });
-
   test('the problem list holds the table checks; a click selects what is wrong', () => {
     const broken = structuredClone(schema);
     const f = broken.extensions.forms.value.bail_options;

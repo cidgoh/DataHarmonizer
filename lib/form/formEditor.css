@@ -189,7 +189,6 @@ html.fe-embedded-page, html.fe-embedded-page body, html.fe-embedded-page #form-r
 .fe-tab.on { border-bottom-color: var(--fe-accent); font-weight: 600; }
 .fe-list-group { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.7; margin: 8px 0 2px; list-style: none; }
 .fe-list-empty { padding: 4px 8px; }
-.fe-tree .fe-values { margin-left: 14px; }
 .fe-node.kind-choice { font-size: 0.85em; }
 .fe-node.kind-rule strong { font-weight: 600; }
 .fe-node.kind-form { font-weight: 600; }
