@@ -258,7 +258,18 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
     const html = await openHtmlEditor({ title, html: r[field] ?? '' });
     if (html !== null) apply((t) => setCell(t, table, index, field, html));
   };
-  useEffect(() => setInline(null), [mode, variation]);
+  // A section's title is plain text: a click on it, once the section is
+  // selected, edits just the title in a text box over it.
+  const [titleEdit, setTitleEdit] = useState(null); // { id, index }
+  useEffect(() => { setInline(null); setTitleEdit(null); }, [mode, variation]);
+  const onSectionTitle = (e, id) => {
+    if (!e.target?.closest?.('.section-title')) return false;
+    const l = locate(tables, schema, className, id);
+    if (l?.kind !== 'section') return false;
+    setInline(null);
+    setTitleEdit({ id, index: l.index });
+    return true;
+  };
   const editMain = (l) => {
     if (!l || l.kind === 'button') return;
     editHtml(l.table, l.index, mainHtmlField(l), `${KIND_LABEL[l.kind]} ${l.id}`, l.id);
@@ -293,7 +304,8 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
       else apply((t) => toggleDefault(t, schema, className, id));
       select(id, { scroll: false });
     } else if (id === sel && mode === 'edit') {
-      editMain(locate(tables, schema, className, id)); // a second click edits
+      // A second click edits: a section's title alone, else the wording.
+      if (!onSectionTitle(e, id)) editMain(locate(tables, schema, className, id));
     } else select(id, { scroll: false });
   };
   const onDouble = (e) => {
@@ -303,7 +315,7 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
     e.preventDefault();
     e.stopPropagation();
     select(id, { scroll: false });
-    editMain(locate(tables, schema, className, id));
+    if (!onSectionTitle(e, id)) editMain(locate(tables, schema, className, id));
   };
 
   // Faded: what the rules hide when the form opens. Outlined: the selection.
@@ -543,6 +555,20 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
               <button className="btn small" onClick={() => setChooser(null)}>Cancel</button>
             </div>
           )}
+          {titleEdit && (
+            <TitleEditor
+              key={titleEdit.id}
+              canvas={canvasRef.current}
+              id={titleEdit.id}
+              value={tables.sections?.[titleEdit.index]?.title ?? ''}
+              onSave={(v) => {
+                const { index } = titleEdit;
+                setTitleEdit(null);
+                if (v !== (tables.sections?.[index]?.title ?? '')) apply((t) => setCell(t, 'sections', index, 'title', v));
+              }}
+              onCancel={() => setTitleEdit(null)}
+            />
+          )}
           {inline && (
             <InlineEditor
               key={`${inline.id}:${inline.field}`}
@@ -596,6 +622,55 @@ function findOnCanvas(canvas, id) {
   if (!canvas || !id) return null;
   const s = attr(id);
   return canvas.querySelector(`[data-element="${s}"], [id="c-${s}"], [id="section-${s}"], [data-edit-id="${s}"]`);
+}
+
+/**
+ * A text box over a section's title, in the title's own size: Enter or a
+ * click elsewhere saves, Escape cancels. Section titles are plain text.
+ */
+function TitleEditor({ canvas, id, value, onSave, onCancel }) {
+  const ref = useRef(null);
+  const [v, setV] = useState(value);
+  const [pos, setPos] = useState(null);
+  const done = useRef(false);
+  useLayoutEffect(() => {
+    const el = canvas?.querySelector(`[id="section-${attr(id)}"] .section-title`);
+    if (!el) { onCancel(); return; }
+    const c = canvas.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    const cs = window.getComputedStyle?.(el);
+    setPos({
+      top: r.top - c.top + canvas.scrollTop,
+      left: r.left - c.left + canvas.scrollLeft,
+      width: Math.max(r.width, 240),
+      fontSize: cs?.fontSize,
+      fontWeight: cs?.fontWeight,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canvas, id]);
+  useEffect(() => { if (pos) { ref.current?.focus(); ref.current?.select(); } }, [pos]);
+  const finish = (save) => {
+    if (done.current) return;
+    done.current = true;
+    if (save) onSave(v.trim());
+    else onCancel();
+  };
+  return (
+    <input
+      ref={ref}
+      type="text"
+      className="fe-title-editor"
+      aria-label="Section title"
+      value={v}
+      style={pos ?? { top: 0, left: 8 }}
+      onChange={(e) => setV(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false); }
+      }}
+      onBlur={() => finish(true)}
+    />
+  );
 }
 
 /**

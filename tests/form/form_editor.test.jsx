@@ -361,22 +361,58 @@ describe('the form editor page', () => {
 
   test('a second click on a part of the form edits its wording there, in one editor', () => {
     mount();
-    const sec = host.querySelector('.fe-canvas [id="section-section_1"] .section-title');
-    click(sec);
-    expect(shownId()).toBe('section_1');
+    const text = host.querySelector('.fe-canvas section[id^="section-"] > .section-text');
+    expect(text).toBeTruthy();
+    const id = text.parentElement.id.slice('section-'.length);
+    click(text);
+    expect(shownId()).toBe(id);
     expect(host.querySelector('.fe-inline-editor')).toBeNull();
-    click(sec); // second click
+    click(text); // second click
     const ed = host.querySelector('.fe-canvas .fe-inline-editor .dh-html-editor');
     expect(ed).toBeTruthy();
     expect(ed.querySelector('.dh-html-editor-tools').textContent).toContain('Edit HTML');
     // Another click with the editor open brings no second one, and no dialog.
-    click(sec);
+    click(text);
     expect(host.querySelectorAll('.dh-html-editor').length).toBe(1);
     expect(document.querySelector('.dh-html-editor-overlay')).toBeNull();
     act(() => { ed.querySelector('.dh-html-editor-body').innerHTML = '<p>New words here</p>'; });
     click(ed.querySelector('[data-act="save"]'));
     expect(host.querySelector('.fe-inline-editor')).toBeNull();
-    expect(host.querySelector('.fe-canvas [id="section-section_1"]').textContent).toContain('New words here');
+    expect(host.querySelector(`.fe-canvas [id="section-${id}"]`).textContent).toContain('New words here');
+  });
+
+  test('a second click on a section\'s title edits just the title, as plain text', () => {
+    const sent = [];
+    mount({ onChange: (name, f) => sent.push({ [name]: f }) });
+    const title = () => host.querySelector('.fe-canvas [id="section-section_1"] > .section-title');
+    click(title());
+    expect(host.querySelector('.fe-title-editor')).toBeNull();
+    click(title()); // second click
+    const box = host.querySelector('.fe-canvas .fe-title-editor');
+    expect(box).toBeTruthy();
+    expect(box.value).toBe('Preliminary Logic');
+    expect(host.querySelector('.fe-inline-editor')).toBeNull(); // no html editor
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(box, 'Before you start');
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+      box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
+    expect(host.querySelector('.fe-title-editor')).toBeNull();
+    expect(title().textContent).toBe('Before you start');
+    const find = (list) => {
+      for (const x of list ?? []) {
+        if (x.name === 'section_1') return x;
+        const k = find(x.sections);
+        if (k) return k;
+      }
+      return null;
+    };
+    expect(find(sent.at(-1).bail_options.sections).title).toBe('Before you start');
+    // Escape leaves it as it was.
+    click(title());
+    act(() => host.querySelector('.fe-title-editor').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+    expect(host.querySelector('.fe-title-editor')).toBeNull();
+    expect(title().textContent).toBe('Before you start');
   });
 
   test('the Required toggle on a question sets the form\'s own required, and only shows in Edit mode', () => {
