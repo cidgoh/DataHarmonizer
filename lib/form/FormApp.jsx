@@ -155,14 +155,32 @@ function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice, reveal
   const moveTimer = useRef(null);
   useEffect(() => () => clearTimeout(moveTimer.current), []);
 
-  // Scroll to the question after `fromId` and flash it.
+  // Where the mouse pointer is now (null after keys or touch), so the next
+  // question's first answer can be scrolled to just under it.
+  const pointerY = useRef(null);
+  useEffect(() => {
+    const onPointer = (e) => { pointerY.current = e.pointerType === 'touch' ? null : e.clientY; };
+    const onKey = (e) => { if (!['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) pointerY.current = null; };
+    window.addEventListener('pointermove', onPointer, { passive: true });
+    window.addEventListener('pointerdown', onPointer, { passive: true });
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('pointermove', onPointer);
+      window.removeEventListener('pointerdown', onPointer);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, []);
+
+  // Scroll to the question after `fromId` and flash it: its first answer
+  // (chip, option, pulldown or box) lands under the mouse pointer when there
+  // is one and the page can scroll that far; else the question is centred.
   const moveToNextQuestion = useCallback((fromId) => {
     if (!mainRef.current) return;
     const all = [...mainRef.current.querySelectorAll('.element.question')].filter((el) => !el.classList.contains('is-disabled'));
     const i = all.findIndex((el) => el.dataset.element === fromId);
     const next = all[i + 1];
     if (next) {
-      next.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+      if (!scrollUnderPointer(firstAnswer(next), pointerY.current)) next.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
       next.classList.add('flash');
       setTimeout(() => next.classList.remove('flash'), 900);
     }
@@ -902,6 +920,36 @@ const FOCUSABLE = 'input:not([disabled]):not([type="hidden"]), textarea:not([dis
  * Moves the keyboard to the first answer box of the question after the one
  * holding `el`, as Enter does after typing an answer. False when there is none.
  */
+/** A question's first answer control: a chip, an option, a pulldown or a box. */
+export function firstAnswer(questionEl) {
+  return questionEl?.querySelector?.('.choice, .option-hit, select, textarea, input:not([type="hidden"]), [role="combobox"]') ?? null;
+}
+
+/** The element that scrolls `el` up and down: its nearest scrolling ancestor, else the page. */
+function scrollerOf(el) {
+  for (let p = el?.parentElement; p; p = p.parentElement) {
+    const oy = window.getComputedStyle?.(p).overflowY;
+    if ((oy === 'auto' || oy === 'scroll') && p.scrollHeight > p.clientHeight) return p;
+  }
+  return null;
+}
+
+/**
+ * Scroll so `target`'s middle sits at height `y` (a pointer's clientY).
+ * Returns false (nothing done) when there is no target or no pointer. The
+ * browser stops the scroll at the top or end of the page.
+ */
+export function scrollUnderPointer(target, y) {
+  if (!target || typeof y !== 'number') return false;
+  const r = target.getBoundingClientRect();
+  const by = r.top + r.height / 2 - y;
+  if (!by) return true;
+  const box = scrollerOf(target);
+  if (box) box.scrollBy?.({ top: by, behavior: 'smooth' });
+  else window.scrollBy?.({ top: by, behavior: 'smooth' });
+  return true;
+}
+
 export function focusNextQuestion(el) {
   const here = el?.closest?.('.element.question');
   if (!here) return false;

@@ -43,6 +43,7 @@ Some questions that take several answers end with a **Finished response** button
 - Pressing it lets the form react to your full set of answers: any advice or alert for that combination appears in the Messages panel.
 - When a message appears, the page waits about 2 seconds so you can see it, then moves to the next question. With no message, it moves on at once.
 - **Move to the next question** in the menu turns this moving off (and the move after pick-one answers too).
+- When the page moves to the next question, it puts that question's first answer just under your mouse pointer, so you can answer without moving the mouse (as far as the page can scroll). With the keyboard or a touch screen, the question is shown in the middle of the window instead.
 - Pressing the button doesn't save or submit anything, and you can change your answers and press it again.
 
 ### Submitting
