@@ -45,7 +45,7 @@ const KIND_LABEL = {
 // them out: a question's Required pill, and its Selected at start (click a
 // value on the form to have it picked when the form opens).
 const ON_FORM = new Set(['required', 'selected', 'omit']);
-const QUESTION_ONLY = new Set(['required', 'widget', 'follows', 'follows_value', 'finish_button', 'placeholder', 'omit']);
+const QUESTION_ONLY = new Set(['required', 'widget', 'follows', 'follows_value', 'finish_button', 'placeholder', 'rows', 'cols', 'omit']);
 const ACTION_LABEL = { set: 'Set', clear: 'Clear', show: 'Show', hide: 'Hide', enable: 'Enable', disable: 'Disable' };
 
 const formsOf = (schema) => {
@@ -1299,6 +1299,9 @@ function questionFits(schema, className, id, menus, model) {
   return {
     widget: menus.valuesOf.has(id),
     placeholder: kind ? !NO_TYPING.has(kind) : !menus.valuesOf.has(id),
+    // Box size: rows for one typed text answer; columns for any typed answer.
+    rows: kind ? !NO_TYPING.has(kind) && !['integer', 'decimal', 'boolean'].includes(kind) && !multi : false,
+    cols: kind ? kind !== 'enum' && kind !== 'boolean' : !menus.valuesOf.has(id),
     finish_button: multi,
     selected: multi || boolean,
   };

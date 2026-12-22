@@ -176,6 +176,8 @@ classes:
       - finish_button
       - help
       - placeholder
+      - rows
+      - cols
       - see_also
     unique_keys:
       item_name:
@@ -243,10 +245,10 @@ classes:
         description: Whether the question or text starts hidden or disabled, until a rule shows or enables it.
       finish_button:
         name: finish_button
-        rank: 14
+        rank: 17
       help:
         name: help
-        rank: 15
+        rank: 18
         description: Help messages (from the Messages table) offered beside the question.
       required:
         name: required
@@ -254,12 +256,18 @@ classes:
       placeholder:
         name: placeholder
         rank: 12
+      rows:
+        name: rows
+        rank: 13
+      cols:
+        name: cols
+        rank: 14
       selected:
         name: selected
-        rank: 13
+        rank: 15
       see_also:
         name: see_also
-        rank: 16
+        rank: 19
       omit:
         name: omit
         rank: 3
@@ -706,6 +714,33 @@ slots:
       column_width:
         tag: column_width
         value: 120
+  rows:
+    name: rows
+    title: Rows
+    description: >-
+      Lines in a typed text answer's box. Empty means one line; more than one
+      makes it a text area of that many lines. (HTML text starts at four.)
+    range: integer
+    minimum_value: 1
+    annotations:
+      column_width:
+        tag: column_width
+        value: 60
+  cols:
+    name: cols
+    title: Columns
+    description: >-
+      The width of a typed answer's box, in characters. Empty means 12 for
+      numbers, dates, times and date ranges, 18 for a date and time, and the
+      usual width for text. It sets only
+      the box's size: the values allowed come from the slot (its minimum and
+      maximum, pattern and so on).
+    range: integer
+    minimum_value: 1
+    annotations:
+      column_width:
+        tag: column_width
+        value: 70
   see_also:
     name: see_also
     title: Link (reference)
@@ -1011,9 +1046,6 @@ enums:
       menu:
         text: menu
         description: Choices in a pulldown menu.
-      textarea:
-        text: textarea
-        description: A text box of several lines.
       daterange:
         text: daterange
         description: A start and an end date.

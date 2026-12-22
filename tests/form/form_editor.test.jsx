@@ -606,17 +606,21 @@ describe('the form editor page', () => {
     // A typed answer: a placeholder, no UX input, Finish button or start pick.
     const notes = labels('notes');
     expect(notes).toContain('Placeholder');
+    for (const x of ['Rows', 'Columns']) expect(notes).toContain(x); // the box's size
     for (const x of ['UX input', 'Finish button', 'Selected at start']) expect(notes).not.toContain(x);
     // One answer from a menu: UX input, no placeholder or Finish button.
     const smoker = labels('smoker');
     expect(smoker).toContain('UX input');
-    for (const x of ['Placeholder', 'Finish button']) expect(smoker).not.toContain(x);
+    for (const x of ['Placeholder', 'Finish button', 'Rows', 'Columns']) expect(smoker).not.toContain(x);
     // Several answers from a menu: Finish button too.
     expect(labels('symptoms')).toContain('Finish button');
     // A date with a menu of missing-value codes: UX input for the menu, no placeholder.
     const date = labels('missing_date');
     expect(date).toContain('UX input');
     expect(date).not.toContain('Placeholder');
+    // A date's box has a width, not lines.
+    expect(date).toContain('Columns');
+    expect(date).not.toContain('Rows');
   });
 
   test('in Edit mode a pick from a pulldown selects that value to edit, and the answer stays empty', () => {

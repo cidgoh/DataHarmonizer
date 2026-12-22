@@ -728,19 +728,22 @@ function Control({ q, ctx, disabled, value, labelledBy }) {
     return <EditorField q={q} kind={q.multivalued ? 'multi' : 'select'} value={value} disabled={disabled} onValue={onValue} labelledBy={labelledBy} onBlur={onBlur} />;
   }
   let field;
+  // The form's columns setting: the box's width in characters.
+  const boxStyle = q.cols ? { width: boxWidth(q.cols), maxWidth: '100%' } : undefined;
+  const pickerWidth = q.cols ? boxWidth(q.cols, 36) : undefined; // room for the calendar or clock icon
   if (q.kind === 'date' || q.kind === 'datetime' || q.kind === 'time') {
-    field = <EditorField q={q} kind={q.kind} value={value} disabled={disabled} onValue={onValue} labelledBy={labelledBy} onBlur={onBlur} />;
+    field = <EditorField q={q} kind={q.kind} value={value} disabled={disabled} onValue={onValue} labelledBy={labelledBy} onBlur={onBlur} fit={pickerWidth} />;
   } else if (q.kind === 'daterange') {
-    field = <DateRangeField q={q} value={value} disabled={disabled} onValue={onValue} labelledBy={labelledBy} onBlur={onBlur} />;
-  } else if (q.multivalued) field = <EditorField q={q} kind="chips" value={value} disabled={disabled} onValue={onValue} labelledBy={labelledBy} onBlur={onBlur} />;
+    field = <DateRangeField q={q} value={value} disabled={disabled} onValue={onValue} labelledBy={labelledBy} onBlur={onBlur} fit={pickerWidth} />;
+  } else if (q.multivalued) field = <EditorField q={q} kind="chips" value={value} disabled={disabled} onValue={onValue} labelledBy={labelledBy} onBlur={onBlur} fit={q.cols ? boxWidth(q.cols) : undefined} />;
   else if (editCtx?.placeholder && (q.kind === 'textarea' || !['date', 'datetime', 'time', 'daterange'].includes(q.kind))) {
-    field = <PlaceholderBox q={q} onPlaceholder={editCtx.placeholder} multiline={q.kind === 'textarea'} />;
+    field = <PlaceholderBox q={q} onPlaceholder={editCtx.placeholder} multiline={q.kind === 'textarea'} style={boxStyle} />;
   } else if (q.kind === 'textarea') {
-    field = <textarea className="field" rows={4} value={value ?? ''} disabled={disabled} placeholder={q.placeholder} aria-labelledby={labelledBy} onChange={(e) => onValue(e.target.value)} onBlur={onBlur} />;
+    field = <textarea className="field" rows={q.rows} style={boxStyle} value={value ?? ''} disabled={disabled} placeholder={q.placeholder} aria-labelledby={labelledBy} onChange={(e) => onValue(e.target.value)} onBlur={onBlur} />;
   } else {
     const numeric = q.kind === 'integer' || q.kind === 'decimal';
     field = (
-      <input className={`field ${numeric ? 'number' : ''}`} type="text" inputMode={q.kind === 'integer' ? 'numeric' : numeric ? 'decimal' : undefined}
+      <input className={`field ${numeric ? 'number' : ''}`} style={boxStyle} type="text" inputMode={q.kind === 'integer' ? 'numeric' : numeric ? 'decimal' : undefined}
         value={value ?? ''} disabled={disabled} placeholder={q.placeholder} aria-labelledby={labelledBy}
         onChange={(e) => onValue(e.target.value)} onBlur={onBlur}
         onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); focusNextQuestion(e.currentTarget); } }} />
@@ -1012,7 +1015,7 @@ export function focusNextQuestion(el) {
  * typed in it becomes the question's placeholder (Enter or leaving the box),
  * shown greyed in the box as respondents will see it.
  */
-function PlaceholderBox({ q, onPlaceholder, multiline }) {
+function PlaceholderBox({ q, onPlaceholder, multiline, style }) {
   const [text, setText] = useState('');
   const save = () => {
     const t = text.trim();
@@ -1033,8 +1036,11 @@ function PlaceholderBox({ q, onPlaceholder, multiline }) {
       if (e.key === 'Escape') setText('');
     },
   };
-  return multiline ? <textarea rows={4} {...props} /> : <input type="text" {...props} />;
+  return multiline ? <textarea rows={q.rows} style={style} {...props} /> : <input type="text" style={style} {...props} />;
 }
+
+/** A box's width for so many characters of typing, plus its padding (and any icon). */
+const boxWidth = (cols, extra = 18) => `calc(${cols}ch + ${extra}px)`;
 
 /** A pulldown's width to show its longest value (or its placeholder) in full, plus room for the arrow. */
 function fitWidth(choices, placeholder = '') {
@@ -1107,16 +1113,16 @@ function EditorField({ q, kind, value, disabled, onValue, labelledBy, onBlur, pl
   );
 }
 
-function DateRangeField({ q, value, disabled, onValue, labelledBy, onBlur }) {
+function DateRangeField({ q, value, disabled, onValue, labelledBy, onBlur, fit }) {
   const [start, end] = splitRange(value);
   const set = (a, b) => onValue(a || b ? `${a}/${b}` : '');
   const dq = { ...q, choices: [] };
   return (
     <div className="date-range">
       <span className="muted">From</span>
-      <EditorField q={dq} kind="date" value={start} disabled={disabled} onValue={(v) => set(v, end)} labelledBy={labelledBy} onBlur={onBlur} />
+      <EditorField q={dq} kind="date" value={start} disabled={disabled} onValue={(v) => set(v, end)} labelledBy={labelledBy} onBlur={onBlur} fit={fit} />
       <span className="muted">to</span>
-      <EditorField q={dq} kind="date" value={end} disabled={disabled} onValue={(v) => set(start, v)} labelledBy={labelledBy} onBlur={onBlur} />
+      <EditorField q={dq} kind="date" value={end} disabled={disabled} onValue={(v) => set(start, v)} labelledBy={labelledBy} onBlur={onBlur} fit={fit} />
     </div>
   );
 }
