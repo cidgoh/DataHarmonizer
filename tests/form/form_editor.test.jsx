@@ -659,15 +659,14 @@ describe('the form editor page', () => {
     const remote = { onState: (st) => states.push(st), subscribe: (fn) => { send = fn; return () => { send = null; }; } };
     mount({ embedded: true, remote, onChange: () => {} });
     expect(host.querySelector('.fe-bar')).toBeNull();
-    expect(states.at(-1)).toMatchObject({ mode: 'edit', showAll: true, canUndo: false, canRedo: false });
+    expect(states.at(-1)).toMatchObject({ canUndo: false, canRedo: false });
+    // Every part shown, follow-ups too.
+    expect(host.querySelector('.fe-canvas [data-element="s1_yp_release"]')).toBeTruthy();
     // An edit can be undone from the bar.
     click(host.querySelector('.fe-canvas [data-element="IDAU1OII"] [data-edit-tool="required"]'));
     expect(states.at(-1).canUndo).toBe(true);
     act(() => send('undo'));
     expect(states.at(-1)).toMatchObject({ canUndo: false, canRedo: true });
-    act(() => send('mode', 'try'));
-    expect(states.at(-1).mode).toBe('try');
-    expect(host.querySelector('.fe-canvas [data-edit-tool]')).toBeNull();
     act(() => send('problems'));
     expect(states.at(-1).problemsOpen).toBe(true);
   });

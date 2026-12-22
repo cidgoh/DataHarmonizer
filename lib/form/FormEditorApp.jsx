@@ -73,8 +73,9 @@ function download(text, fileName, type = 'text/yaml') {
  *   it edits the one form it was given, with no form menu, saving or help of
  *   its own (the Form tab has those), and onChange(name, form) hands each
  *   edit straight back. remote: { onState(state), subscribe(fn) }: there the
- *   Form tab's bar holds the editor's controls (Edit / Try it, Show all,
- *   Undo, Redo, problems), so the editor has no bar of its own.
+ *   Form tab's bar holds the editor's controls (Undo, Redo, problems), so
+ *   the editor has no bar of its own; it stays in Edit mode with every part
+ *   shown (Demo form is how the form is tried).
  */
 export default function FormEditor({ schema: schema0, text, initial = {}, onChange, onOpenSchema, fileName, embedded = false, remote = null }) {
   const [schema, setSchema] = useState(schema0);
@@ -355,7 +356,10 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
     if (mode === 'edit' && omittedIds.length) {
       const sel = omittedIds.map(attr).map((id) => `.fe-canvas [data-element="${id}"]`);
       out.push(`${sel.join(', ')} { background: repeating-linear-gradient(135deg, #e6e7eb 0 8px, #eff0f3 8px 16px); border-radius: 6px; }`);
-      out.push(`${sel.map((x) => `${x} > .answer, ${x} > .prompt > .html, ${x} > .prompt > .qnum`).join(', ')} { opacity: 0.45; }`);
+      // One fixed grey (not transparency), so nesting doesn't make it fainter.
+      const parts = sel.flatMap((x) => [`${x} > .answer`, `${x} > .prompt > .html`, `${x} > .prompt > .qnum`, `${x} > .hint`]);
+      out.push(`${parts.join(', ')} { filter: grayscale(1); }`);
+      out.push(`${parts.join(', ')} { color: #8a8f9c !important; }`); // inherited by what's inside
     }
     if (mode === 'edit' && showAll && model.items instanceof Map) {
       let start;
@@ -363,7 +367,18 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
       if (start) {
         const hidden = [...model.items.keys()].filter((id) => !start.shown(id)).map(attr);
         if (hidden.length) {
-          out.push(`${hidden.map((id) => `.fe-canvas [data-element="${id}"], .fe-canvas [id="section-${id}"], .fe-canvas [id="c-${id}"]`).join(',\n')} { opacity: 0.55; }`);
+          // Faded in one fixed grey, not transparency: a hidden question inside a
+          // hidden section is no fainter than the section.
+          // Only an element's own words and answers, never what is embedded in
+          // it or the edit controls (R, omit).
+          const els = hidden.flatMap((id) => {
+            const q = `.fe-canvas [data-element="${id}"]`;
+            const s = `.fe-canvas [id="section-${id}"]`;
+            return [`${q} > .prompt > .html`, `${q} > .prompt > .qnum`, `${q} > .hint`, `${q} > .answer`, `${q}.element:not(.question)`,
+              `${s} > .section-title`, `${s} > .section-text`, `.fe-canvas [id="c-${id}"]`];
+          });
+          out.push(`${els.join(',\n')} { filter: grayscale(1); }`);
+          out.push(`${els.join(',\n')} { color: #8a8f9c !important; }`); // inherited by what's inside
         }
       }
     }
@@ -509,17 +524,15 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
 
   // The Form tab's bar, when it holds the controls: send it the state, take its commands.
   const commands = useRef(null);
-  commands.current = (cmd, value) => {
-    if (cmd === 'mode' && (value === 'edit' || value === 'try')) setMode(value);
-    else if (cmd === 'showAll') setShowAll(!!value);
-    else if (cmd === 'undo') undo();
+  commands.current = (cmd) => {
+    if (cmd === 'undo') undo();
     else if (cmd === 'redo') redo();
     else if (cmd === 'problems') setShowProblems((x) => !x);
   };
-  useEffect(() => remote?.subscribe((cmd, value) => commands.current(cmd, value)), [remote]);
+  useEffect(() => remote?.subscribe((cmd) => commands.current(cmd)), [remote]);
   useEffect(() => {
-    remote?.onState({ mode, showAll, canUndo: hist.past.length > 0, canRedo: hist.future.length > 0, problems: problems.length, problemsOpen: showProblems });
-  }, [remote, mode, showAll, hist, problems.length, showProblems]);
+    remote?.onState({ canUndo: hist.past.length > 0, canRedo: hist.future.length > 0, problems: problems.length, problemsOpen: showProblems });
+  }, [remote, hist, problems.length, showProblems]);
 
   return (
     <div className={`fe-app ${picking ? 'is-picking' : ''} ${embedded ? 'fe-embedded' : ''}`}>

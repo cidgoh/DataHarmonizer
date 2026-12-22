@@ -107,7 +107,11 @@ body { margin: 0; }
 .element.is-text { padding: 6px 0; }
 .block-title { margin: 8px 0 4px; font-size: 1.05rem; }
 .question.flash { background: var(--primary-soft); border-radius: 10px; }
-.element.is-disabled { opacity: 0.55; }
+/* Disabled: one fixed grey, not transparency, so a disabled question inside
+   another disabled one is no fainter than its parent. */
+.element.is-disabled:not(.question), .element.is-disabled > .prompt > .html, .element.is-disabled > .prompt > .qnum, .element.is-disabled > .hint, .element.is-disabled > .answer { filter: grayscale(1); }
+.element.is-disabled:not(.question), .element.is-disabled > .prompt > .html, .element.is-disabled > .prompt > .qnum,
+.element.is-disabled > .hint, .element.is-disabled > .answer { color: #8a8f9c !important; }
 .prompt { display: flex; align-items: flex-start; gap: 10px; font-weight: 550; margin-bottom: 10px; }
 .prompt .html { flex: 1; }
 .prompt .html p { margin: 0 0 4px; }

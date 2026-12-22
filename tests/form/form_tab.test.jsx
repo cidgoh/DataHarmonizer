@@ -59,15 +59,17 @@ describe('Form tab', () => {
     // The bar holds the editor's controls: they follow its state and send it commands.
     const tools = document.getElementById('form-tab-editor-tools');
     expect(tools.style.display).toBe('');
-    from(frame.contentWindow, { type: 'dh-form-editor-state', state: { mode: 'edit', showAll: true, canUndo: true, canRedo: false, problems: 2 } });
+    expect(tools.querySelector('[data-cmd="mode"]')).toBeNull(); // Demo form is how it is tried
+    expect(tools.querySelector('[data-cmd="showAll"]')).toBeNull(); // every part is always shown
+    from(frame.contentWindow, { type: 'dh-form-editor-state', state: { canUndo: true, canRedo: false, problems: 2 } });
     expect(tools.querySelector('[data-cmd="undo"]').disabled).toBe(false);
     expect(tools.querySelector('[data-cmd="redo"]').disabled).toBe(true);
     expect(tools.querySelector('[data-cmd="problems"]').textContent).toBe('2 form problems');
     act(() => tools.querySelector('[data-cmd="undo"]').click());
-    act(() => tools.querySelector('[data-cmd="mode"][data-value="try"]').click());
+    act(() => tools.querySelector('[data-cmd="problems"]').click());
     expect(sent.slice(-2)).toEqual([
       { type: 'dh-form-editor-command', cmd: 'undo', value: undefined },
-      { type: 'dh-form-editor-command', cmd: 'mode', value: 'try' },
+      { type: 'dh-form-editor-command', cmd: 'problems', value: undefined },
     ]);
     // Each edit comes straight back and replaces the form.
     const edited = { ...structuredClone(store.get('form_test').intake), title: 'Edited in the frame' };

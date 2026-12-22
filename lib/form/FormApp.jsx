@@ -952,6 +952,7 @@ export function scrollToElement(el, block = 'center') {
 /** The element that scrolls `el` up and down: its nearest scrolling ancestor, else the page. */
 function scrollerOf(el) {
   for (let p = el?.parentElement; p; p = p.parentElement) {
+    if (p.scrollHeight <= p.clientHeight) continue; // can't scroll: no need to read its style
     const oy = window.getComputedStyle?.(p).overflowY;
     if ((oy === 'auto' || oy === 'scroll') && p.scrollHeight > p.clientHeight) return p;
   }
