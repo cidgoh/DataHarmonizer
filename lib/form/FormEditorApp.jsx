@@ -279,13 +279,26 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
   const editing = mode === 'edit' || !!picking;
   // The form's own edit controls (the Required toggle) take their clicks.
   const isTool = (e) => !!e.target?.closest?.('[data-edit-tool]');
+  // The form's own links to a section (a part's card, Back and Next) still
+  // go to that section in Edit mode, which then shows in the side panel.
+  const navTo = (e) => e.target?.closest?.('[data-edit-nav]')?.getAttribute('data-edit-nav') ?? null;
   const onDown = (e) => {
-    if (!editing || isTool(e) || !elementIdFrom(e.target)) return;
+    if (!editing || isTool(e) || navTo(e) || !elementIdFrom(e.target)) return;
     e.preventDefault();
     e.stopPropagation();
   };
   const onClick = (e) => {
     if (!editing || (isTool(e) && !picking)) return;
+    const nav = navTo(e);
+    if (nav) {
+      if (picking) {
+        e.preventDefault();
+        e.stopPropagation();
+        picking.apply(nav);
+        setPicking(null);
+      } else select(nav, { scroll: false });
+      return;
+    }
     const id = elementIdFrom(e.target);
     if (!id) return;
     e.preventDefault();
@@ -309,7 +322,7 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
     } else select(id, { scroll: false });
   };
   const onDouble = (e) => {
-    if (mode !== 'edit' || picking || isTool(e)) return;
+    if (mode !== 'edit' || picking || isTool(e) || navTo(e)) return;
     const id = elementIdFrom(e.target);
     if (!id) return;
     e.preventDefault();

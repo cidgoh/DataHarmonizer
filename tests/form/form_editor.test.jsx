@@ -415,6 +415,20 @@ describe('the form editor page', () => {
     expect(title().textContent).toBe('Before you start');
   });
 
+  test('a section\'s part cards open that part in Edit mode, and select it', () => {
+    mount();
+    const title = fresh().sections.find((x) => x.name === 'bail_form').title;
+    const navButton = [...host.querySelectorAll('.fe-canvas .sidenav .nav-list button')].find((x) => x.textContent.includes(title));
+    click(navButton);
+    const card = host.querySelector('.fe-canvas .part-card[data-edit-nav="section_1"]');
+    expect(card).toBeTruthy();
+    click(card);
+    expect(host.querySelector('.fe-inline-editor')).toBeNull();
+    expect(host.querySelector('.fe-canvas [id="section-section_1"]')).toBeTruthy();
+    expect(host.querySelector('.fe-canvas .part-card')).toBeNull();
+    expect(shownId()).toBe('section_1');
+  });
+
   test('the Required toggle on a question sets the form\'s own required, and only shows in Edit mode', () => {
     const sent = [];
     mount({ onChange: (name, f) => sent.push({ [name]: f }) });

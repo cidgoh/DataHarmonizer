@@ -334,8 +334,8 @@ function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice, reveal
           ? <SectionView section={s} ctx={ctx} depth={0} onOpenPart={(id) => go({ kind: 'section', id })} />
           : <p className="muted">This section is not shown for the answers given so far.</p>}
         <nav className="pager" aria-label="Section navigation">
-          {prev ? <button className="btn" onClick={() => go({ kind: 'section', id: prev.id })}><Icon name="back" /> {sectionTitle(prev)}</button> : <span />}
-          {next && <button className="btn primary" onClick={() => go({ kind: 'section', id: next.id })}>{sectionTitle(next)} <Icon name="arrow" /></button>}
+          {prev ? <button className="btn" data-edit-nav={prev.id} onClick={() => go({ kind: 'section', id: prev.id })}><Icon name="back" /> {sectionTitle(prev)}</button> : <span />}
+          {next && <button className="btn primary" data-edit-nav={next.id} onClick={() => go({ kind: 'section', id: next.id })}>{sectionTitle(next)} <Icon name="arrow" /></button>}
         </nav>
       </>
     );
@@ -523,7 +523,7 @@ function SectionView({ section, ctx, depth, allParts = false, onOpenPart }) {
         <ol className="parts">
           {kids.map((k, i) => (
             <li key={k.id}>
-              <button className="part-card" onClick={() => onOpenPart(k.id)}>
+              <button className="part-card" data-edit-nav={k.id} onClick={() => onOpenPart(k.id)}>
                 <span className="part-num">{i + 1}</span>
                 <span className="part-title">{sectionTitle(k)}</span>
                 <Icon name="arrow" />
