@@ -29,7 +29,7 @@ import {
   tablesToForm, withForm, yamlWithForm, locate, setCell, linkId, moveItem, addText, addSection,
   removeItem, renameId, canEmbed, embed, toggleDefault, addMessage, removeMessage, addRule, addCondition, removeCondition,
   removeRule, rulesFor, messagesFor, messageUses, pickerMenus, conditionTests,
-  RULE_ACTIONS, ids, joinIds, elementIdFrom, labelOf, formToTables, formProblems, FORM_ID, ruleId,
+  RULE_ACTIONS, ids, joinIds, elementIdFrom, labelOf, formToTables, canPlace, placeItem, formProblems, FORM_ID, ruleId,
   moveSection, removeSection, sectionIsEmpty, messageOptions, MESSAGE_STYLE_ORDER, messageStyle,
 } from './formEdit.js';
 import YAML from 'yaml';
@@ -298,14 +298,21 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
   // go to that section in Edit mode, which then shows in the side panel.
   const navTo = (e) => e.target?.closest?.('[data-edit-nav]')?.getAttribute('data-edit-nav') ?? null;
   // A question's pulldown still opens in Edit mode: a pick from it selects that value (editPick).
-  const inMenu = (e) => !!e.target?.closest?.('[data-edit-menu]');
+  // So does a typed answer's box, where what is typed becomes its placeholder.
+  const inMenu = (e) => !!e.target?.closest?.('[data-edit-menu], [data-edit-placeholder]');
   const onDown = (e) => {
     if (!editing || isTool(e) || navTo(e) || (inMenu(e) && !picking) || !elementIdFrom(e.target)) return;
     e.preventDefault();
     e.stopPropagation();
   };
   const onClick = (e) => {
-    if (!editing || (isTool(e) && !picking) || (inMenu(e) && !picking && mode === 'edit')) return;
+    if (!editing || (isTool(e) && !picking)) return;
+    if (inMenu(e) && !picking && mode === 'edit') {
+      // Typing a placeholder: show the question's settings, Placeholder among them.
+      const box = e.target.closest('[data-edit-placeholder]');
+      if (box) select(box.getAttribute('data-edit-placeholder'), { scroll: false });
+      return;
+    }
     const nav = navTo(e);
     if (nav) {
       if (picking) {
@@ -393,8 +400,12 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
   // is a pulldown, a small menu asks which choice; onto its section, out of
   // any question.
   const dragging = useRef(null);
-  const [dropAt, setDropAt] = useState(null); // the element id under the drag
+  const [dropAt, setDropAt] = useState(null); // where a dragged question would go: { kind, id, box, label }
   const [chooser, setChooser] = useState(null); // { q, target, x, y }
+  // Where a drop would go, as { kind, id, ... }: kind 'choice' embeds after
+  // that answer, 'question' asks which answer of a pulldown question,
+  // 'before' / 'after' places the question next to another one, 'section'
+  // takes it out of any question.
   const dropTarget = (e) => {
     const q = dragging.current;
     if (!q) return null;
@@ -403,18 +414,41 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
       const id = choice.id.slice(2);
       const eq = id.indexOf('=');
       const target = id.slice(0, eq);
-      return canEmbed(tables, q, target, menus) ? { kind: 'choice', id, target, value: id.slice(eq + 1) } : null;
+      return canEmbed(tables, q, target, menus) ? { kind: 'choice', id, target, value: id.slice(eq + 1), el: choice } : null;
     }
     const el = e.target?.closest?.('.element.question[data-element]');
     if (el) {
       const target = el.getAttribute('data-element');
       if (target === q) return null;
-      return canEmbed(tables, q, target, menus) ? { kind: 'question', id: target, target } : null;
+      // Over a pulldown's answer: embed, asking which answer.
+      const overPulldown = e.target?.closest?.('.answer') && !el.querySelector(':scope > .answer .choice, :scope > .answer .option-hit');
+      if (overPulldown && canEmbed(tables, q, target, menus)) return { kind: 'question', id: target, target, el };
+      // Else before or after it, by which half of it the pointer is over.
+      const r = el.getBoundingClientRect();
+      const where = (e.clientY ?? 0) < r.top + r.height / 2 ? 'before' : 'after';
+      return canPlace(tables, q, target, menus) ? { kind: where, id: target, target, el } : null;
     }
     const sec = e.target?.closest?.('section[id^="section-"]');
     const row = tables.items.find((r) => r.name === q);
-    if (sec && row?.follows) return { kind: 'section', id: sec.id.slice('section-'.length) };
+    if (sec && row?.follows) return { kind: 'section', id: sec.id.slice('section-'.length), el: sec };
     return null;
+  };
+  // What the drag shows: a bar where the question would go, or an outline
+  // round the answer or section it would go into, with a label.
+  const dropMark = (t) => {
+    const c = canvasRef.current;
+    if (!c || !t?.el) return null;
+    const cr = c.getBoundingClientRect();
+    const r = t.el.getBoundingClientRect();
+    const box = { top: r.top - cr.top + c.scrollTop, left: r.left - cr.left + c.scrollLeft, width: r.width, height: r.height };
+    const label = {
+      before: `Move ${dragging.current} here, before ${t.target}`,
+      after: `Move ${dragging.current} here, after ${t.target}`,
+      choice: `Show ${dragging.current} after the answer "${t.value}"`,
+      question: `Show ${dragging.current} after an answer of ${t.target}`,
+      section: `Take ${dragging.current} out of its question`,
+    }[t.kind];
+    return { kind: t.kind, id: t.id, box, label };
   };
   const onDragOver = (e) => {
     if (!dragging.current) return;
@@ -422,7 +456,8 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
     if (!t) { if (dropAt) setDropAt(null); return; }
     e.preventDefault();
     if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
-    if (dropAt !== t.id) setDropAt(t.id);
+    const m = dropMark(t);
+    if (!dropAt || dropAt.id !== m.id || dropAt.kind !== m.kind || dropAt.box.top !== m.box.top) setDropAt(m);
   };
   const onDrop = (e) => {
     const q = dragging.current;
@@ -434,6 +469,7 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
     e.stopPropagation();
     if (t.kind === 'choice') apply((x) => embed(x, q, t.target, t.value));
     else if (t.kind === 'section') apply((x) => embed(x, q));
+    else if (t.kind === 'before' || t.kind === 'after') apply((x) => placeItem(x, q, t.target, t.kind));
     else {
       const values = menus.valuesOf.get(t.target) ?? [];
       if (values.length === 1) apply((x) => embed(x, q, t.target, values[0]));
@@ -504,6 +540,10 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tables, apply]);
   const editPick = useCallback((q, value) => select(`${q}=${value}`, { scroll: false }), []);
+  const editPlaceholder = useCallback((q, text) => apply((t) => {
+    const i = (t.items ?? []).findIndex((r) => r.name === q && (r.kind || 'question') === 'question');
+    return i < 0 ? t : setCell(t, 'items', i, 'placeholder', text);
+  }), [apply]);
   const pageInitial = useMemo(() => ({ variation, menu: [variation] }), [variation]);
   // The form starts over when its picked-at-start values change, so it shows them.
   const defaultsKey = useMemo(() => (tables.items ?? [])
@@ -622,7 +662,12 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
           onScroll={(e) => { if (e.target === canvasRef.current) scrollAt.current = e.target.scrollTop; }}
         >
           <style>{css}</style>
-          {dropAt && <style>{`.fe-canvas [data-element="${attr(dropAt)}"], .fe-canvas [id="c-${attr(dropAt)}"], .fe-canvas [id="section-${attr(dropAt)}"] { outline: 3px dashed var(--fe-pick) !important; outline-offset: 2px; background: rgb(123 63 211 / 8%); }`}</style>}
+          {dropAt && (dropAt.kind === 'before' || dropAt.kind === 'after'
+            ? <div className="fe-drop-line" style={{ top: dropAt.box.top + (dropAt.kind === 'after' ? dropAt.box.height : 0) - 3, left: dropAt.box.left - 6, width: dropAt.box.width + 12 }} aria-hidden="true" />
+            : <div className="fe-drop-box" style={{ top: dropAt.box.top - 4, left: dropAt.box.left - 4, width: dropAt.box.width + 8, height: dropAt.box.height + 8 }} aria-hidden="true" />)}
+          {dropAt && (
+            <div className="fe-drop-label" role="status" style={{ top: Math.max(0, dropAt.box.top + (dropAt.kind === 'after' ? dropAt.box.height : 0) - (dropAt.kind === 'after' ? 0 : 26)), left: dropAt.box.left + 8 }}>{dropAt.label}</div>
+          )}
           {chooser && (
             <div className="fe-chooser" style={{ top: chooser.y, left: chooser.x }} role="menu" aria-label={`Embed ${chooser.q} after which choice of ${chooser.target}?`}>
               <div className="fe-chooser-head">Show <code>{chooser.q}</code> after which answer to <code>{chooser.target}</code>?</div>
@@ -669,6 +714,7 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
                 reveal={mode === 'edit' && showAll}
                 editTools={mode === 'edit' ? editTools : null}
                 editPick={mode === 'edit' ? editPick : null}
+                editPlaceholder={mode === 'edit' ? editPlaceholder : null}
                 initialView={{ kind: 'all' }}
               />
             )}

@@ -9,7 +9,7 @@ import { variationToTables } from '@/lib/form/formTables.js';
 import {
   locate, rulesFor, addMessage, linkId, tablesToForm, yamlWithForm, moveItem, addRule, addText,
   removeMessage, elementIdFrom, pickerMenus, setCell, ruleGroups, renameId, removeItem, messageOptions, canEmbed, embed, toggleDefault,
-  formToTables, moveSection, removeSection, addSection, formProblems, FORM_ID, ruleId,
+  formToTables, moveSection, removeSection, addSection, formProblems, FORM_ID, ruleId, canPlace, placeItem,
 } from '@/lib/form/formEdit.js';
 
 // The visual form editor (form_editor.html): its editing helpers, and the
@@ -241,6 +241,20 @@ describe('form details, sections and problems in the editor', () => {
     t = r.tables;
     const j = t.sections.findIndex((s) => s.name === r.name);
     expect(removeSection(t, j).sections.some((s) => s.name === r.name)).toBe(false);
+  });
+
+  test('a question can be placed before or after another in its own section', () => {
+    const t = fresh();
+    const inSec = t.items.filter((r) => r.section === 'section_1' && r.kind === 'question' && !r.follows).map((r) => r.name);
+    const [a, b2, c] = inSec;
+    expect(canPlace(t, c, a)).toBe(true);
+    const order = (x) => x.items.filter((r) => r.section === 'section_1' && r.kind === 'question' && !r.follows).map((r) => r.name);
+    expect(order(placeItem(t, c, a, 'before')).slice(0, 3)).toEqual([c, a, b2]);
+    expect(order(placeItem(t, a, b2, 'after')).slice(0, 2)).toEqual([b2, a]);
+    // Not into another section: a question's section is its field's slot group.
+    const other = t.items.find((r) => r.section === 'section_2' && r.kind === 'question').name;
+    expect(canPlace(t, a, other)).toBe(false);
+    expect(placeItem(t, a, other, 'before')).toBe(t);
   });
 
   test('problems include the Form tab\'s cell checks, each pointing at what to select', () => {
@@ -621,6 +635,44 @@ describe('the form editor page', () => {
     expect(inspector().querySelector('.fe-head-kind').textContent).toBe('Menu value:');
     // Not answered: the pulldown still reads as empty.
     expect(host.querySelector('.fe-canvas [data-edit-menu="satisfaction"] .value')).toBeNull();
+  });
+
+  test('dragging a question onto the lower half of another places it after that one, with a bar where it goes', () => {
+    const sent = [];
+    mount({ onChange: (name, f) => sent.push({ [name]: f }) });
+    const t = fresh();
+    const [a, b2] = t.items.filter((r) => r.section === 'section_1' && r.kind === 'question' && !r.follows).map((r) => r.name);
+    const fire = (el, type, init = {}) => act(() => { el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, ...init })); });
+    fire(host.querySelector(`.fe-canvas [data-element="${a}"] [data-edit-tool="drag"]`), 'dragstart');
+    const target = host.querySelector(`.fe-canvas [data-element="${b2}"] > .prompt`);
+    target.closest('.element').getBoundingClientRect = () => ({ top: 100, height: 100, left: 0, width: 400, bottom: 200, right: 400 });
+    fire(target, 'dragover', { clientY: 180 });
+    expect(host.querySelector('.fe-canvas .fe-drop-line')).toBeTruthy();
+    expect(host.querySelector('.fe-canvas .fe-drop-label').textContent).toBe(`Move ${a} here, after ${b2}`);
+    fire(target, 'drop', { clientY: 180 });
+    expect(host.querySelector('.fe-canvas .fe-drop-line')).toBeNull();
+    const find = (list) => { for (const x of list ?? []) { if (x.name === 'section_1') return x; const k = find(x.sections); if (k) return k; } return null; };
+    const items = find(sent.at(-1).bail_options.sections).items;
+    expect(items.indexOf(a)).toBe(items.indexOf(b2) + 1);
+  });
+
+  test('typing in a text box in Edit mode sets the question\'s placeholder', () => {
+    const fx = schemaFromText(fs.readFileSync(path.join(process.cwd(), 'tests/form/fixture.yaml'), 'utf8'), 'fixture.yaml');
+    const sent = [];
+    mount({ schema: fx, text: null, initial: { variation: 'intake' }, onChange: (name, f) => sent.push({ [name]: f }) });
+    const box = () => host.querySelector('.fe-canvas [data-edit-placeholder="notes"]');
+    expect(box()).toBeTruthy();
+    click(box());
+    expect(shownId()).toBe('notes');
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(box(), 'e.g. arrived late');
+      box().dispatchEvent(new Event('input', { bubbles: true }));
+      box().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
+    expect(sent.at(-1).intake.slots.notes.placeholder).toBe('e.g. arrived late');
+    // Shown greyed in the now empty box, as respondents will see it.
+    expect(box().value).toBe('');
+    expect(box().getAttribute('placeholder')).toBe('e.g. arrived late');
   });
 
   test('Help shows the authors\' guide, with why a form can change Required', () => {

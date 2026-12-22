@@ -243,20 +243,23 @@ classes:
         description: Whether the question or text starts hidden or disabled, until a rule shows or enables it.
       finish_button:
         name: finish_button
-        rank: 12
+        rank: 14
       help:
         name: help
-        rank: 13
+        rank: 15
         description: Help messages (from the Messages table) offered beside the question.
       required:
         name: required
         rank: 7
       placeholder:
         name: placeholder
-        rank: 14
+        rank: 12
+      selected:
+        name: selected
+        rank: 13
       see_also:
         name: see_also
-        rank: 15
+        rank: 16
       omit:
         name: omit
         rank: 3

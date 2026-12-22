@@ -5,9 +5,10 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
-// The visual form editor's pick from a pulldown: in Edit mode, choosing a
-// value from a question's pulldown selects that value for editing instead
-// of answering. Holds (questionId, value) => void, or null.
+// The visual form editor's Edit mode, or null: { pick(questionId, value)
+// selects a pulldown's value for editing instead of answering it;
+// placeholder(questionId, text) sets a typed answer box's placeholder from
+// what is typed in it }.
 const EditPickContext = createContext(null);
 import { buildFormModel, formVariations, formClasses, schemaLocales } from './model.js';
 import {
@@ -46,7 +47,8 @@ const CHOOSE = '\u0000choose'; // pick.variation while a menu of forms waits for
  * line (after its help icons). With editTools, the red * marks what
  * the schema requires; without, what the form requires.
  */
-export default function FormPage({ schema, initial = {}, onOpenSchema, onSavePage, notice: outerNotice, reveal = false, initialView = null, editTools = null, editPick = null }) {
+export default function FormPage({ schema, initial = {}, onOpenSchema, onSavePage, notice: outerNotice, reveal = false, initialView = null, editTools = null, editPick = null, editPlaceholder = null }) {
+  const editing = useMemo(() => (editPick || editPlaceholder ? { pick: editPick, placeholder: editPlaceholder } : null), [editPick, editPlaceholder]);
   const allVariations = useMemo(() => formVariations(schema), [schema]);
   const menu = useMemo(() => (Array.isArray(initial.menu) && initial.menu.length ? initial.menu.map(String) : null), [initial.menu]);
   const variations = useMemo(
@@ -102,7 +104,7 @@ export default function FormPage({ schema, initial = {}, onOpenSchema, onSavePag
   }
   const choose = { variations, classes, locales, pick, setPick, locked: !!menu };
   return (
-    <EditPickContext.Provider value={editPick}>
+    <EditPickContext.Provider value={editing}>
     <FormView
       key={`${pick.variation}:${model.className}:${pick.locale}:${model.items.size}`}
       model={model}
@@ -707,6 +709,7 @@ function constraintHint(q) {
 }
 
 function Control({ q, ctx, disabled, value, labelledBy }) {
+  const editCtx = useContext(EditPickContext);
   const onValue = (v) => ctx.onValue(q.id, v);
   const onBlur = () => {
     // Bring typed text into a pure case pattern ({UPPER_CASE}, {lower_case}).
@@ -730,7 +733,9 @@ function Control({ q, ctx, disabled, value, labelledBy }) {
   } else if (q.kind === 'daterange') {
     field = <DateRangeField q={q} value={value} disabled={disabled} onValue={onValue} labelledBy={labelledBy} onBlur={onBlur} />;
   } else if (q.multivalued) field = <EditorField q={q} kind="chips" value={value} disabled={disabled} onValue={onValue} labelledBy={labelledBy} onBlur={onBlur} />;
-  else if (q.kind === 'textarea') {
+  else if (editCtx?.placeholder && (q.kind === 'textarea' || !['date', 'datetime', 'time', 'daterange'].includes(q.kind))) {
+    field = <PlaceholderBox q={q} onPlaceholder={editCtx.placeholder} multiline={q.kind === 'textarea'} />;
+  } else if (q.kind === 'textarea') {
     field = <textarea className="field" rows={4} value={value ?? ''} disabled={disabled} placeholder={q.placeholder} aria-labelledby={labelledBy} onChange={(e) => onValue(e.target.value)} onBlur={onBlur} />;
   } else {
     const numeric = q.kind === 'integer' || q.kind === 'decimal';
@@ -997,6 +1002,35 @@ export function focusNextQuestion(el) {
   return false;
 }
 
+/**
+ * In the visual form editor's Edit mode, a question's answer box: what is
+ * typed in it becomes the question's placeholder (Enter or leaving the box),
+ * shown greyed in the box as respondents will see it.
+ */
+function PlaceholderBox({ q, onPlaceholder, multiline }) {
+  const [text, setText] = useState('');
+  const save = () => {
+    const t = text.trim();
+    setText('');
+    if (t && t !== q.placeholder) onPlaceholder(q.id, t);
+  };
+  const props = {
+    className: 'field fe-placeholder-box',
+    value: text,
+    placeholder: q.placeholder || 'Type a placeholder',
+    'data-edit-placeholder': q.id,
+    title: 'Type here to set the placeholder: the greyed example shown in the empty box',
+    'aria-label': `Placeholder for ${q.id}`,
+    onChange: (e) => setText(e.target.value),
+    onBlur: save,
+    onKeyDown: (e) => {
+      if (e.key === 'Enter' && !(multiline && e.shiftKey)) { e.preventDefault(); save(); }
+      if (e.key === 'Escape') setText('');
+    },
+  };
+  return multiline ? <textarea rows={4} {...props} /> : <input type="text" {...props} />;
+}
+
 function EditorField({ q, kind, value, disabled, onValue, labelledBy, onBlur, placeholder }) {
   const [editing, setEditing] = useState(false);
   const boxRef = useRef(null);
@@ -1007,7 +1041,7 @@ function EditorField({ q, kind, value, disabled, onValue, labelledBy, onBlur, pl
   const items = multi ? (Array.isArray(value) ? value : value ? String(value).split(DELIM) : []) : [];
   const Editor = EDITOR[kind];
   // In the visual form editor, a pick from a pulldown selects that value to edit; the answer stays as it is.
-  const editPick = useContext(EditPickContext);
+  const editPick = useContext(EditPickContext)?.pick;
   const picksToEdit = !!editPick && (kind === 'select' || kind === 'multi');
   const commit = (v, move) => {
     setEditing(false);

@@ -129,7 +129,17 @@
 .fe-omit.on svg { fill: #fde8e8; }
 
 /* Dragging a question to embed it after another question's choice. */
-.fe-grip { cursor: grab; color: #8a8f9c; padding: 0 2px; font-size: 1rem; line-height: 18px; user-select: none; }
+/* The drag handle: a round button around the grip, easy to find and grab. */
+.fe-grip { cursor: grab; display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; margin-top: -3px; border: 1.5px solid #9aa6c4; border-radius: 50%; background: #f3f5fb; color: #4d5b80; font-size: 1.05rem; line-height: 1; user-select: none; }
+.fe-grip:hover { border-color: var(--fe-pick); color: var(--fe-pick); background: #f1eafc; }
+/* Where a dragged question would go: a bold bar (before / after), or a box (into an answer or section), with a label. */
+.fe-drop-line { position: absolute; z-index: 60; height: 6px; border-radius: 3px; background: var(--fe-pick); box-shadow: 0 0 0 3px rgb(123 63 211 / 25%); pointer-events: none; }
+.fe-drop-line::before, .fe-drop-line::after { content: ''; position: absolute; top: -4px; width: 14px; height: 14px; border-radius: 50%; background: var(--fe-pick); }
+.fe-drop-line::before { left: -7px; }
+.fe-drop-line::after { right: -7px; }
+.fe-drop-box { position: absolute; z-index: 60; border: 3px solid var(--fe-pick); border-radius: 8px; background: rgb(123 63 211 / 10%); pointer-events: none; }
+.fe-placeholder-box::placeholder { color: #8a8f9c; font-style: italic; }
+.fe-drop-label { position: absolute; z-index: 61; padding: 3px 8px; border-radius: 6px; background: var(--fe-pick); color: #fff; font-size: 0.8rem; font-weight: 600; white-space: nowrap; pointer-events: none; }
 .fe-grip:active { cursor: grabbing; }
 .fe-chooser { position: absolute; z-index: 60; min-width: 220px; max-width: 360px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgb(20 24 40 / 18%); padding: 8px; display: flex; flex-direction: column; gap: 4px; }
 .fe-chooser-head { font-size: 0.85rem; margin-bottom: 4px; }
