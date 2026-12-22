@@ -47,7 +47,16 @@ describe('Form tab', () => {
     expect(frame).toBeTruthy();
     expect(frame.getAttribute('src')).toMatch(/^form_editor\.html\?from=schema-builder&embedded=1/);
     expect(document.getElementById('form-tab-tiers').style.display).toBe('none');
-    expect(document.getElementById('form-tab-rename').style.display).toBe('');
+    // Menu holds New form, Rename and Delete form; Help is last on the bar.
+    const menu = document.querySelector('.form-tab-menu-list');
+    expect(menu.hidden).toBe(true);
+    act(() => document.getElementById('form-tab-menu').click());
+    expect(menu.hidden).toBe(false);
+    expect([...menu.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['New form…', 'Rename…', 'Delete form']);
+    expect(document.getElementById('form-tab-rename').disabled).toBe(false);
+    act(() => document.body.click());
+    expect(menu.hidden).toBe(true);
+    expect(document.querySelector('.form-tab-bar').lastElementChild.id).toBe('form-tab-help');
     expect(document.querySelector('.form-tab-views [data-view="visual"]').getAttribute('aria-checked')).toBe('true');
     // The editor says it is ready: it gets the schema as Schema Builder has it.
     const sent = [];
@@ -86,7 +95,6 @@ describe('Form tab', () => {
     expect(document.querySelector('#form-tab-visual .form-tab-frame')).toBeNull();
     expect(document.getElementById('form-tab-tiers').style.display).toBe('');
     expect(document.getElementById('form-tab-title').value).toBe('Edited in the frame');
-    expect(document.getElementById('form-tab-rename').style.display).toBe('none');
     expect(localStorage.getItem('dh-form-tab-view')).toBe('tables');
     expect(tab.view).toBe('tables');
   });

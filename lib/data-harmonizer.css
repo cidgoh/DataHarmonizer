@@ -467,6 +467,15 @@ td.hide {
 .form-tab-visual { flex: 1 1 auto; min-height: 0; padding: 0 6px 6px; }
 .form-tab-frame { display: block; width: 100%; border: 1px solid #dee2e6; border-radius: 4px; background: #fff; }
 .form-tab-views .btn.active { color: #fff; }
+/* The Form tab's Menu: New form, Rename, Delete form. */
+.form-tab-menu { position: relative; display: inline-block; }
+.form-tab-menu-list { position: absolute; z-index: 30; top: 100%; left: 0; margin-top: 2px; min-width: 150px; display: flex; flex-direction: column; padding: 4px 0; background: #fff; border: 1px solid #ced4da; border-radius: 6px; box-shadow: 0 6px 18px rgb(0 0 0 / 12%); }
+.form-tab-menu-list[hidden] { display: none; }
+.form-tab-menu-list button { border: 0; background: none; text-align: left; padding: 4px 12px; font-size: 0.875rem; }
+.form-tab-menu-list button:hover:not(:disabled) { background: #e9ecef; }
+.form-tab-menu-list button.danger { color: #c62828; }
+.form-tab-menu-list button:disabled { color: #adb5bd; }
+.form-tab-help-btn { margin-left: auto; }
 .form-tab-editor-tools { display: inline-flex; align-items: center; gap: 6px; padding-left: 8px; border-left: 1px solid #dee2e6; }
 .form-tab-editor-tools .btn-group .btn.active { background: #6c757d; color: #fff; }
 .form-tab-rename input { margin-top: 4px; width: 100%; }
