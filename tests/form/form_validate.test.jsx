@@ -16,7 +16,7 @@ beforeAll(() => {
   globalThis.ResizeObserver ??= class { observe() {} disconnect() {} };
 });
 
-function makeTab(file, schemaName, className, { show = true } = {}) {
+function makeTab(file, schemaName, className, { show = true, secondTier = true } = {}) {
   const yamlText = fs.readFileSync(path.join(process.cwd(), file), 'utf8');
   document.body.innerHTML = '<ul id="data-harmonizer-tabs"></ul><div id="data-harmonizer-grid"></div>';
   const store = new Map([[schemaName, structuredClone(YAML.parse(yamlText).extensions.forms.value)]]);
@@ -29,7 +29,7 @@ function makeTab(file, schemaName, className, { show = true } = {}) {
     setSchemaForms: (n, f) => (f ? store.set(n, f) : store.delete(n)),
     _buildSchemaYaml: () => ({ schema_name: schemaName, yaml_string: yamlText }),
   };
-  const tab = new FormTab(se);
+  const tab = new FormTab(se, { secondTier });
   act(() => tab.ensure());
   if (show) {
     document.getElementById('form-tab-pane').classList.add('active');
@@ -41,6 +41,22 @@ function makeTab(file, schemaName, className, { show = true } = {}) {
 const bail = (opts) => makeTab('web/templates/bail_options/schema.yaml', 'bail_options', null, opts);
 
 describe('Form tab validation', () => {
+  test('with the second row of tables off, a problem in Rules opens the Visual view on that rule', () => {
+    localStorage.setItem('dh-form-tab-view', 'tables');
+    const { tab } = bail({ secondTier: false });
+    expect(document.querySelector('.form-tab-tier-detail').hidden).toBe(true);
+    expect(tab.view).toBe('tables');
+    act(() => tab.goTo(0));
+    expect(tab.view).toBe('visual');
+    const frame = document.querySelector('#form-tab-visual .form-tab-frame');
+    expect(frame).not.toBeNull();
+    const sent = [];
+    frame.contentWindow.postMessage = (m) => sent.push(m);
+    act(() => window.dispatchEvent(new MessageEvent('message', { source: frame.contentWindow, data: { type: 'dh-form-editor-state', state: { problems: 16 } } })));
+    expect(sent).toEqual([{ type: 'dh-form-editor-command', cmd: 'select', value: 'rule:r_c_103' }]);
+    localStorage.removeItem('dh-form-tab-view');
+  });
+
   test('Bail Options: every problem is on the Rules cell that names something missing', () => {
     const { tab } = bail();
     expect(document.getElementById('form-tab-problems').textContent).toBe('16 form problems');

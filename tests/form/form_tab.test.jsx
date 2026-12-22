@@ -33,7 +33,7 @@ function makeTab(view = 'tables') {
     _buildSchemaYaml: () => ({ schema_name: 'form_test', yaml_string: yamlText }),
     _formPayload: vi.fn(() => ({ schema_name: 'form_test', payload: { yaml: yamlText, variation: 'intake', className: 'Visit', title: 'Intake form' } })),
   };
-  const tab = new FormTab(se);
+  const tab = new FormTab(se, { secondTier: true });
   act(() => tab.ensure());
   document.getElementById('form-tab-pane').classList.add('active');
   act(() => tab.refresh());

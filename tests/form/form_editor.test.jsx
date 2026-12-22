@@ -755,6 +755,9 @@ describe('the form editor page', () => {
     expect(states.at(-1)).toMatchObject({ canUndo: false, canRedo: true });
     act(() => send('problems'));
     expect(states.at(-1).problemsOpen).toBe(true);
+    // The tab can ask for a part to be shown, as for a problem in a table that is switched off.
+    act(() => send('select', 'IDAU1OII'));
+    expect(shownId()).toBe('IDAU1OII');
   });
 
   test('embedded in the Form tab, it has no form menu, saving or help of its own', () => {

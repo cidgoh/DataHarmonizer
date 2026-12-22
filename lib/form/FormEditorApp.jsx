@@ -567,12 +567,13 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
 
   // The Form tab's bar, when it holds the controls: send it the state, take its commands.
   const commands = useRef(null);
-  commands.current = (cmd) => {
-    if (cmd === 'undo') undo();
+  commands.current = (cmd, value) => {
+    if (cmd === 'select' && value) select(String(value));
+    else if (cmd === 'undo') undo();
     else if (cmd === 'redo') redo();
     else if (cmd === 'problems') setShowProblems((x) => !x);
   };
-  useEffect(() => remote?.subscribe((cmd) => commands.current(cmd)), [remote]);
+  useEffect(() => remote?.subscribe((cmd, value) => commands.current(cmd, value)), [remote]);
   useEffect(() => {
     remote?.onState({ canUndo: hist.past.length > 0, canRedo: hist.future.length > 0, problems: problems.length, problemsOpen: showProblems });
   }, [remote, hist, problems.length, showProblems]);
