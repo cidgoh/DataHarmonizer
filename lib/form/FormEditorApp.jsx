@@ -224,7 +224,8 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
     scrollOnSelect.current = false;
     const q = `[data-element="${attr(sel)}"], [id="c-${attr(sel)}"], [id="section-${attr(sel)}"], [data-edit-id="${attr(sel)}"]`;
     const el = canvasRef.current.querySelector(q);
-    el?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+    // A section shows from its top (its middle can be pages down); anything else is centred.
+    el?.scrollIntoView?.({ behavior: 'smooth', block: el.matches?.('section[id^="section-"]') ? 'start' : 'center' });
   }, [sel]);
 
   // Keys: undo, redo, Escape.

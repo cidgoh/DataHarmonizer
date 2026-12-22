@@ -415,6 +415,22 @@ describe('the form editor page', () => {
     expect(title().textContent).toBe('Before you start');
   });
 
+  test('a section picked in the outline shows from its top; a question is centred', () => {
+    mount();
+    const calls = [];
+    const was = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (o) { calls.push({ el: this, o }); };
+    try {
+      click([...host.querySelectorAll('.fe-outline .kind-section')].find((b) => b.title === 'section_2'));
+      expect(calls.at(-1).el.id).toBe('section-section_2');
+      expect(calls.at(-1).o.block).toBe('start');
+      click([...host.querySelectorAll('.fe-outline .kind-question')][0]);
+      expect(calls.at(-1).o.block).toBe('center');
+    } finally {
+      Element.prototype.scrollIntoView = was;
+    }
+  });
+
   test('a section\'s part cards open that part in Edit mode, and select it', () => {
     mount();
     const title = fresh().sections.find((x) => x.name === 'bail_form').title;

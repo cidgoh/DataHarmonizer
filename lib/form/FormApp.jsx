@@ -243,6 +243,7 @@ function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice, reveal
     setNavOpen(false);
     mainRef.current?.scrollTo?.({ top: 0 });
     window.scrollTo?.({ top: 0 });
+    scrollerOf(mainRef.current)?.scrollTo?.({ top: 0 }); // e.g. the visual form editor's form pane
   };
   // The browser's Back and Forward buttons move between the form's pages:
   // each page change is a history entry of this page.
@@ -319,6 +320,7 @@ function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice, reveal
     setSubmitted({ at, file });
     mainRef.current?.scrollTo?.({ top: 0 });
     window.scrollTo?.({ top: 0 });
+    scrollerOf(mainRef.current)?.scrollTo?.({ top: 0 }); // e.g. the visual form editor's form pane
   };
   // Scroll to a question that needs attention once its section is showing.
   useEffect(() => {
