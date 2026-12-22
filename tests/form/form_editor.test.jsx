@@ -581,6 +581,48 @@ describe('the form editor page', () => {
     expect(shownId()).toBe('IDAQ14HD');
   });
 
+  test('the side panel shows only the settings that apply to the question\'s kind of answer', () => {
+    const fx = schemaFromText(fs.readFileSync(path.join(process.cwd(), 'tests/form/fixture.yaml'), 'utf8'), 'fixture.yaml');
+    mount({ schema: fx, text: null, initial: { variation: 'intake' } });
+    const labels = (id) => {
+      click(host.querySelector(`.fe-canvas [data-element="${id}"] > .prompt`));
+      expect(shownId()).toBe(id);
+      return [...inspector().querySelectorAll('.fe-panel .fe-label')].map((l) => l.textContent);
+    };
+    // A typed answer: a placeholder, no UX input, Finish button or start pick.
+    const notes = labels('notes');
+    expect(notes).toContain('Placeholder');
+    for (const x of ['UX input', 'Finish button', 'Selected at start']) expect(notes).not.toContain(x);
+    // One answer from a menu: UX input, no placeholder or Finish button.
+    const smoker = labels('smoker');
+    expect(smoker).toContain('UX input');
+    for (const x of ['Placeholder', 'Finish button']) expect(smoker).not.toContain(x);
+    // Several answers from a menu: Finish button too.
+    expect(labels('symptoms')).toContain('Finish button');
+    // A date with a menu of missing-value codes: UX input for the menu, no placeholder.
+    const date = labels('missing_date');
+    expect(date).toContain('UX input');
+    expect(date).not.toContain('Placeholder');
+  });
+
+  test('in Edit mode a pick from a pulldown selects that value to edit, and the answer stays empty', () => {
+    const fx = schemaFromText(fs.readFileSync(path.join(process.cwd(), 'tests/form/fixture.yaml'), 'utf8'), 'fixture.yaml');
+    const f = fx.extensions.forms.value.intake;
+    f.choices_as = 'menu'; // every menu a pulldown
+    mount({ schema: fx, text: null, initial: { variation: 'intake' } });
+    const field = host.querySelector('.fe-canvas [data-element="satisfaction"] [data-edit-menu="satisfaction"]');
+    expect(field).toBeTruthy();
+    click(field);
+    const options = [...document.querySelectorAll('.dhg-option:not(.dhg-optgroup)')];
+    expect(options.length).toBeGreaterThan(1);
+    const value = options[1].title.includes('[stored as: ') ? options[1].title.split('[stored as: ')[1].slice(0, -1) : options[1].textContent;
+    click(options[1]);
+    expect(shownId()).toBe(`satisfaction=${value}`);
+    expect(inspector().querySelector('.fe-head-kind').textContent).toBe('Menu value:');
+    // Not answered: the pulldown still reads as empty.
+    expect(host.querySelector('.fe-canvas [data-edit-menu="satisfaction"] .value')).toBeNull();
+  });
+
   test('Help shows the authors\' guide, with why a form can change Required', () => {
     mount();
     click(button('Help'));

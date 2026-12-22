@@ -53,7 +53,7 @@
 .fe-panel h4 { font-size: 0.8rem; margin: 8px 0 4px; }
 .fe-field { display: block; margin-bottom: 8px; }
 .fe-field > .fe-label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 2px; }
-.fe-field input[type="text"], .fe-field select, .fe-rule input[type="text"], .fe-rule select { width: 100%; box-sizing: border-box; font: inherit; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+.fe-field input[type="text"], .fe-field select, .fe-rule input[type="text"], .fe-rule select { width: 100%; box-sizing: border-box; font: inherit; padding: 3px 6px; border: 1px solid var(--field-line, #7d8db3); border-radius: 6px; background: var(--surface); }
 .fe-check { display: flex; align-items: center; gap: 6px; }
 .fe-check > .fe-label { display: inline; margin: 0; color: var(--text); font-size: 0.9rem; }
 .fe-html { border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; max-height: 160px; overflow: auto; cursor: text; background: var(--bg); }

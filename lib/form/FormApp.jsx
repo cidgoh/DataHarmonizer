@@ -3,7 +3,12 @@
 // free-text lists use DataHarmonizer's own grid editors, and answers are
 // checked with DataHarmonizer's Validator.
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+
+// The visual form editor's pick from a pulldown: in Edit mode, choosing a
+// value from a question's pulldown selects that value for editing instead
+// of answering. Holds (questionId, value) => void, or null.
+const EditPickContext = createContext(null);
 import { buildFormModel, formVariations, formClasses, schemaLocales } from './model.js';
 import {
   emptyResponses, evaluate, messagesFor, toggleChoice, setValue,
@@ -41,7 +46,7 @@ const CHOOSE = '\u0000choose'; // pick.variation while a menu of forms waits for
  * line (after its help icons). With editTools, the red * marks what
  * the schema requires; without, what the form requires.
  */
-export default function FormPage({ schema, initial = {}, onOpenSchema, onSavePage, notice: outerNotice, reveal = false, initialView = null, editTools = null }) {
+export default function FormPage({ schema, initial = {}, onOpenSchema, onSavePage, notice: outerNotice, reveal = false, initialView = null, editTools = null, editPick = null }) {
   const allVariations = useMemo(() => formVariations(schema), [schema]);
   const menu = useMemo(() => (Array.isArray(initial.menu) && initial.menu.length ? initial.menu.map(String) : null), [initial.menu]);
   const variations = useMemo(
@@ -97,6 +102,7 @@ export default function FormPage({ schema, initial = {}, onOpenSchema, onSavePag
   }
   const choose = { variations, classes, locales, pick, setPick, locked: !!menu };
   return (
+    <EditPickContext.Provider value={editPick}>
     <FormView
       key={`${pick.variation}:${model.className}:${pick.locale}:${model.items.size}`}
       model={model}
@@ -108,6 +114,7 @@ export default function FormPage({ schema, initial = {}, onOpenSchema, onSavePag
       initialView={initialView}
       editTools={editTools}
     />
+    </EditPickContext.Provider>
   );
 }
 
@@ -999,9 +1006,18 @@ function EditorField({ q, kind, value, disabled, onValue, labelledBy, onBlur, pl
   const stored = multi ? (Array.isArray(value) ? value.join(DELIM) : value ?? '') : value ?? '';
   const items = multi ? (Array.isArray(value) ? value : value ? String(value).split(DELIM) : []) : [];
   const Editor = EDITOR[kind];
+  // In the visual form editor, a pick from a pulldown selects that value to edit; the answer stays as it is.
+  const editPick = useContext(EditPickContext);
+  const picksToEdit = !!editPick && (kind === 'select' || kind === 'multi');
   const commit = (v, move) => {
     setEditing(false);
     onBlur?.();
+    if (picksToEdit) {
+      const now = multi ? (v ? String(v).split(DELIM).map((x) => x.trim()).filter(Boolean) : []) : [v].filter(Boolean);
+      const added = now.find((x) => !items.includes(x)) ?? now.at(-1);
+      if (added) editPick(q.id, added);
+      return;
+    }
     if (multi) onValue(v ? String(v).split(DELIM).map((x) => x.trim()).filter(Boolean) : []);
     else onValue(v ?? '');
     // Enter (the grid editors' "down") goes on to the next question; anything else stays here.
@@ -1016,11 +1032,12 @@ function EditorField({ q, kind, value, disabled, onValue, labelledBy, onBlur, pl
     <div
       ref={boxRef}
       className={`field editor-field kind-${kind} ${editing ? 'editing' : ''} ${disabled ? 'is-disabled' : ''}`}
+      data-edit-menu={picksToEdit ? q.id : undefined}
       role="button"
       tabIndex={disabled ? -1 : 0}
       aria-labelledby={labelledBy}
       aria-disabled={disabled}
-      onClick={() => !disabled && !editing && setEditing(true)}
+      onClick={() => (picksToEdit || !disabled) && !editing && setEditing(true)}
       onKeyDownCapture={(e) => { if (editing) enterRef.current = e.key === 'Enter' && !e.shiftKey; }}
       onKeyDown={(e) => {
         if (!editing && !disabled && (e.key === 'Enter' || e.key === ' ' || e.key === 'F2')) {

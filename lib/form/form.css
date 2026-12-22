@@ -4,6 +4,7 @@
   --text: #1c1d22;
   --muted: #5d6170;
   --line: #dfe2ea;
+  --field-line: #7d8db3; /* the edge of a box to type in: clearly visible, not grey */
   --primary: #2f5bd3;
   --primary-soft: #e6ecfd;
   --primary-ink: #1d3f9c;
@@ -178,10 +179,11 @@ button.chip:hover:not(:disabled) { border-color: #b9c3dc; }
 
 .field {
   width: 100%; max-width: 520px; padding: 5px 7px; font: inherit;
-  border: 1px solid var(--line); border-radius: 10px; background: var(--surface);
+  border: 1px solid var(--field-line); border-radius: 10px; background: var(--surface);
 }
 .field:focus { outline: 2px solid var(--primary); outline-offset: 1px; border-color: transparent; }
 textarea.field { max-width: none; resize: vertical; }
+.field:disabled { border-color: var(--line); }
 
 /* Reports and forms read as documents */
 .section.type-report .question, .section.type-printable_form .question { border-bottom: 0; padding: 8px 0; }

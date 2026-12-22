@@ -297,13 +297,15 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
   // The form's own links to a section (a part's card, Back and Next) still
   // go to that section in Edit mode, which then shows in the side panel.
   const navTo = (e) => e.target?.closest?.('[data-edit-nav]')?.getAttribute('data-edit-nav') ?? null;
+  // A question's pulldown still opens in Edit mode: a pick from it selects that value (editPick).
+  const inMenu = (e) => !!e.target?.closest?.('[data-edit-menu]');
   const onDown = (e) => {
-    if (!editing || isTool(e) || navTo(e) || !elementIdFrom(e.target)) return;
+    if (!editing || isTool(e) || navTo(e) || (inMenu(e) && !picking) || !elementIdFrom(e.target)) return;
     e.preventDefault();
     e.stopPropagation();
   };
   const onClick = (e) => {
-    if (!editing || (isTool(e) && !picking)) return;
+    if (!editing || (isTool(e) && !picking) || (inMenu(e) && !picking && mode === 'edit')) return;
     const nav = navTo(e);
     if (nav) {
       if (picking) {
@@ -337,7 +339,7 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
     } else select(id, { scroll: false });
   };
   const onDouble = (e) => {
-    if (mode !== 'edit' || picking || isTool(e) || navTo(e)) return;
+    if (mode !== 'edit' || picking || isTool(e) || navTo(e) || inMenu(e)) return;
     const id = elementIdFrom(e.target);
     if (!id) return;
     e.preventDefault();
@@ -501,6 +503,7 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tables, apply]);
+  const editPick = useCallback((q, value) => select(`${q}=${value}`, { scroll: false }), []);
   const pageInitial = useMemo(() => ({ variation, menu: [variation] }), [variation]);
   // The form starts over when its picked-at-start values change, so it shows them.
   const defaultsKey = useMemo(() => (tables.items ?? [])
@@ -665,6 +668,7 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
                 initial={pageInitial}
                 reveal={mode === 'edit' && showAll}
                 editTools={mode === 'edit' ? editTools : null}
+                editPick={mode === 'edit' ? editPick : null}
                 initialView={{ kind: 'all' }}
               />
             )}
@@ -683,6 +687,7 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
           editMain={editMain}
           onCanvas={(id) => !!findOnCanvas(canvasRef.current, id)}
           formName={variation}
+          model={model}
         />
       </div>
     </div>
@@ -986,7 +991,7 @@ function OutlineTree({ tables, title, menus, sel, onSelect, apply, loc, onSelect
 
 // ---- inspector -------------------------------------------------------------
 
-function Inspector({ tables, schema, className, variation, loc, menus, apply, select, startPick, editHtml, editMain, onCanvas = () => false, formName }) {
+function Inspector({ tables, schema, className, variation, loc, menus, apply, select, startPick, editHtml, editMain, onCanvas = () => false, formName, model }) {
   if (!loc) {
     return (
       <aside className="fe-inspector">
@@ -1062,6 +1067,9 @@ function Inspector({ tables, schema, className, variation, loc, menus, apply, se
       const firstValue = menus.valuesOf.get(loc.id)?.[0];
       const clickable = firstValue !== undefined && onCanvas(`${loc.id}=${firstValue}`);
       fields = fields.filter((f) => f.name !== 'see_also' && (!ON_FORM.has(f.name) || (f.name === 'selected' && !clickable)));
+      // Only what applies to this question's kind of answer.
+      const fits = questionFits(schema, className, loc.id, menus, model);
+      fields = fields.filter((f) => fits[f.name] !== false);
     }
   }
   // The wording shows on the form and is edited there (a second click, or
@@ -1226,6 +1234,27 @@ function optionsFor(f, row, menus) {
       return (menus.valuesOf.get(String(row.question ?? '')) ?? []).map((v) => ({ id: v, label: v }));
     default: return null;
   }
+}
+
+/**
+ * Which question settings apply to a question, by its kind of answer:
+ * UX input to one with menu values, Placeholder to one with a box to type
+ * in, Finish button to one that takes several answers, Selected at start to
+ * one that takes several answers or is yes / no.
+ */
+const NO_TYPING = new Set(['enum', 'date', 'datetime', 'daterange', 'time']);
+function questionFits(schema, className, id, menus, model) {
+  const attr = schema?.classes?.[className]?.attributes?.[id] ?? {};
+  const multi = !!attr.multivalued;
+  const boolean = attr.range === 'boolean';
+  let kind = null;
+  try { kind = model?.row?.(id)?.kind ?? null; } catch { kind = null; }
+  return {
+    widget: menus.valuesOf.has(id),
+    placeholder: kind ? !NO_TYPING.has(kind) : !menus.valuesOf.has(id),
+    finish_button: multi,
+    selected: multi || boolean,
+  };
 }
 
 // Fields the side panel's header shows instead: the title and the id.
