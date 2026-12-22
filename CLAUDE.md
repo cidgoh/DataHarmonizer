@@ -78,7 +78,11 @@ Yarn is the package manager.
   `tablesToVariation()`. It is also the Form tab's Visual view (Visual /
   Tables switch): `FormTab.js` frames `form_editor.html?from=schema-builder&embedded=1`,
   answers its `FORM_READY` with the schema, and takes each edit from its
-  `FORM_EDITOR_CHANGE` message (`lib/form/load.js`). Tests are in `tests/form/`.
+  `FORM_EDITOR_CHANGE` message (`lib/form/load.js`); the tab's bar holds the
+  editor's controls (`FORM_EDITOR_STATE` up, `FORM_EDITOR_COMMAND` down), so
+  the framed editor has no bar of its own. Inside the frame, scroll with
+  `scrollToElement()` (FormApp.jsx), never `scrollIntoView()`, which also
+  scrolls Schema Builder's page. Tests are in `tests/form/`.
   `SHOW_FORM_TAB` at the top of `lib/SchemaEditor.js` turns the Form tab off
   while forms in `extensions.forms` are still loaded, kept in step with
   renames and deletes (`lib/form/formSync.js`), and saved.

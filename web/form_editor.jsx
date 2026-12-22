@@ -11,7 +11,10 @@ import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import FormEditor from '@/lib/form/FormEditorApp.jsx';
 import { FileButton } from '@/lib/form/FormApp.jsx';
-import { readFormData, schemaFromText, loadFromAddress, receiveFromOpener, handingPage, FORM_EDITOR_CHANGE } from '@/lib/form/load.js';
+import {
+  readFormData, schemaFromText, loadFromAddress, receiveFromOpener, handingPage,
+  FORM_EDITOR_CHANGE, FORM_EDITOR_STATE, FORM_EDITOR_COMMAND,
+} from '@/lib/form/load.js';
 import '@/lib/grid/grid.css';
 import '@/lib/form/form.css';
 import '@/lib/form/formEditor.css';
@@ -20,6 +23,16 @@ const params = new URLSearchParams(window.location.search);
 const fromBuilder = params.has('from') && !!handingPage(window);
 const embedded = fromBuilder && params.has('embedded');
 if (embedded) document.documentElement.classList.add('fe-embedded-page');
+
+// In the Form tab, its bar works the editor: the editor's state goes up, the bar's commands come down.
+const remote = embedded ? {
+  onState: (state) => handingPage(window)?.postMessage({ type: FORM_EDITOR_STATE, state }, '*'),
+  subscribe: (fn) => {
+    const on = (e) => { if (e.source === handingPage(window) && e.data?.type === FORM_EDITOR_COMMAND) fn(e.data.cmd, e.data.value); };
+    window.addEventListener('message', on);
+    return () => window.removeEventListener('message', on);
+  },
+} : null;
 
 function Root() {
   const [loaded, setLoaded] = useState(() => {
@@ -74,6 +87,7 @@ function Root() {
       fileName={loaded.fileName}
       onChange={fromBuilder ? sendChange : undefined}
       embedded={embedded}
+      remote={remote}
       onOpenSchema={fromBuilder ? undefined : openSchema}
     />
   );

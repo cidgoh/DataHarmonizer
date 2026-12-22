@@ -180,7 +180,7 @@ function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice, reveal
     const i = all.findIndex((el) => el.dataset.element === fromId);
     const next = all[i + 1];
     if (next) {
-      if (!scrollUnderPointer(firstAnswer(next), pointerY.current)) next.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+      if (!scrollUnderPointer(firstAnswer(next), pointerY.current)) scrollToElement(next, 'center');
       next.classList.add('flash');
       setTimeout(() => next.classList.remove('flash'), 900);
     }
@@ -328,7 +328,7 @@ function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice, reveal
     const el = [...(mainRef.current?.querySelectorAll('[data-element]') ?? [])].find((x) => x.dataset.element === scrollTo);
     setScrollTo(null);
     if (el) {
-      el.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+      scrollToElement(el, 'center');
       el.classList.add('flash');
       setTimeout(() => el.classList.remove('flash'), 900);
     }
@@ -927,6 +927,28 @@ export function firstAnswer(questionEl) {
   return questionEl?.querySelector?.('.choice, .option-hit, select, textarea, input:not([type="hidden"]), [role="combobox"]') ?? null;
 }
 
+/**
+ * Bring `el` into view by scrolling only the box it scrolls in (block:
+ * 'start', 'center' or 'nearest'). Unlike scrollIntoView, this never moves
+ * the pages around a frame, such as Schema Builder around the visual form
+ * editor. With no scrolling box, the page itself scrolls.
+ */
+export function scrollToElement(el, block = 'center') {
+  if (!el) return;
+  const box = scrollerOf(el);
+  if (!box) { el.scrollIntoView?.({ behavior: 'smooth', block }); return; }
+  const b = box.getBoundingClientRect();
+  const r = el.getBoundingClientRect();
+  const offset = r.top - b.top; // where it is now, within the box's window
+  let by;
+  if (block === 'start') by = offset - 8;
+  else if (block === 'nearest') {
+    if (offset >= 0 && offset + r.height <= box.clientHeight) return;
+    by = offset < 0 ? offset - 8 : offset + r.height - box.clientHeight + 8;
+  } else by = offset - (box.clientHeight - r.height) / 2;
+  box.scrollTo?.({ top: box.scrollTop + by, behavior: 'smooth' });
+}
+
 /** The element that scrolls `el` up and down: its nearest scrolling ancestor, else the page. */
 function scrollerOf(el) {
   for (let p = el?.parentElement; p; p = p.parentElement) {
@@ -960,8 +982,8 @@ export function focusNextQuestion(el) {
     if (q.classList.contains('is-disabled')) continue;
     const target = q.querySelector(FOCUSABLE);
     if (!target) continue;
-    target.focus();
-    target.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+    target.focus({ preventScroll: true });
+    scrollToElement(target, 'nearest');
     return true;
   }
   return false;
@@ -984,7 +1006,7 @@ function EditorField({ q, kind, value, disabled, onValue, labelledBy, onBlur, pl
     // Enter (the grid editors' "down") goes on to the next question; anything else stays here.
     const byEnter = enterRef.current;
     enterRef.current = false;
-    setTimeout(() => { if (!(byEnter && move === 'down' && focusNextQuestion(boxRef.current))) boxRef.current?.focus(); }, 0);
+    setTimeout(() => { if (!(byEnter && move === 'down' && focusNextQuestion(boxRef.current))) boxRef.current?.focus({ preventScroll: true }); }, 0);
   };
   const shown = multi
     ? items.map((v) => (kind === 'multi' ? column.optionById?.get(v)?.label ?? v : v))

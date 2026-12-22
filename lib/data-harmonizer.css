@@ -467,6 +467,8 @@ td.hide {
 .form-tab-visual { flex: 1 1 auto; min-height: 0; padding: 0 6px 6px; }
 .form-tab-frame { display: block; width: 100%; border: 1px solid #dee2e6; border-radius: 4px; background: #fff; }
 .form-tab-views .btn.active { color: #fff; }
+.form-tab-editor-tools { display: inline-flex; align-items: center; gap: 6px; padding-left: 8px; border-left: 1px solid #dee2e6; }
+.form-tab-editor-tools .btn-group .btn.active { background: #6c757d; color: #fff; }
 .form-tab-rename input { margin-top: 4px; width: 100%; }
 .form-tab-tier { display: flex; flex-direction: column; min-height: 0; }
 .form-tab-tier-top { flex: 55 1 0; }

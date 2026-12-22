@@ -653,6 +653,25 @@ describe('the form editor page', () => {
     expect(shownId()).toBe('IDAQ14HD');
   });
 
+  test('in the Form tab, the tab\'s bar holds its controls: no bar of its own', () => {
+    const states = [];
+    let send = null;
+    const remote = { onState: (st) => states.push(st), subscribe: (fn) => { send = fn; return () => { send = null; }; } };
+    mount({ embedded: true, remote, onChange: () => {} });
+    expect(host.querySelector('.fe-bar')).toBeNull();
+    expect(states.at(-1)).toMatchObject({ mode: 'edit', showAll: true, canUndo: false, canRedo: false });
+    // An edit can be undone from the bar.
+    click(host.querySelector('.fe-canvas [data-element="IDAU1OII"] [data-edit-tool="required"]'));
+    expect(states.at(-1).canUndo).toBe(true);
+    act(() => send('undo'));
+    expect(states.at(-1)).toMatchObject({ canUndo: false, canRedo: true });
+    act(() => send('mode', 'try'));
+    expect(states.at(-1).mode).toBe('try');
+    expect(host.querySelector('.fe-canvas [data-edit-tool]')).toBeNull();
+    act(() => send('problems'));
+    expect(states.at(-1).problemsOpen).toBe(true);
+  });
+
   test('embedded in the Form tab, it has no form menu, saving or help of its own', () => {
     mount({ embedded: true, onChange: () => {} });
     expect(host.querySelector('.fe-app.fe-embedded')).toBeTruthy();

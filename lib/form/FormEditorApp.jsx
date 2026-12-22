@@ -17,7 +17,7 @@
 // did with its id tags.
 
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import FormPage from './FormApp.jsx';
+import FormPage, { scrollToElement } from './FormApp.jsx';
 import { Html } from './html.jsx';
 import { buildFormModel, formVariations, formClasses } from './model.js';
 import { evaluate, emptyResponses } from './engine.js';
@@ -72,9 +72,11 @@ function download(text, fileName, type = 'text/yaml') {
  * embedded: the editor is the Form tab's Visual view, inside Schema Builder:
  *   it edits the one form it was given, with no form menu, saving or help of
  *   its own (the Form tab has those), and onChange(name, form) hands each
- *   edit straight back.
+ *   edit straight back. remote: { onState(state), subscribe(fn) }: there the
+ *   Form tab's bar holds the editor's controls (Edit / Try it, Show all,
+ *   Undo, Redo, problems), so the editor has no bar of its own.
  */
-export default function FormEditor({ schema: schema0, text, initial = {}, onChange, onOpenSchema, fileName, embedded = false }) {
+export default function FormEditor({ schema: schema0, text, initial = {}, onChange, onOpenSchema, fileName, embedded = false, remote = null }) {
   const [schema, setSchema] = useState(schema0);
   const variations = formVariations(schema);
   const [variation, setVariation] = useState(() => {
@@ -156,6 +158,7 @@ export default function FormEditor({ schema: schema0, text, initial = {}, onChan
       onSwitch={switchTo}
       onForm={onForm}
       embedded={embedded}
+      remote={remote}
       bar={embedded ? null : (
         <>
           {savedNote && <span className="fe-note">{savedNote}</span>}
@@ -178,7 +181,7 @@ function OpenButton({ onFile }) {
   );
 }
 
-function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar, embedded }) {
+function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar, embedded, remote }) {
   const stored = formsOf(schema)[variation] ?? {};
   const className = stored.class && schema.classes?.[stored.class] ? stored.class : formClasses(schema)[0]?.name;
   // Questions sit in their slot group's section, as on the Form tab.
@@ -235,7 +238,7 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
     const q = `[data-element="${attr(sel)}"], [id="c-${attr(sel)}"], [id="section-${attr(sel)}"], [data-edit-id="${attr(sel)}"]`;
     const el = canvasRef.current.querySelector(q);
     // A section shows from its top (its middle can be pages down); anything else is centred.
-    el?.scrollIntoView?.({ behavior: 'smooth', block: el.matches?.('section[id^="section-"]') ? 'start' : 'center' });
+    if (el) scrollToElement(el, el.matches?.('section[id^="section-"]') ? 'start' : 'center');
   }, [sel]);
 
   // Keys: undo, redo, Escape.
@@ -504,35 +507,51 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
   }, [defaultsKey]);
   const problems = useMemo(() => formProblems(tables, model.problems, schema, className, variation), [tables, model, schema, className, variation]);
 
+  // The Form tab's bar, when it holds the controls: send it the state, take its commands.
+  const commands = useRef(null);
+  commands.current = (cmd, value) => {
+    if (cmd === 'mode' && (value === 'edit' || value === 'try')) setMode(value);
+    else if (cmd === 'showAll') setShowAll(!!value);
+    else if (cmd === 'undo') undo();
+    else if (cmd === 'redo') redo();
+    else if (cmd === 'problems') setShowProblems((x) => !x);
+  };
+  useEffect(() => remote?.subscribe((cmd, value) => commands.current(cmd, value)), [remote]);
+  useEffect(() => {
+    remote?.onState({ mode, showAll, canUndo: hist.past.length > 0, canRedo: hist.future.length > 0, problems: problems.length, problemsOpen: showProblems });
+  }, [remote, mode, showAll, hist, problems.length, showProblems]);
+
   return (
     <div className={`fe-app ${picking ? 'is-picking' : ''} ${embedded ? 'fe-embedded' : ''}`}>
-      <header className="fe-bar">
-        {!embedded && <strong className="fe-title">Form editor</strong>}
-        {!embedded && (
-          <label className="fe-field-inline">Form{' '}
-            <select value={variation} onChange={(e) => onSwitch(e.target.value)}>
-              {variations.map((v) => <option key={v.name} value={v.name}>{v.title} ({v.name})</option>)}
-            </select>
-          </label>
-        )}
-        <div className="fe-modes" role="radiogroup" aria-label="Mode">
-          <button role="radio" aria-checked={mode === 'edit'} className={`btn ${mode === 'edit' ? 'on' : ''}`} onClick={() => setMode('edit')} title="Click the form to select and edit its parts">Edit</button>
-          <button role="radio" aria-checked={mode === 'try'} className={`btn ${mode === 'try' ? 'on' : ''}`} onClick={() => setMode('try')} title="Answer the form as a respondent would, so the rules run">Try it</button>
-        </div>
-        {mode === 'edit' && (
-          <label className="fe-field-inline" title="Show every part of the form, whatever the rules say. Parts the rules hide at the start are faded.">
-            <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} /> Show all
-          </label>
-        )}
-        <button className="btn" onClick={undo} disabled={!hist.past.length} title="Undo (Ctrl+Z)">Undo</button>
-        <button className="btn" onClick={redo} disabled={!hist.future.length} title="Redo (Ctrl+Shift+Z)">Redo</button>
-        <button className={`btn fe-problems ${problems.length ? 'has' : ''}`} onClick={() => setShowProblems((x) => !x)}>
-          {problems.length ? `${problems.length} form ${problems.length === 1 ? 'problem' : 'problems'}` : 'No form problems'}
-        </button>
-        {!embedded && <button className="btn" onClick={() => setHelpOpen(true)} title="How to set up a form (the Form tab's guide)">Help</button>}
-        <span className="fe-spacer" />
-        {bar}
-      </header>
+      {!remote && (
+        <header className="fe-bar">
+          {!embedded && <strong className="fe-title">Form editor</strong>}
+          {!embedded && (
+            <label className="fe-field-inline">Form{' '}
+              <select value={variation} onChange={(e) => onSwitch(e.target.value)}>
+                {variations.map((v) => <option key={v.name} value={v.name}>{v.title} ({v.name})</option>)}
+              </select>
+            </label>
+          )}
+          <div className="fe-modes" role="radiogroup" aria-label="Mode">
+            <button role="radio" aria-checked={mode === 'edit'} className={`btn ${mode === 'edit' ? 'on' : ''}`} onClick={() => setMode('edit')} title="Click the form to select and edit its parts">Edit</button>
+            <button role="radio" aria-checked={mode === 'try'} className={`btn ${mode === 'try' ? 'on' : ''}`} onClick={() => setMode('try')} title="Answer the form as a respondent would, so the rules run">Try it</button>
+          </div>
+          {mode === 'edit' && (
+            <label className="fe-field-inline" title="Show every part of the form, whatever the rules say. Parts the rules hide at the start are faded.">
+              <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} /> Show all
+            </label>
+          )}
+          <button className="btn" onClick={undo} disabled={!hist.past.length} title="Undo (Ctrl+Z)">Undo</button>
+          <button className="btn" onClick={redo} disabled={!hist.future.length} title="Redo (Ctrl+Shift+Z)">Redo</button>
+          <button className={`btn fe-problems ${problems.length ? 'has' : ''}`} onClick={() => setShowProblems((x) => !x)}>
+            {problems.length ? `${problems.length} form ${problems.length === 1 ? 'problem' : 'problems'}` : 'No form problems'}
+          </button>
+          {!embedded && <button className="btn" onClick={() => setHelpOpen(true)} title="How to set up a form (the Form tab's guide)">Help</button>}
+          <span className="fe-spacer" />
+          {bar}
+        </header>
+      )}
       {showProblems && problems.length > 0 && (
         <ul className="fe-problem-list">
           {problems.map((p, i) => {
@@ -690,7 +709,7 @@ function TitleEditor({ canvas, id, value, onSave, onCancel }) {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canvas, id]);
-  useEffect(() => { if (pos) { ref.current?.focus(); ref.current?.select(); } }, [pos]);
+  useEffect(() => { if (pos) { ref.current?.focus({ preventScroll: true }); ref.current?.select(); } }, [pos]);
   const finish = (save) => {
     if (done.current) return;
     done.current = true;
@@ -751,7 +770,7 @@ function InlineEditor({ canvas, edit, onSave, onCancel }) {
   useEffect(() => {
     if (!pos || shown.current || !ref.current) return;
     shown.current = true;
-    ref.current.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+    scrollToElement(ref.current, 'nearest');
   }, [pos]);
   return (
     <div
