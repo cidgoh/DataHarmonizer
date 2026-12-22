@@ -770,8 +770,12 @@ describe('the form editor page', () => {
     mount();
     click(host.querySelector('.fe-canvas [data-element="IDAMNPAI"]'));
     const rulesBefore = ruleGroups(fresh().rules).length;
-    click(button('+ New rule testing this'));
+    click(button('+ New rule'));
+    // On the heading's line; no "Testing it" sub-heading, each card says how it touches the question.
+    expect(button('+ New rule').closest('.fe-panel-head').querySelector('h3').textContent).toBe('Rules about it');
+    expect(inspector().querySelector('h4')).toBeNull();
     const card = [...inspector().querySelectorAll('.fe-rule')].pop();
+    expect(card.querySelector('.fe-rule-role').textContent).toBe('This rule tests it.');
     expect(button('Expand', card).disabled).toBe(false);
     const showRow = [...card.querySelectorAll('.fe-action')].find((a) => a.textContent.startsWith('Show'));
     click(button('Pick', showRow));

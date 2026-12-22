@@ -74,6 +74,11 @@
 .fe-rule { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; margin-bottom: 8px; background: var(--bg); }
 .fe-rule > input[type="text"] { margin-bottom: 6px; }
 .fe-rule-head { display: flex; gap: 4px; align-items: center; margin-bottom: 4px; }
+.fe-rule-role { font-size: 0.78rem; color: var(--muted); margin: -2px 0 4px 22px; }
+/* A panel's heading with its button on the same line, at the right. */
+.fe-panel-head { display: flex; align-items: center; gap: 8px; margin: 4px 0 8px; }
+.fe-panel-head h3 { margin: 0; }
+.fe-panel-head .btn { margin-left: auto; }
 .fe-toggle { border: 0; background: none; cursor: pointer; }
 .fe-cond { display: grid; grid-template-columns: 38px 1fr; gap: 3px 6px; align-items: start; margin-bottom: 6px; position: relative; padding-right: 18px; }
 .fe-cond > :not(.fe-cond-word) { grid-column: 2; }

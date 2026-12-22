@@ -1180,15 +1180,15 @@ function Inspector({ tables, schema, className, variation, loc, menus, apply, se
       ) : null}
 
       <section className="fe-panel">
-        <h3>Rules {kind === 'message' ? 'that show it' : 'about it'}</h3>
+        <div className="fe-panel-head">
+          <h3>Rules {kind === 'message' ? 'that show it' : 'about it'}</h3>
+          <button className="btn small" onClick={newRule}
+            title={kind === 'question' || kind === 'choice' || kind === 'button' ? 'Add a rule that tests this' : 'Add a rule that shows this'}>+ New rule</button>
+        </div>
         {!tests.length && !actsOnly.length && <p className="muted">None yet.</p>}
-        {tests.length > 0 && <h4>Testing it</h4>}
-        {tests.map((g) => <RuleCard key={g.start} g={g} tables={tables} schema={schema} className={className} variation={variation} menus={menus} apply={apply} select={select} startPick={startPick} />)}
-        {actsOnly.length > 0 && <h4>Acting on it</h4>}
-        {actsOnly.map((g) => <RuleCard key={g.start} g={g} tables={tables} schema={schema} className={className} variation={variation} menus={menus} apply={apply} select={select} startPick={startPick} />)}
-        <button className="btn small" onClick={newRule}>
-          {kind === 'question' || kind === 'choice' || kind === 'button' ? '+ New rule testing this' : '+ New rule that shows this'}
-        </button>
+        {/* Each card says how the rule touches it: tests it, or shows, hides, sets... it. */}
+        {tests.map((g) => <RuleCard key={g.start} g={g} tables={tables} schema={schema} className={className} variation={variation} menus={menus} apply={apply} select={select} startPick={startPick} role="tests it" />)}
+        {actsOnly.map((g) => <RuleCard key={g.start} g={g} tables={tables} schema={schema} className={className} variation={variation} menus={menus} apply={apply} select={select} startPick={startPick} role={actsHow(g, loc.id)} />)}
       </section>
 
       {kind !== 'message' && (
@@ -1468,7 +1468,20 @@ function IdList({ value, options, onChange, select, startPick }) {
 
 // ---- rules -----------------------------------------------------------------
 
-function RuleCard({ g, tables, schema, className, variation, menus, apply, select, startPick, onRenamed, expanded = false }) {
+/** How a rule acts on an element, in a few words: "shows it", "hides and sets it"... */
+function actsHow(g, id) {
+  const head = g.rows[0];
+  const eq = String(id).indexOf('=');
+  const q = eq > 0 ? String(id).slice(0, eq) : null;
+  const verbs = { set: 'sets', clear: 'clears', show: 'shows', hide: 'hides', enable: 'enables', disable: 'disables' };
+  const done = RULE_ACTIONS.filter((a) => ids(head[a]).some((x) => x === id || (q && x === q)));
+  if (!done.length && ids(head.triggers).includes(id)) return 'triggered by it';
+  if (!done.length) return 'acts on it';
+  const words = done.map((a) => verbs[a]);
+  return `${words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words.at(-1)}` : words[0]} it`;
+}
+
+function RuleCard({ g, tables, schema, className, variation, menus, apply, select, startPick, onRenamed, expanded = false, role = null }) {
   const head = g.rows[0];
   const setRow = (i, field, value) => apply((t) => setCell(t, 'rules', i, field, value));
   const rf = Object.fromEntries(tableFields('rules').map((f) => [f.name, f]));
@@ -1486,6 +1499,7 @@ function RuleCard({ g, tables, schema, className, variation, menus, apply, selec
         {select && <button className="btn small" disabled={expanded} onClick={() => select(ruleId(head.name))} title={expanded ? 'This rule is shown on its own' : 'Show this rule on its own in the side panel'}>Expand</button>}
         <button className="btn small danger" onClick={() => apply((t) => removeRule(t, g.start))} title="Delete this rule">Delete</button>
       </div>
+      {role && <div className="fe-rule-role">This rule {role}.</div>}
       {open && (
         <>
           <TextInput value={head.description} onChange={(v) => setRow(g.start, 'description', v)} placeholder="What the rule is for (optional)" />
