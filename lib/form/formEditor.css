@@ -80,7 +80,8 @@
 .fe-cond > .fe-x { position: absolute; right: 0; top: 0; }
 .fe-cond-word { font-size: 0.75rem; font-weight: 700; color: var(--muted); text-transform: uppercase; padding-top: 4px; }
 .fe-then { border-top: 1px dashed var(--line); padding-top: 6px; margin-top: 4px; }
-.fe-action { display: grid; grid-template-columns: 60px 1fr; gap: 6px; margin: 4px 0; align-items: start; }
+.fe-action { display: grid; grid-template-columns: 60px 1fr 16px; gap: 6px; margin: 4px 0; align-items: start; }
+.fe-action > .fe-help-q { padding-top: 4px; }
 .fe-action > .fe-label { font-size: 0.8rem; padding-top: 4px; }
 
 .fe-message { border-left: 4px solid var(--info); background: var(--info-soft); border-radius: 6px; padding: 6px 8px; margin-bottom: 8px; }
@@ -144,15 +145,20 @@ input.fe-head-title:hover, input.fe-head-title:focus { border-color: var(--line)
 .fe-id-input:hover, .fe-id-input:focus { border-color: var(--line); background: var(--surface); color: var(--text); }
 
 /* Fields on one line: name and "?" on the left, the control on the right. */
-.fe-field.fe-inline { display: grid; grid-template-columns: minmax(110px, 40%) 1fr; gap: 6px; align-items: center; }
+.fe-field.fe-inline { display: grid; grid-template-columns: minmax(110px, 40%) 1fr 16px; gap: 6px; align-items: center; }
 .fe-field.fe-inline > .fe-label { margin: 0; }
 .fe-control { min-width: 0; }
 .fe-control input[type="checkbox"] { margin: 0; }
 .fe-label { position: relative; }
-.fe-help-q { position: relative; display: inline-block; margin-left: 4px; }
+.fe-help-q { position: relative; display: inline-block; }
+/* The "?" sits at the far right of its line, so its box opens leftward. */
+.fe-label-row { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; }
+.fe-label-row > .fe-label { font-size: 0.78rem; color: var(--muted); }
+.fe-label-row > .fe-help-q { margin-left: auto; }
+.fe-cond-help { position: absolute; right: 0; top: 2px; }
 .fe-q { width: 16px; height: 16px; border-radius: 50%; border: 1px solid #b9bdc8; background: var(--surface); color: var(--muted); font-size: 0.68rem; font-weight: 700; line-height: 14px; padding: 0; cursor: help; vertical-align: middle; }
 .fe-q:hover, .fe-q[aria-expanded="true"] { border-color: var(--primary); color: var(--primary); }
-.fe-help-pop { position: absolute; z-index: 40; top: 20px; left: -8px; width: 260px; padding: 8px 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 20px rgb(20 24 40 / 16%); color: var(--text); font-size: 0.8rem; font-weight: 400; text-transform: none; letter-spacing: 0; white-space: normal; }
+.fe-help-pop { position: absolute; z-index: 40; top: 20px; right: -4px; width: 260px; padding: 8px 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 20px rgb(20 24 40 / 16%); color: var(--text); font-size: 0.8rem; font-weight: 400; text-transform: none; letter-spacing: 0; white-space: normal; }
 .fe-help-pop dl { margin: 6px 0 0; }
 .fe-help-pop dt { font-weight: 600; }
 .fe-help-pop dd { margin: 0 0 4px 8px; color: var(--muted); }

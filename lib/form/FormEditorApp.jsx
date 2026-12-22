@@ -906,7 +906,7 @@ function Inspector({ tables, schema, className, variation, loc, menus, apply, se
         </div>
         <section className="fe-panel">
           <RuleCard key={loc.group.start} g={loc.group} tables={tables} schema={schema} className={className} variation={variation}
-            menus={menus} apply={apply} select={select} startPick={startPick} onRenamed={(n) => select(ruleId(n), { scroll: false })} />
+            menus={menus} apply={apply} select={select} startPick={startPick} onRenamed={(n) => select(ruleId(n), { scroll: false })} expanded />
         </section>
       </aside>
     );
@@ -1156,9 +1156,11 @@ function FieldHelp({ f }) {
 
 function FieldEditor({ f, row, value, onChange, menus, select, startPick, onEditHtml, locked = false }) {
   const title = SIDEBAR_TITLE[f.name] ?? f.title;
-  const label = <span className="fe-label">{title}<FieldHelp f={f} /></span>;
-  // One line: the name, its "?" and the control. Lists and html stack under the name.
-  const inline = (control) => <div className="fe-field fe-inline">{label}<div className="fe-control">{control}</div></div>;
+  const help = <FieldHelp f={f} />;
+  // A stacked field's name line: the name, then its "?" at the far right.
+  const label = <div className="fe-label-row"><span className="fe-label">{title}</span>{help}</div>;
+  // One line: the name, the control and, at the far right, the "?". Lists and html stack under the name.
+  const inline = (control) => <div className="fe-field fe-inline"><span className="fe-label">{title}</span><div className="fe-control">{control}</div>{help}</div>;
   if (locked) {
     return inline(<span className="fe-locked" title="A question is a field of the table: set in Schema Builder.">{String(value ?? '') || '(none)'}</span>);
   }
@@ -1253,7 +1255,7 @@ function IdList({ value, options, onChange, select, startPick }) {
 
 // ---- rules -----------------------------------------------------------------
 
-function RuleCard({ g, tables, schema, className, variation, menus, apply, select, startPick, onRenamed }) {
+function RuleCard({ g, tables, schema, className, variation, menus, apply, select, startPick, onRenamed, expanded = false }) {
   const head = g.rows[0];
   const setRow = (i, field, value) => apply((t) => setCell(t, 'rules', i, field, value));
   const rf = Object.fromEntries(tableFields('rules').map((f) => [f.name, f]));
@@ -1268,7 +1270,7 @@ function RuleCard({ g, tables, schema, className, variation, menus, apply, selec
           setRow(g.start, 'name', n);
           onRenamed?.(n);
         }} placeholder="rule name" ariaLabel="Rule name" />
-        {select && <button className="btn small" onClick={() => select(ruleId(head.name))} title="Show this rule on its own">Open</button>}
+        {select && <button className="btn small" disabled={expanded} onClick={() => select(ruleId(head.name))} title={expanded ? 'This rule is shown on its own' : 'Show this rule on its own in the side panel'}>Expand</button>}
         <button className="btn small danger" onClick={() => apply((t) => removeRule(t, g.start))} title="Delete this rule">Delete</button>
       </div>
       {open && (
@@ -1286,7 +1288,8 @@ function RuleCard({ g, tables, schema, className, variation, menus, apply, selec
               const noValues = ['answered', 'not answered', 'holds', 'does not hold', 'pressed', 'not pressed', 'shown', 'not shown'].includes(test);
               return (
                 <div key={i} className="fe-cond">
-                  <span className="fe-cond-word">{k === 0 ? 'When' : isOr ? 'Or' : 'and'}{k === 0 && <FieldHelp f={rf.question} />}</span>
+                  <span className="fe-cond-word">{k === 0 ? 'When' : isOr ? 'Or' : 'and'}</span>
+                  {k === 0 && <span className="fe-cond-help"><FieldHelp f={rf.question} /></span>}
                   <div className="fe-row">
                     <GroupedSelect options={menus.rule_questions} value={q} onChange={(v) => setRow(i, 'question', v)} />
                     <button className="btn small" onClick={() => startPick('When', (id) => {
@@ -1316,7 +1319,7 @@ function RuleCard({ g, tables, schema, className, variation, menus, apply, selec
             <span className="fe-cond-word">Then</span>
             {RULE_ACTIONS.map((a) => (
               <div key={a} className="fe-action">
-                <span className="fe-label">{ACTION_LABEL[a]}<FieldHelp f={rf[a]} /></span>
+                <span className="fe-label">{ACTION_LABEL[a]}</span>
                 <IdList
                   value={head[a]}
                   options={a === 'set' || a === 'clear' ? menus.choices : menus.show}
@@ -1324,11 +1327,12 @@ function RuleCard({ g, tables, schema, className, variation, menus, apply, selec
                   select={select}
                   startPick={() => startPick(`${ACTION_LABEL[a]} in rule ${head.name}`, (id) => setRow(g.start, a, joinIds([...ids(head[a]), id])))}
                 />
+                <FieldHelp f={rf[a]} />
               </div>
             ))}
           </div>
           <div className="fe-then">
-            <span className="fe-cond-word">Triggers<FieldHelp f={rf.triggers} /></span>
+            <div className="fe-label-row"><span className="fe-cond-word">Triggers</span><FieldHelp f={rf.triggers} /></div>
             <IdList
               value={head.triggers}
               options={menus.triggers}

@@ -464,6 +464,8 @@ describe('the form editor page', () => {
     const fields = [...inspector().querySelectorAll('.fe-panel:first-of-type .fe-field')];
     expect(fields.length).toBeGreaterThan(2);
     for (const f of fields) expect(f.querySelector('.fe-q')).toBeTruthy();
+    // The "?" is the last thing on its line, at the far right.
+    expect(type.lastElementChild.classList.contains('fe-help-q')).toBe(true);
     click(type.querySelector('.fe-q'));
     expect(type.querySelector('.fe-help-pop').textContent.length).toBeGreaterThan(10);
     // A question shows its (shortened) wording, its id below.
@@ -508,6 +510,8 @@ describe('the form editor page', () => {
     expect(rules.length).toBe(ruleGroups(fresh().rules).filter((g) => g.rows[0].name !== 'or').length);
     click(rules[0]);
     expect(inspector().querySelector('.fe-badge').textContent).toBe('Rule');
+    // Already shown on its own: Expand is greyed.
+    expect(button('Expand', inspector()).disabled).toBe(true);
     expect(inspector().textContent).toContain('Triggers');
     click(button('+ Rule'));
     expect(host.querySelectorAll('.fe-outline .kind-rule').length).toBe(rules.length + 1);
@@ -560,6 +564,7 @@ describe('the form editor page', () => {
     const rulesBefore = ruleGroups(fresh().rules).length;
     click(button('+ New rule testing this'));
     const card = [...inspector().querySelectorAll('.fe-rule')].pop();
+    expect(button('Expand', card).disabled).toBe(false);
     const showRow = [...card.querySelectorAll('.fe-action')].find((a) => a.textContent.startsWith('Show'));
     click(button('Pick', showRow));
     expect(host.querySelector('.fe-picking')).toBeTruthy();
