@@ -206,7 +206,9 @@ test('a section whose questions are all omitted is left off the form; the questi
   const s = m.sections.find((x) => x.id === sec.name);
   expect(s.allOmitted).toBe(true);
   expect(s.initially).toBe('hidden');
-  expect(m.problems).toEqual([]);
+  // What refers to an omitted question is pointed out (Damion: such links are invalid while it is omitted).
+  expect(m.problems.length).toBeGreaterThan(0);
+  expect(m.problems.every((p) => /is omitted from the form/.test(p.text))).toBe(true);
 });
 
 describe('follow-up questions', () => {

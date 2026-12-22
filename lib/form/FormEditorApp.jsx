@@ -44,7 +44,7 @@ const KIND_LABEL = {
 // Settings toggled on the form itself in Edit mode, so the inspector leaves
 // them out: a question's Required pill, and its Selected at start (click a
 // value on the form to have it picked when the form opens).
-const ON_FORM = new Set(['required', 'selected']);
+const ON_FORM = new Set(['required', 'selected', 'omit']);
 const QUESTION_ONLY = new Set(['required', 'widget', 'follows', 'follows_value', 'finish_button', 'placeholder', 'omit']);
 const ACTION_LABEL = { set: 'Set', clear: 'Clear', show: 'Show', hide: 'Hide', enable: 'Enable', disable: 'Disable' };
 
@@ -200,6 +200,16 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
     first.current = false;
   }, [form, variation, onForm]);
   const preview = useMemo(() => withForm(schema, variation, form), [schema, variation, form]);
+  // In Edit mode the form shows omitted questions too (greyed), so they can
+  // still be edited; Try it shows the form as it is.
+  const omittedIds = useMemo(() => (tables.items ?? [])
+    .filter((r) => (r.kind || 'question') === 'question' && (r.omit === true || r.omit === 'true')).map((r) => r.name), [tables]);
+  const editPreview = useMemo(() => {
+    if (!omittedIds.length) return preview;
+    const f = structuredClone(form);
+    for (const q of omittedIds) if (f.slots?.[q]) delete f.slots[q].omit;
+    return withForm(schema, variation, f);
+  }, [preview, omittedIds, form, schema, variation]);
   const model = useMemo(() => {
     try { return buildFormModel(preview, { variation }); } catch (e) { return { error: e.message, problems: [{ level: 'error', text: e.message }] }; }
   }, [preview, variation]);
@@ -339,6 +349,11 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
       const s = attr(sel);
       out.push(`.fe-canvas [data-element="${s}"], .fe-canvas [id="c-${s}"], .fe-canvas [id="section-${s}"], .fe-canvas [data-edit-id="${s}"] { outline: 2px solid var(--fe-accent); outline-offset: 2px; border-radius: 4px; }`);
     }
+    if (mode === 'edit' && omittedIds.length) {
+      const sel = omittedIds.map(attr).map((id) => `.fe-canvas [data-element="${id}"]`);
+      out.push(`${sel.join(', ')} { background: repeating-linear-gradient(135deg, #e6e7eb 0 8px, #eff0f3 8px 16px); border-radius: 6px; }`);
+      out.push(`${sel.map((x) => `${x} > .answer, ${x} > .prompt > .html, ${x} > .prompt > .qnum`).join(', ')} { opacity: 0.45; }`);
+    }
     if (mode === 'edit' && showAll && model.items instanceof Map) {
       let start;
       try { start = evaluate(model, emptyResponses(model)); } catch { start = null; }
@@ -350,7 +365,7 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
       }
     }
     return out.join('\n');
-  }, [sel, mode, showAll, model]);
+  }, [sel, mode, showAll, model, omittedIds]);
 
   const startPick = (label, fn) => setPicking({ label, apply: fn });
   // Dragging a question (by its grip, or from the outline) onto a choice of
@@ -436,7 +451,9 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
         >⠿</span>
       );
     }
-    const on = tables.items[i].required === true || tables.items[i].required === 'true';
+    const row = tables.items[i];
+    const on = row.required === true || row.required === 'true';
+    const omitted = row.omit === true || row.omit === 'true';
     const schemaReq = !!q.schemaRequired;
     let tip = on ? 'The form requires an answer. Click to let it be left unanswered.' : 'The form doesn\'t require an answer. Click to require one.';
     if (schemaReq) tip += on ? ' (The schema requires it too: the red *.)' : ' (The schema requires it, the red *, but this form doesn\'t.)';
@@ -450,7 +467,18 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
           aria-label={`Required on the form: ${on ? 'on' : 'off'}`}
           title={tip}
           onClick={(e) => { e.stopPropagation(); apply((t) => setCell(t, 'items', i, 'required', !on)); }}
-        >Required</button>
+        >R</button>
+        <button
+          type="button"
+          data-edit-tool="omit"
+          className={`fe-omit ${omitted ? 'on' : ''}`}
+          aria-pressed={omitted}
+          aria-label={`Omitted from the form: ${omitted ? 'yes' : 'no'}`}
+          title={omitted
+            ? 'Omitted: the form leaves this question out (it can still be edited, for a later version). Click to put it back.'
+            : 'Omit this question: the form leaves it out, and rules that refer to it are pointed out as problems. It can still be edited.'}
+          onClick={(e) => { e.stopPropagation(); apply((t) => setCell(t, 'items', i, 'omit', !omitted)); }}
+        ><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" /><line x1="4.4" y1="4.4" x2="15.6" y2="15.6" /></svg></button>
       </span>
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -601,7 +629,7 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
             : (
               <FormPage
                 key={`${variation}:${mode}:${defaultsKey}`}
-                schema={preview}
+                schema={mode === 'edit' ? editPreview : preview}
                 initial={pageInitial}
                 reveal={mode === 'edit' && showAll}
                 editTools={mode === 'edit' ? editTools : null}

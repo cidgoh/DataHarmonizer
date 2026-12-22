@@ -467,6 +467,44 @@ describe('the form editor page', () => {
     expect(host.querySelector('.fe-canvas [data-edit-tool]')).toBeNull();
   });
 
+  test('R and the omit sign sit at the far right of a question\'s line; an omitted question stays editable, greyed', () => {
+    const sent = [];
+    mount({ onChange: (name, f) => sent.push({ [name]: f }) });
+    const q = () => host.querySelector('.fe-canvas [data-element="IDAU1OII"]');
+    const prompt = () => q().querySelector(':scope > .prompt');
+    // R, then the omit sign, last on the line (after any help icons).
+    const tools = prompt().lastElementChild;
+    expect(tools.classList.contains('fe-q-tools')).toBe(true);
+    expect([...tools.querySelectorAll('button')].map((b) => b.dataset.editTool)).toEqual(['required', 'omit']);
+    expect(tools.querySelector('[data-edit-tool="required"]').textContent).toBe('R');
+    click(tools.querySelector('[data-edit-tool="omit"]'));
+    expect(sent.at(-1).bail_options.slots.IDAU1OII.omit).toBe(true);
+    // Still drawn in Edit mode, greyed, and its wording can still be selected and edited.
+    expect(q()).toBeTruthy();
+    expect(prompt().querySelector('[data-edit-tool="omit"]').getAttribute('aria-pressed')).toBe('true');
+    expect(host.querySelector('.fe-canvas style').textContent).toContain('[data-element="IDAU1OII"]');
+    click(prompt());
+    expect(shownId()).toBe('IDAU1OII');
+    expect([...inspector().querySelectorAll('.fe-label')].some((l) => l.textContent === 'Omit')).toBe(false);
+    // Try it: the form leaves it out.
+    click(button('Try it'));
+    expect(q()).toBeNull();
+    click(button('Edit'));
+    click(q().querySelector(':scope > .prompt [data-edit-tool="omit"]'));
+    expect(sent.at(-1).bail_options.slots.IDAU1OII?.omit).toBeFalsy();
+  });
+
+  test('a rule that refers to an omitted question is a form problem', () => {
+    const t = fresh();
+    const name = ruleGroups(t.rules)[0].rows[0].question;
+    const broken = structuredClone(schema);
+    const f = broken.extensions.forms.value.bail_options;
+    f.slots[name] = { ...(f.slots[name] ?? {}), omit: true };
+    mount({ schema: broken, text: null });
+    click(host.querySelector('.fe-problems'));
+    expect(host.querySelector('.fe-problem-list').textContent).toContain(`question "${name}" is omitted from the form`);
+  });
+
   test('the form can leave a field the schema requires unanswered, and the grip sits before the question', () => {
     const fx = schemaFromText(fs.readFileSync(path.join(process.cwd(), 'tests/form/fixture.yaml'), 'utf8'), 'fixture.yaml');
     const req = 'person';

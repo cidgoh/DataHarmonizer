@@ -119,6 +119,14 @@
 .fe-req { border: 1px solid #c9ccd4; background: #eceef2; color: #6b6f7b; border-radius: 10px; padding: 0 8px; font-size: 0.72rem; font-weight: 600; line-height: 18px; cursor: pointer; }
 .fe-req.on { background: #ffd54a; border-color: #e0b200; color: #5a4400; }
 .fe-req:hover { border-color: var(--fe-accent); }
+.fe-q-tools { margin-left: auto; }
+.fe-req { min-width: 22px; padding: 0 6px; text-align: center; }
+/* Omit: a small "no entry" sign, grey when off, red when the question is omitted. */
+.fe-omit { width: 20px; height: 20px; padding: 0; border: 0; background: none; cursor: pointer; color: #b9bdc8; line-height: 0; }
+.fe-omit svg { width: 20px; height: 20px; fill: #fff; stroke: currentColor; stroke-width: 2.4; }
+.fe-omit:hover { color: #d9534f; }
+.fe-omit.on { color: #c62828; }
+.fe-omit.on svg { fill: #fde8e8; }
 
 /* Dragging a question to embed it after another question's choice. */
 .fe-grip { cursor: grab; color: #8a8f9c; padding: 0 2px; font-size: 1rem; line-height: 18px; user-select: none; }

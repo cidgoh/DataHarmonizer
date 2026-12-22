@@ -38,7 +38,7 @@ const CHOOSE = '\u0000choose'; // pick.variation while a menu of forms waits for
  * to open on, ahead of the page address. editTools(q, where): optional,
  * controls the visual form editor draws on a question: where 'start' at the
  * far left of its header (before its number), 'end' at the right of its
- * wording (before its required mark). With editTools, the red * marks what
+ * line (after its help icons). With editTools, the red * marks what
  * the schema requires; without, what the form requires.
  */
 export default function FormPage({ schema, initial = {}, onOpenSchema, onSavePage, notice: outerNotice, reveal = false, initialView = null, editTools = null }) {
@@ -628,11 +628,11 @@ function QuestionView({ q, ctx, number }) {
         {ctx.editTools?.(q, 'start')}
         {number && <span className="qnum">{number}</span>}
         {q.prompt ? <Html text={q.prompt} /> : <span className="html">{q.title}</span>}
-        {ctx.editTools?.(q, 'end')}
         {ctx.editTools
           ? q.schemaRequired && <span className="required" title="Required by the schema">*</span>
           : q.required && <span className="required" title="Required">*</span>}
         <HelpIcons ids={q.help} ctx={ctx} />
+        {ctx.editTools?.(q, 'end')}
       </div>
       {hint && !q.prompt && <Html className="hint" text={hint} />}
       <div className="answer">
