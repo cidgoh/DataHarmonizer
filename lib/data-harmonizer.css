@@ -470,6 +470,11 @@ td.hide {
 .form-tab-visual { flex: 1 1 auto; min-height: 0; padding: 0 6px 6px; }
 .form-tab-frame { display: block; width: 100%; border: 1px solid #dee2e6; border-radius: 4px; background: #fff; }
 .form-tab-views .btn.active { color: #fff; }
+/* Form details, a dialog from the Form tab's Menu. */
+.form-tab-details-overlay { position: fixed; inset: 0; z-index: 1050; display: flex; align-items: flex-start; justify-content: center; padding-top: 8vh; background: rgb(0 0 0 / 30%); }
+.form-tab-details-overlay[hidden] { display: none; }
+.form-tab-details-box { width: min(640px, 94vw); max-height: 84vh; overflow: auto; background: #fff; border-radius: 8px; box-shadow: 0 12px 36px rgb(0 0 0 / 25%); padding: 12px 16px; }
+.form-tab-details-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: 1rem; }
 /* The Form tab's Menu: New form, Rename, Delete form. */
 .form-tab-menu { position: relative; display: inline-block; }
 .form-tab-menu-list { position: absolute; z-index: 30; top: 100%; left: 0; margin-top: 2px; min-width: 150px; display: flex; flex-direction: column; padding: 4px 0; background: #fff; border: 1px solid #ced4da; border-radius: 6px; box-shadow: 0 6px 18px rgb(0 0 0 / 12%); }

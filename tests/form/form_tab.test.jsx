@@ -52,7 +52,7 @@ describe('Form tab', () => {
     expect(menu.hidden).toBe(true);
     act(() => document.getElementById('form-tab-menu').click());
     expect(menu.hidden).toBe(false);
-    expect([...menu.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['New form…', 'Rename…', 'Delete form']);
+    expect([...menu.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Form details…', 'New form…', 'Rename…', 'Delete form']);
     expect(document.getElementById('form-tab-rename').disabled).toBe(false);
     act(() => document.body.click());
     expect(menu.hidden).toBe(true);
@@ -109,24 +109,26 @@ describe('Form tab', () => {
     // Nothing selected: the second tier's tables are empty until a row is picked.
     act(() => document.querySelector('[data-tier="detail"] [data-table="values"]').click());
     expect(tab.views.values.length).toBe(0);
-    act(() => document.querySelector('[data-tier="detail"] [data-table="details"]').click());
     expect(document.getElementById('form-tab-problems').textContent).toBe('No form problems');
     expect(document.getElementById('form-tab-problems').disabled).toBe(true); // nothing to list
-    // The second tier opens on Form details.
-    expect(document.querySelector('[data-tier="detail"] .active').dataset.table).toBe('details');
   });
 
-  test('Form details holds the form settings, rename and delete', () => {
+  test('Form details, a dialog from the Menu, holds the form settings and its name', () => {
     const { tab, store } = makeTab();
     const pills = [...document.querySelectorAll('[data-tier="detail"] [data-table]')].map((a) => a.textContent);
-    expect(pills).toEqual(['Form details', 'Sections', 'Question choices', 'Rules', 'Messages']);
+    expect(pills).toEqual(['Sections', 'Question choices', 'Rules', 'Messages']);
+    expect(document.querySelector('[data-tier="detail"] .active').dataset.table).toBe('sections');
     expect([...document.querySelectorAll('[data-tier="top"] [data-table]')].map((a) => a.textContent)).toEqual(['Questions and text']);
+    const dlg = document.getElementById('form-tab-details-dialog');
     const details = document.getElementById('form-tab-table-details');
-    for (const id of ['form-tab-class', 'form-tab-title', 'form-tab-version', 'form-tab-description', 'form-tab-choices-as', 'form-tab-rand-questions', 'form-tab-rand-choices', 'form-tab-menu-beside', 'form-tab-name', 'form-tab-delete']) {
+    expect(dlg.contains(details)).toBe(true);
+    for (const id of ['form-tab-class', 'form-tab-title', 'form-tab-version', 'form-tab-description', 'form-tab-choices-as', 'form-tab-rand-questions', 'form-tab-rand-choices', 'form-tab-menu-beside', 'form-tab-name']) {
       expect(details.contains(document.getElementById(id))).toBe(true);
     }
-    act(() => document.querySelector('[data-tier="detail"] [data-table="details"]').click());
-    expect(details.style.display).toBe('');
+    expect(dlg.hidden).toBe(true);
+    act(() => document.getElementById('form-tab-menu').click());
+    act(() => document.getElementById('form-tab-menu-details').click());
+    expect(dlg.hidden).toBe(false);
     // The description shows in full, as html with safe tags only.
     const desc = document.getElementById('form-tab-description');
     expect(desc.textContent).toBe('(none)');
@@ -151,8 +153,9 @@ describe('Form tab', () => {
     act(() => { name.value = 'clinic_intake'; name.dispatchEvent(new Event('change')); });
     expect(Object.keys(store.get('form_test'))).toEqual(['clinic_intake']);
     expect(menuText()).toEqual(['Clinic intake (clinic_intake)']);
+    act(() => document.getElementById('form-tab-details-close').click());
+    expect(dlg.hidden).toBe(true);
     act(() => document.querySelector('[data-tier="detail"] [data-table="values"]').click());
-    expect(details.style.display).toBe('none');
     expect(document.querySelector('.form-tab-all').style.display).toBe('');
   });
 
