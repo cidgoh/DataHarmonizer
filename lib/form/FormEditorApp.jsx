@@ -1020,9 +1020,12 @@ function Inspector({ tables, schema, className, variation, loc, menus, apply, se
     return (
       <aside className="fe-inspector">
         <div className="fe-head">
-          <TextInput className="fe-head-title" value={d.title ?? ''} onChange={(v) => apply((t) => setCell(t, 'details', 0, 'title', v))} placeholder={words || 'Add a title'} ariaLabel="Title" />
+          <div className="fe-head-line">
+            <strong className="fe-head-kind">Form:</strong>
+            <TextInput className="fe-head-title" value={d.title ?? ''} onChange={(v) => apply((t) => setCell(t, 'details', 0, 'title', v))} placeholder={words || 'Add a title'} ariaLabel="Title" />
+          </div>
           <div className="fe-head-id">
-            <span className="fe-badge">Form</span><code>{formName}</code>
+            <span className="fe-paren">(</span><code>{formName}</code><span className="fe-paren">)</span>
             <span className="muted" title="The table whose records the form fills (set on the Form tab)">for table <code>{className}</code></span>
           </div>
         </div>
@@ -1050,8 +1053,8 @@ function Inspector({ tables, schema, className, variation, loc, menus, apply, se
     return (
       <aside className="fe-inspector">
         <div className="fe-head">
-          <div className="fe-head-title">{ruleSummary(loc.group)}</div>
-          <div className="fe-head-id"><span className="fe-badge">Rule</span><code>{loc.group.rows[0].name}</code></div>
+          <div className="fe-head-line"><strong className="fe-head-kind">Rule:</strong><span className="fe-head-title">{ruleSummary(loc.group)}</span></div>
+          <div className="fe-head-id"><span className="fe-paren">(</span><code>{loc.group.rows[0].name}</code><span className="fe-paren">)</span></div>
         </div>
         <section className="fe-panel">
           <RuleCard key={loc.group.start} g={loc.group} tables={tables} schema={schema} className={className} variation={variation}
@@ -1263,14 +1266,18 @@ function InspectorHead({ loc, row, kind, canTitle, canRename, onTitle, onRename,
   words = shorten(words);
   return (
     <div className="fe-head">
-      {canTitle
-        ? <TextInput className="fe-head-title" value={row.title ?? ''} onChange={onTitle} placeholder={words || 'Add a title'} ariaLabel="Title" />
-        : words && <div className="fe-head-title" title={words}>{words}</div>}
+      <div className="fe-head-line">
+        <strong className="fe-head-kind">{KIND_LABEL[kind] ?? kind}:</strong>
+        {canTitle
+          ? <TextInput className="fe-head-title" value={row.title ?? ''} onChange={onTitle} placeholder={words || 'Add a title'} ariaLabel="Title" />
+          : words && <span className="fe-head-title" title={words}>{words}</span>}
+      </div>
       <div className="fe-head-id">
-        <span className="fe-badge">{KIND_LABEL[kind] ?? kind}</span>
+        <span className="fe-paren">(</span>
         {canRename
           ? <TextInput className="fe-id-input" value={loc.id} onChange={onRename} ariaLabel="Id (renaming carries to links and rules)" />
           : <code>{loc.id}</code>}
+        <span className="fe-paren">)</span>
         {onEditWording && <button className="btn small" onClick={onEditWording}>Edit wording…</button>}
       </div>
     </div>

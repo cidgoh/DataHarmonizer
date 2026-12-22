@@ -575,6 +575,9 @@ describe('the form editor page', () => {
     // A question shows its (shortened) wording, its id below.
     click(host.querySelector('.fe-canvas [data-element="IDAQ14HD"] .prompt'));
     expect(inspector().querySelector('.fe-head-title').textContent).toMatch(/^Are you seeking a publication ban/);
+    // The kind comes first, in bold, then the wording; the id in brackets below.
+    expect(inspector().querySelector('.fe-head-line').textContent).toMatch(/^Question:Are you seeking/);
+    expect(inspector().querySelector('.fe-head-id').textContent).toBe('(IDAQ14HD)');
     expect(shownId()).toBe('IDAQ14HD');
   });
 
@@ -592,7 +595,7 @@ describe('the form editor page', () => {
     const sent = [];
     mount({ onChange: (name, f) => sent.push({ [name]: f }) });
     click(host.querySelector('.fe-canvas [data-edit-id="#form"]'));
-    expect(inspector().querySelector('.fe-badge').textContent).toBe('Form');
+    expect(inspector().querySelector('.fe-head-kind').textContent).toBe('Form:');
     expect(inspector().querySelector('input.fe-head-title').value).toBe(form.title);
     const labels = [...inspector().querySelectorAll('.fe-label')].map((l) => l.textContent.replace('?', ''));
     expect(labels).toEqual(expect.arrayContaining(['Version', 'Choices as', 'Randomize questions']));
@@ -613,20 +616,20 @@ describe('the form editor page', () => {
     const rules = [...host.querySelectorAll('.fe-outline .kind-rule')];
     expect(rules.length).toBe(ruleGroups(fresh().rules).filter((g) => g.rows[0].name !== 'or').length);
     click(rules[0]);
-    expect(inspector().querySelector('.fe-badge').textContent).toBe('Rule');
+    expect(inspector().querySelector('.fe-head-kind').textContent).toBe('Rule:');
     // Already shown on its own: Expand is greyed.
     expect(button('Expand', inspector()).disabled).toBe(true);
     expect(inspector().textContent).toContain('Triggers');
     click(button('+ Rule'));
     expect(host.querySelectorAll('.fe-outline .kind-rule').length).toBe(rules.length + 1);
-    expect(inspector().querySelector('.fe-badge').textContent).toBe('Rule');
+    expect(inspector().querySelector('.fe-head-kind').textContent).toBe('Rule:');
     click(host.querySelector('.fe-tabs [role="tab"]:nth-child(3)'));
     const groups = [...host.querySelectorAll('.fe-outline .fe-list-group')].map((g) => g.textContent);
     expect(groups[0]).toBe('Info');
     const before = host.querySelectorAll('.fe-outline .kind-message').length;
     click(button('+ Message'));
     expect(host.querySelectorAll('.fe-outline .kind-message').length).toBe(before + 1);
-    expect(inspector().querySelector('.fe-badge').textContent).toBe('Message');
+    expect(inspector().querySelector('.fe-head-kind').textContent).toBe('Message:');
   });
 
   test('a selected question lists its menu values in the outline, so a pulldown value can be selected', () => {
