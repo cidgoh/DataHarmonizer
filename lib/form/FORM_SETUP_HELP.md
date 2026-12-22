@@ -305,7 +305,7 @@ Each respondent gets one order for the whole time they fill in the form. **Save 
 
 ## Translations
 
-When the schema has `extensions.locales`, a Language menu appears. The form uses the locale's slot and enumeration titles and descriptions, then the variation's own `locales.<language>` part for form text.
+When the schema has `extensions.locales`, a Language menu appears. The form uses the locale's slot and enumeration titles and descriptions, then the variation's own `locales.<language>` part for form text. A section for a slot group, titled as the group in the schema's own language (or untitled), shows the group's translation: the locale's `slot_group` for the group's slots, or its grouping slot's title. Sections are still matched by the schema's own slot-group names, so a section's name, rules and `slot_group` items work in every language. A section the form titles in its own words keeps that wording unless its `locales.<language>` part translates it.
 
 ## Problems
 
