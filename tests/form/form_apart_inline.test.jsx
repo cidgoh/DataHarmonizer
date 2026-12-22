@@ -33,3 +33,13 @@ test('a typed answer\'s missing-value menu is prompted "Missing value…"', () =
   const el = document.querySelector('[data-element="isolate"] .or-choose');
   expect(el.textContent).toMatch(/Missing value…/);
 });
+
+test('with choices as pulldowns, a date\'s missing-value pulldown sits on the box\'s line, as wide as its longest value', () => {
+  page({ choices_as: 'menu', missing_values_apart: false });
+  const el = document.querySelector('[data-element="sample_collection_date"] .with-menu');
+  expect(el.classList.contains('inline')).toBe(true);
+  const menu = el.querySelector('.or-choose .editor-field');
+  expect(menu.classList.contains('fit')).toBe(true);
+  expect(menu.style.width).toMatch(/^calc\(\d+ch \+ 44px\)$/);
+  expect(parseInt(menu.style.width.slice(5), 10)).toBeGreaterThanOrEqual('Missing value…'.length);
+});

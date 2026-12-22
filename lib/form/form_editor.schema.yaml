@@ -551,8 +551,9 @@ slots:
     title: Menus beside text boxes
     description: >-
       Where a typed answer can also be a menu value (such as a missing-value
-      code), put a pulldown of the menu on the same line as the box, instead
-      of "or" and the menu under it.
+      code), always show the menu as a pulldown on the box's line, even where
+      its values would fit as chips under the box. (A menu shown as a
+      pulldown is always on the box's line, as wide as its longest value.)
     range: boolean
   missing_values_apart:
     name: missing_values_apart

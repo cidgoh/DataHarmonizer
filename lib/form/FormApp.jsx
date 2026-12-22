@@ -750,17 +750,21 @@ function Control({ q, ctx, disabled, value, labelledBy }) {
   // A typed answer or one of the menu's values (e.g. "Not applicable"):
   // chips when they fit on one row, else a pulldown.
   const typed = value !== undefined && value !== null && value !== '' && !q.choices.some((c) => c.value === value);
-  const inline = ctx.model.form.menuBesideInput;
+  // menu_beside_input makes the menu a pulldown even where chips would fit.
+  const besideBox = ctx.model.form.menuBesideInput;
+  const pulldown = !(q.extraWidget === 'chips' && !besideBox) && q.extraWidget !== 'list';
+  const placeholder = q.choices.every((c) => c.missing) ? 'Missing value…' : 'Choose…';
+  // A pulldown sits on the box's line, as wide as its longest value.
   return (
-    <div className={`with-menu ${inline ? 'inline' : ''}`}>
+    <div className={`with-menu ${pulldown ? 'inline' : ''}`}>
       {field}
       <div className="or-choose">
         <span className="muted">or</span>
-        {q.extraWidget === 'chips' && !inline
-          ? <ChoiceChips q={q} ctx={ctx} disabled={disabled} labelledBy={labelledBy} />
-          : q.extraWidget === 'list'
+        {!pulldown
+          ? q.extraWidget === 'list'
             ? <ChoiceList q={q} ctx={ctx} disabled={disabled} labelledBy={labelledBy} inline />
-            : <EditorField q={q} kind="select" value={typed ? '' : value} disabled={disabled} onValue={onValue} labelledBy={labelledBy} onBlur={onBlur} placeholder={q.choices.every((c) => c.missing) ? 'Missing value…' : 'Choose…'} />}
+            : <ChoiceChips q={q} ctx={ctx} disabled={disabled} labelledBy={labelledBy} />
+          : <EditorField q={q} kind="select" value={typed ? '' : value} disabled={disabled} onValue={onValue} labelledBy={labelledBy} onBlur={onBlur} placeholder={placeholder} fit={fitWidth(q.choices, placeholder)} />}
       </div>
     </div>
   );
@@ -791,8 +795,10 @@ function ApartControl({ q, ctx, disabled, value, labelledBy, onBlur }) {
     ctx.onValue(q.id, q.multivalued ? list : list[0] ?? '');
   };
   const setMissing = (v) => ctx.onValue(q.id, v ? (q.multivalued ? [v] : v) : '');
-  const inline = ctx.model.form.menuBesideInput;
+  const besideBox = ctx.model.form.menuBesideInput;
   const mainIsMenu = q.widget !== 'chips' && q.widget !== 'list';
+  // Beside a pulldown (menus beside boxes), the codes are a pulldown too, so both fit on one line.
+  const pulldown = !(q.extraWidget === 'chips' && !(besideBox && mainIsMenu)) && q.extraWidget !== 'list';
   let main;
   if (q.widget === 'chips') main = <ChoiceChips q={q} ctx={ctx} disabled={disabled} labelledBy={labelledBy} only={content} />;
   else if (q.widget === 'list') main = <ChoiceList q={q} ctx={ctx} disabled={disabled} labelledBy={labelledBy} only={content} />;
@@ -801,17 +807,16 @@ function ApartControl({ q, ctx, disabled, value, labelledBy, onBlur }) {
       disabled={disabled} onValue={setContent} labelledBy={labelledBy} onBlur={onBlur} />;
   }
   return (
-    <div className={`with-menu missing-apart ${inline ? 'inline' : ''}`}>
+    <div className={`with-menu missing-apart ${pulldown ? 'inline' : ''}`}>
       {main}
       <div className="or-choose">
         <span className="muted">or</span>
-        {/* Beside a pulldown (menus beside boxes), the codes are a pulldown too, so both fit on one line. */}
-        {q.extraWidget === 'chips' && !(inline && mainIsMenu)
-          ? <ChoiceChips q={q} ctx={ctx} disabled={disabled} labelledBy={labelledBy} only={missing} />
-          : q.extraWidget === 'list'
+        {!pulldown
+          ? q.extraWidget === 'list'
             ? <ChoiceList q={q} ctx={ctx} disabled={disabled} labelledBy={labelledBy} inline only={missing} />
-            : <EditorField q={qMissing} kind="select" value={missingPicked[0] ?? ''} disabled={disabled} onValue={setMissing}
-              labelledBy={labelledBy} onBlur={onBlur} placeholder="Missing value…" />}
+            : <ChoiceChips q={q} ctx={ctx} disabled={disabled} labelledBy={labelledBy} only={missing} />
+          : <EditorField q={qMissing} kind="select" value={missingPicked[0] ?? ''} disabled={disabled} onValue={setMissing}
+              labelledBy={labelledBy} onBlur={onBlur} placeholder="Missing value…" fit={fitWidth(missing, 'Missing value…')} />}
       </div>
     </div>
   );
@@ -1031,7 +1036,14 @@ function PlaceholderBox({ q, onPlaceholder, multiline }) {
   return multiline ? <textarea rows={4} {...props} /> : <input type="text" {...props} />;
 }
 
-function EditorField({ q, kind, value, disabled, onValue, labelledBy, onBlur, placeholder }) {
+/** A pulldown's width to show its longest value (or its placeholder) in full, plus room for the arrow. */
+function fitWidth(choices, placeholder = '') {
+  const plain = (s) => String(s ?? '').replace(/<[^>]*>/g, '').replace(/&[a-z#0-9]+;/gi, 'x').trim();
+  const n = Math.max(plain(placeholder).length, ...choices.map((c) => plain(c.label ?? c.value).length), 4);
+  return `calc(${n}ch + 44px)`;
+}
+
+function EditorField({ q, kind, value, disabled, onValue, labelledBy, onBlur, placeholder, fit }) {
   const [editing, setEditing] = useState(false);
   const boxRef = useRef(null);
   const enterRef = useRef(false); // the editor closed by Enter, not by a click
@@ -1065,7 +1077,8 @@ function EditorField({ q, kind, value, disabled, onValue, labelledBy, onBlur, pl
   return (
     <div
       ref={boxRef}
-      className={`field editor-field kind-${kind} ${editing ? 'editing' : ''} ${disabled ? 'is-disabled' : ''}`}
+      className={`field editor-field kind-${kind} ${editing ? 'editing' : ''} ${disabled ? 'is-disabled' : ''} ${fit ? 'fit' : ''}`}
+      style={fit ? { width: fit } : undefined}
       data-edit-menu={picksToEdit ? q.id : undefined}
       role="button"
       tabIndex={disabled ? -1 : 0}

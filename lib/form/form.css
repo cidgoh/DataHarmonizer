@@ -361,10 +361,12 @@ textarea.field { max-width: none; resize: vertical; }
 .question.needs-attention { border-left: 4px solid var(--alert); padding-left: 12px; background: linear-gradient(90deg, var(--alert-soft), transparent 40%); }
 .nav-badge { margin-left: auto; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--alert); color: #fff; font-size: 0.75rem; text-align: center; }
 
-/* menu_beside_input: the box and the menu's pulldown on one line */
+/* The box and the menu's pulldown on one line; the pulldown as wide as its longest value. */
 .with-menu.inline { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 10px; }
-.with-menu.inline > .field, .with-menu.inline > .date-range { flex: 1 1 260px; max-width: 520px; }
-.with-menu.inline .or-choose .editor-field { min-width: 190px; }
+.with-menu.inline > .field { flex: 0 1 auto; width: 320px; max-width: 520px; }
+.with-menu.inline > .date-range { flex: 0 1 auto; }
+.with-menu.inline > .editor-field.kind-date, .with-menu.inline > .editor-field.kind-time, .with-menu.inline > .editor-field.kind-datetime { width: 220px; }
+.editor-field.fit { flex: 0 0 auto; min-width: 0; max-width: min(520px, 100%); }
 
 /* A typed answer's own menu as radio buttons, on one line where it fits */
 .options.inline { flex-direction: row; flex-wrap: wrap; }
