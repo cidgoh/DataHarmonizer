@@ -249,3 +249,6 @@ html.fe-embedded-page, html.fe-embedded-page body, html.fe-embedded-page #form-r
 .fe-field.fe-inline:has(> .fe-control > .fe-html) { align-items: start; }
 .fe-field.fe-inline:has(> .fe-control > .fe-html) > .fe-label { padding-top: 5px; }
 .fe-field.fe-inline:has(> .fe-control > .fe-html) > .fe-help-q { padding-top: 4px; }
+
+/* Reset question order: its "?" at the far right, as on the settings' lines. */
+.fe-reset-order > .fe-help-q { margin-left: auto; }
