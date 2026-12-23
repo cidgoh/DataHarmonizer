@@ -70,3 +70,28 @@ describe('the next question\'s first answer under the pointer', () => {
     expect(scrollUnderPointer(null, 300)).toBe(false);
   });
 });
+
+describe('scrollToElement', () => {
+  test('a section scrolled to its top lands below the sticky title bar, not under it', async () => {
+    const { scrollToElement } = await import('@/lib/form/FormApp.jsx');
+    const box = document.createElement('div');
+    const bar = document.createElement('div');
+    bar.className = 'topbar';
+    const sec = document.createElement('section');
+    box.style.overflowY = 'auto';
+    box.append(bar, sec);
+    document.body.appendChild(box);
+    Object.defineProperty(box, 'scrollHeight', { value: 3000, configurable: true });
+    Object.defineProperty(box, 'clientHeight', { value: 600, configurable: true });
+    box.scrollTop = 0;
+    box.getBoundingClientRect = () => ({ top: 100, bottom: 700, height: 600, left: 0, right: 800, width: 800 });
+    bar.getBoundingClientRect = () => ({ top: 100, bottom: 140, height: 40, left: 0, right: 800, width: 800 });
+    sec.getBoundingClientRect = () => ({ top: 900, bottom: 1000, height: 100, left: 0, right: 800, width: 800 });
+    let to = null;
+    box.scrollTo = (o) => { to = o.top; };
+    scrollToElement(sec, 'start');
+    // The section's top goes 8px below the bar's bottom (140), so 900 - 148 = 752.
+    expect(to).toBe(752);
+    box.remove();
+  });
+});

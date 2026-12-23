@@ -973,13 +973,16 @@ export function scrollToElement(el, block = 'center') {
   if (!box) { el.scrollIntoView?.({ behavior: 'smooth', block }); return; }
   const b = box.getBoundingClientRect();
   const r = el.getBoundingClientRect();
-  const offset = r.top - b.top; // where it is now, within the box's window
+  // What can be seen starts below a sticky bar at the top (the form's title bar).
+  const top = Math.max(b.top, visibleTop(box, el));
+  const seen = box.clientHeight - (top - b.top);
+  const offset = r.top - top; // where it is now, within what can be seen
   let by;
   if (block === 'start') by = offset - 8;
   else if (block === 'nearest') {
-    if (offset >= 0 && offset + r.height <= box.clientHeight) return;
-    by = offset < 0 ? offset - 8 : offset + r.height - box.clientHeight + 8;
-  } else by = offset - (box.clientHeight - r.height) / 2;
+    if (offset >= 0 && offset + r.height <= seen) return;
+    by = offset < 0 ? offset - 8 : offset + r.height - seen + 8;
+  } else by = offset - (seen - r.height) / 2;
   box.scrollTo?.({ top: box.scrollTop + by, behavior: 'smooth' });
 }
 
