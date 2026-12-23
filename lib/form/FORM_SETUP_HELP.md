@@ -130,7 +130,7 @@ extensions:
         enums: {...}
         messages: {...}
         rules: [...]
-        locales: {fr: {...}}     # translated parts of this variation
+        locales: {fr: {...}}     # this variation's own text in other languages; see "Translating a form" 
 ```
 
 Text fields marked *html* below may hold simple HTML: paragraphs, line breaks, bold, italic, lists, links, tables and headings. Scripts and styles are dropped.
@@ -310,6 +310,27 @@ Each respondent gets one order for the whole time they fill in the form. **Save 
 ## Translations
 
 When the schema has `extensions.locales`, a Language menu appears. The form uses the locale's slot and enumeration titles and descriptions, then the variation's own `locales.<language>` part for form text. A section for a slot group, titled as the group in the schema's own language (or untitled), shows the group's translation: the locale's `slot_group` for the group's slots, or its grouping slot's title. Sections are still matched by the schema's own slot-group names, so a section's name, rules and `slot_group` items work in every language. A section the form titles in its own words keeps that wording unless its `locales.<language>` part translates it.
+
+### Translating a form
+
+The text a form adds to its schema (its title and description, section titles and descriptions, Submit labels, text blocks, references, question wording, hints, placeholders and Finished response labels, its own menu labels and hints, and messages) is translated on Schema Builder's **Translation** tab: pick **Forms** in **Show translations for**. Each row is one piece of a form's text, with the form as its Key and the part as its Sub-Key, in a column per language the schema has. Plain text is typed in the cell; html (wording, descriptions, text blocks, messages; marked ✎) opens the html editor on a double click. With **Pivot by language**, a part's wording or title shows under Title, its text or description under Description, and a placeholder under Examples; Submit and Finished response labels have rows of their own.
+
+What you type is kept in the form's own `locales.<language>` part, not in the schema's `extensions.locales`:
+
+```yaml
+locales:
+  fr:
+    title: Accueil
+    parts:                       # sections, text blocks and references, by name
+      introduction: {title: Présentation, description: <p>html</p>}
+      intro_note: {text: <p>html</p>}
+    slots:
+      accused_name: {prompt: <p>html</p>, placeholder: ...}
+    messages:
+      m_relationship: {title: ..., description: <p>html</p>}
+```
+
+A text block needs a name to be translated (the Form tab gives new ones a name). Renaming a section, text block, reference or message on the Form tab carries its translations over; so does renaming a field or menu value in Schema Builder. Text the schema already holds (a field's title, a menu value's title) is translated with the schema's own rows.
 
 ## Problems
 

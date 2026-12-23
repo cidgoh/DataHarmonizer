@@ -535,3 +535,7 @@ td.hide {
 .form-tab-help dl { margin: 0; display: grid; grid-template-columns: max-content auto; gap: 2px 10px; }
 .form-tab-help dt { font-weight: 600; }
 .form-tab-help dd { margin: 0; color: #444; }
+
+/* A form's html text (Forms rows): a double click opens the html editor. */
+#translation-tab-hot-container td.translation-html { cursor: pointer; }
+#translation-tab-hot-container td.translation-html::after { content: '✎'; float: right; color: #9aa2ad; font-size: 0.8em; margin-left: 4px; }
