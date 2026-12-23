@@ -25,9 +25,12 @@ describe('saving answers', () => {
     const m = fixture();
     const r = answered(m);
     const data = answersData(m, evaluate(m, r), r);
-    expect(Object.keys(data)).toEqual(['schema', 'version', 'in_language', 'container', 'form']);
-    expect(Object.keys(data.form)).toEqual(['name', 'title', 'version', 'saved']);
-    expect(data.form).toMatchObject({ name: 'intake', saved: expect.any(String) });
+    expect(Object.keys(data)).toEqual(['schema', 'version', 'in_language', 'saved', 'container', 'form']);
+    expect(data.saved).toMatch(/^\d{4}-\d\d-\d\dT/); // as DataHarmonizer stamps its JSON data files
+    expect(Object.keys(data.form)).toEqual(['name', 'title', 'version']);
+    expect(data.form).toMatchObject({ name: 'intake' });
+    const sub = answersData(m, evaluate(m, r), r, { submitted: true });
+    expect(sub.form.submitted).toBe(sub.saved);
     expect(data.schema).toBe('https://example.com/form_test');
     const attr = containerAttribute(m.schema, m.className);
     expect(attr).toBe('visits');
