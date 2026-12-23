@@ -126,6 +126,8 @@ body { margin: 0; }
 @media print { .question.form-required > .prompt > .html { background: none; padding: 0; margin: 0; } }
 .followups { margin: 10px 0 0 12px; padding-left: 16px; border-left: 3px solid var(--primary-soft); }
 .followups .question:first-child { padding-top: 6px; }
+/* Under its option in a list, a follow-up lines up with the option's text. */
+.options .followups.in-list { margin: 0 0 4px 32px; }
 
 .options { display: flex; flex-direction: column; gap: 8px; }
 .option {

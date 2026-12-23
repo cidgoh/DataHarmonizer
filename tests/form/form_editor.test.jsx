@@ -781,12 +781,14 @@ describe('the form editor page', () => {
     expect(canvas.hasAttribute('data-dragging')).toBe(false);
     act(() => { canvas.scrollTop = 300; });
     // Near the bottom edge: down; the nearer the edge, the faster.
-    fire(canvas, 'dragover', { clientY: 590 });
+    fire(canvas, 'dragover', { clientY: 540 });
     const down1 = canvas.scrollTop - 300;
     expect(down1).toBeGreaterThan(0);
     const before = canvas.scrollTop;
     fire(canvas, 'dragover', { clientY: 598 });
     expect(canvas.scrollTop - before).toBeGreaterThan(down1);
+    // Slowly: a few pixels a step at most.
+    expect(canvas.scrollTop - before).toBeLessThanOrEqual(5);
     // Near the top edge: up. In the middle: still.
     const mid = canvas.scrollTop;
     fire(canvas, 'dragover', { clientY: 350 });
@@ -1057,6 +1059,25 @@ describe('the form editor page', () => {
     click(btn);
     expect(btn.classList.contains('active')).toBe(true);
     expect(inspector().textContent).toMatch(/section_1/);
+  });
+
+  test('in a list of choices, an embedded question shows right under the choice it follows', () => {
+    mount();
+    const t = fresh();
+    const rows = t.items.filter((r) => r.kind === 'question' && r.follows && r.follows_value);
+    let checked = 0;
+    for (const r of rows) {
+      const opt = host.querySelector(`.fe-canvas [id="c-${r.follows}=${r.follows_value}"]`)?.closest('.option');
+      const el = host.querySelector(`.fe-canvas [data-element="${r.name}"]`);
+      if (!opt || !el || !opt.closest('.options') || opt.closest('.options.inline')) continue;
+      // The follow-ups' box comes next after its option, inside the same list.
+      let next = opt.nextElementSibling;
+      while (next && !next.classList.contains('followups') && !next.classList.contains('option')) next = next.nextElementSibling;
+      expect(next?.classList.contains('followups')).toBe(true);
+      expect(next.contains(el)).toBe(true);
+      checked++;
+    }
+    expect(checked).toBeGreaterThan(0);
   });
 
   test('dropped on another question on the form (not a choice), a question stays where it is: the outline reorders', () => {

@@ -636,6 +636,7 @@ function QuestionView({ q, ctx, number }) {
   const attentionWhy = ctx.attention?.questions.get(q.id);
   const promptId = `prompt-${q.id}`;
   const selectedChoices = q.choices.filter((c) => state.selected.has(c.id));
+  const inList = followUpsInList(q);
   // The hint under the wording: the form's own description, else the
   // slot's (which wording of the form's own replaces).
   const hint = q.ownDescription || !q.prompt ? q.description : '';
@@ -670,6 +671,7 @@ function QuestionView({ q, ctx, number }) {
         )}
       </div>
       {(state.revealAll ? q.choices : selectedChoices).map((c) => {
+        if (inList.has(c.id)) return null; // shown under its option, in the list
         const ups = model.followUps(c.id).filter((f) => state.shown(f.id));
         if (!ups.length) return null;
         return (
@@ -864,8 +866,19 @@ function pickedBy(q, responses, c) {
   return Array.isArray(v) ? v.includes(c.value) : v === c.value;
 }
 
+/**
+ * The choices whose follow-up questions show right under their option: those
+ * of a question shown as a list, one option to a line (not the "or" codes).
+ */
+function followUpsInList(q) {
+  if (q.kind !== 'enum' || q.widget !== 'list') return new Set();
+  const missing = new Set((q.missingChoices ?? []).map((c) => c.id));
+  return new Set(q.choices.filter((c) => !missing.has(c.id)).map((c) => c.id));
+}
+
 function ChoiceList({ q, ctx, disabled, labelledBy, inline = false, only }) {
   const { state, responses } = ctx;
+  const withUps = inline ? new Set() : followUpsInList(q);
   const list = presented(ctx, q, only);
   // Values from several enumerations: each enumeration's title heads its values.
   const grouped = new Set(list.map((c) => c.enumName ?? '')).size > 1;
@@ -892,6 +905,14 @@ function ChoiceList({ q, ctx, disabled, labelledBy, inline = false, only }) {
             <HelpIcons ids={c.help} ctx={ctx} />
             {byRule && <span className="rule-note" title="Selected by the form's rules">auto</span>}
           </div>
+          {withUps.has(c.id) && (state.revealAll || on) && (() => {
+            const ups = ctx.model.followUps(c.id).filter((f) => state.shown(f.id));
+            return ups.length > 0 && (
+              <div className="followups in-list" aria-label={`Follow-up to ${plain(c.label)}`}>
+                {ups.map((f) => <QuestionView key={f.id} q={f} ctx={ctx} number={null} />)}
+              </div>
+            );
+          })()}
           </React.Fragment>
         );
       })}

@@ -494,7 +494,10 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
   // Near the top or bottom edge of the form pane, a drag scrolls it gently
   // that way, faster the nearer the edge, so a long question's answers or a
   // section further on can be reached.
-  const EDGE = 48;
+  // A band about three rows deep; at most a few pixels a step (the browser sends
+  // a dragover about every 50 ms), so the form moves slowly enough to follow.
+  const EDGE = 80;
+  const STEP = 5;
   const edgeScroll = (e) => {
     const c = canvasRef.current;
     if (!c || typeof e.clientY !== 'number') return;
@@ -502,8 +505,8 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
     if (!r.height) return;
     const up = e.clientY - r.top;
     const down = r.bottom - e.clientY;
-    if (up >= 0 && up < EDGE) c.scrollTop -= Math.ceil(((EDGE - up) / EDGE) * 14);
-    else if (down >= 0 && down < EDGE) c.scrollTop += Math.ceil(((EDGE - down) / EDGE) * 14);
+    if (up >= 0 && up < EDGE) c.scrollTop -= Math.ceil(((EDGE - up) / EDGE) * STEP);
+    else if (down >= 0 && down < EDGE) c.scrollTop += Math.ceil(((EDGE - down) / EDGE) * STEP);
   };
   const onDragOver = (e) => {
     if (!dragging.current) return;
