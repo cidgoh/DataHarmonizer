@@ -118,7 +118,8 @@ export default function FormEditor({ schema: schema0, text, initial = {}, onChan
     const names = new Set(Object.keys(formsOf(schema)));
     let name = `${cls}_form`;
     for (let n = 2; names.has(name); n++) name = `${cls}_form_${n}`;
-    const form = { title: schema.classes[cls]?.title || cls, class: cls, sections };
+    // New forms put a typed answer's menu (a missing-value code) beside its box.
+    const form = { title: schema.classes[cls]?.title || cls, class: cls, sections, menu_beside_input: true };
     edited.current[name] = form;
     setSchema(withForm(withEdits(), name, form));
     setVariation(name);

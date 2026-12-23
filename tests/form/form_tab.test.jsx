@@ -286,6 +286,9 @@ describe('Form tab', () => {
     expect(f.class).toBe('Visit');
     expect(f.sections.map((s) => s.title)).toEqual(['Who you are', 'Measurements', 'Other']);
     expect(document.getElementById('form-tab-variation').value).toBe('short');
+    // New forms start with Menus beside text boxes on.
+    expect(f.menu_beside_input).toBe(true);
+    expect(document.getElementById('form-tab-menu-beside').checked).toBe(true);
   });
 });
 
