@@ -332,6 +332,12 @@ locales:
 
 A text block needs a name to be translated (the Form tab gives new ones a name). Renaming a section, text block, reference or message on the Form tab carries its translations over; so does renaming a field or menu value in Schema Builder. Text the schema already holds (a field's title, a menu value's title) is translated with the schema's own rows.
 
+## Saved answers
+
+A form's **Save answers** writes DataHarmonizer's JSON data format, so the file also opens in DataHarmonizer on the same template: `schema`, `version`, `in_language`, `saved` (when the file was saved; DataHarmonizer's own JSON save stamps it too) and `container`, which holds the record under the schema's Container attribute for the form's class. Each answer is under its slot's name; menu answers are the permissible values' text. Beside them, a `form` object records how the answers were presented: the form's `name`, `title` and `version`, the random order's `seed` when the form shuffles, and `submitted` for a submit. DataHarmonizer ignores it. **Open answers** takes such a file, a Container object or a single record, as JSON or YAML.
+
+The respondents' own help (Form Engine Help, in the form) speaks of tables, fields and picklists, and names DataHarmonizer and LinkML only in its Acknowledgements.
+
 ## Problems
 
 Names that don't resolve, duplicate names and unknown actions are listed under **form problems** in the menu. The form still runs and skips what it can't resolve.

@@ -1,6 +1,6 @@
 # Form Engine Help
 
-This page shows one table (class) of a DataHarmonizer schema as a form. This help is for people filling in a form. Schema authors set forms up on the Form tab of DataHarmonizer's Schema Builder, where its Help button explains how.
+This help is for people filling in a form. Each form collects one record of a data table: every question is a field of that table, and questions with choices take their answers from the field's picklist. How the form was made, and the data standard its answers follow, are under **Acknowledgements** at the end.
 
 ## Filling in a form
 
@@ -14,15 +14,15 @@ This page shows one table (class) of a DataHarmonizer schema as a form. This hel
 
 ### Answering
 
-- **Chips** are short menu choices. Click one to choose it; click it again to clear it. Where a question takes several answers, each chip turns on and off by itself.
+- **Chips** are short picklist choices. Click one to choose it; click it again to clear it. Where a question takes several answers, each chip turns on and off by itself.
 - **Option lists** work the same way, for choices too long for chips. A round mark means pick one; a square mark means pick any.
 - Some choices, such as "None of the above", clear your other choices for that question when you pick them. Picking another choice clears them in turn.
-- **Menus** open DataHarmonizer's searchable list when you click the field. Type to narrow the list, then choose with the mouse or the arrow keys and Enter. In a menu that takes several answers, tick each one, then press Enter or click away.
+- **Pulldown picklists** open a searchable list when you click the field. Type to narrow the list, then choose with the mouse or the arrow keys and Enter. In a picklist that takes several answers, tick each one, then press Enter or click away.
 - **Dates and times** open a calendar. You can also type the date in the box, in the format shown (for example 2026-12-19).
 - **Date ranges** have a start and an end date. The end date can't be before the start.
-- **Lists of free text** (several answers without a menu) open a chip editor. Type a value and press Enter to add it. Click a chip to change it, or its × to remove it.
+- **Lists of free text** (several answers without a picklist) open a chip editor. Type a value and press Enter to add it. Click a chip to change it, or its × to remove it.
 - **Numbers** show the lowest and highest values allowed under the box, when there are limits.
-- **Enter** after typing an answer in a box, or after choosing from a menu or calendar with the keyboard, goes on to the next question. In a box of several lines, Enter starts a new line instead.
+- **Enter** after typing an answer in a box, or after choosing from a picklist or calendar with the keyboard, goes on to the next question. In a box of several lines, Enter starts a new line instead.
 - A red message under a question means the answer doesn't fit what the form expects, such as a number out of range or text in the wrong format. The banner at the top counts these and any required questions (marked *) still unanswered.
 - A choice with a dashed border, or marked "auto", was chosen by the form's rules from your other answers.
 
@@ -56,7 +56,11 @@ Some forms end a section with a **Submit** button (it may have another label). P
 
 ### Saving your answers
 
-- **Save answers** downloads your answers as data of the form's schema: one record of its table, keyed by field (slot) name, with menu answers as the menu's values, numbers and yes/no as such, and several answers as a list. The file is in DataHarmonizer's JSON data format (`schema`, `version`, `in_language`, `saved` (when the file was saved, which DataHarmonizer also stamps on the JSON data files it saves), and `container` holding the record under the schema's Container attribute), so it also opens in DataHarmonizer on the same template. A `form` object beside them records how the answers were presented: the form's `name`, `title` and `version` (its table and language are those of the data), the random order's `seed` when the form shuffles (the same seed gives the same order), and, for a submit, when the answers were `submitted`. DataHarmonizer ignores it. Nothing is sent anywhere: the form runs entirely in your browser, from this one page.
-- **Open answers** loads saved answers back into the same form: a DataHarmonizer JSON data file, a Container object, or a single record, as JSON or YAML. Fields the form doesn't have are left out, and you're told which; values that the form's rules set are worked out again by the rules.
+- **Save answers** downloads your answers as a data file (JSON): one record of the form's table, with each answer under its field's name. Picklist answers are saved as the picklist's values, numbers and yes/no as such, and several answers as a list. The file also notes when it was saved (`saved`), the form's name, title and version, the random order's `seed` when the form shuffles its questions (the same seed gives the same order), and, for a submit, when the answers were `submitted`. Nothing is sent anywhere: the form runs entirely in your browser, from this one page.
+- **Open answers** loads saved answers back into the same form, from a file saved here or another data file of the same table (JSON or YAML). Fields the form doesn't have are left out, and you're told which; answers that the form's rules set are worked out again by the rules.
 - **Print** prints the current page. Choose **All in one** first to print everything.
 - **Start over** clears every answer, after asking.
+
+## Acknowledgements
+
+This form was made with the form editor of [DataHarmonizer](https://github.com/cidgoh/DataHarmonizer)'s Schema Builder, and runs on its form engine. The answers it saves conform to the form's data specification, a [LinkML](https://linkml.io) schema ([LinkML on GitHub](https://github.com/linkml/linkml)), so the saved file also opens in DataHarmonizer on the same template.

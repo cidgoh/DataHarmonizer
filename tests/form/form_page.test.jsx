@@ -298,3 +298,12 @@ describe('form page', () => {
     expect(q('person').querySelector('.required')).not.toBeNull();
   });
 });
+
+test('the respondent help speaks of tables, fields and picklists; tools and standards only under Acknowledgements', async () => {
+  const help = fs.readFileSync(path.join(here, '../../lib/form/FORM_ENGINE_HELP.md'), 'utf8');
+  const [body, acks] = help.split('## Acknowledgements');
+  expect(acks).toBeTruthy();
+  expect(body).not.toMatch(/DataHarmonizer|Schema Builder|LinkML|\bclass\b|\bslot\b|permissible|schema/i);
+  expect(acks).toMatch(/https:\/\/github\.com\/cidgoh\/DataHarmonizer/);
+  expect(acks).toMatch(/https:\/\/github\.com\/linkml\/linkml/);
+});

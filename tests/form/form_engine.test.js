@@ -204,7 +204,7 @@ describe('answer checks use the DataHarmonizer validator', () => {
     expect(check(q('code'), 'AB123')).toBeUndefined();
     expect(check(q('code'), 'ab12')).toBe("This doesn't match the expected form.");
     expect(check(q('symptoms'), ['cough', 'fever'])).toBeUndefined();
-    expect(check(q('symptoms'), ['sneeze'])).toBe('This value is not on the menu.');
+    expect(check(q('symptoms'), ['sneeze'])).toBe('This value is not in the picklist.');
     expect(check(q('person'), '')).toBeUndefined();
   });
 });

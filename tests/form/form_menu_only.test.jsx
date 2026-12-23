@@ -24,5 +24,5 @@ test('a menu question offers its values and refuses typed text that is not on th
   expect(el.querySelector('.dhg-input')).not.toBeNull(); // still choosing
   act(() => input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
   expect(el.textContent).not.toMatch(/ftsdfsdf/);
-  expect(el.textContent).not.toMatch(/not on the menu/);
+  expect(el.textContent).not.toMatch(/not in the picklist/);
 });

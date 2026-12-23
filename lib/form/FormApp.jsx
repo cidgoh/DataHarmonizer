@@ -66,7 +66,7 @@ export default function FormPage({ schema, initial = {}, onOpenSchema, onSavePag
     return { variation, className: initial.className ?? null, locale: initial.locale ?? null };
   });
   const missing = menu ? menu.filter((n) => !allVariations.some((v) => v.name === n)) : [];
-  const menuNotice = missing.length ? `This schema has no form named ${missing.join(', ')}.` : '';
+  const menuNotice = missing.length ? `There is no form named ${missing.join(', ')} here.` : '';
 
   const model = useMemo(() => {
     if (pick.variation === CHOOSE) return null;
@@ -82,7 +82,7 @@ export default function FormPage({ schema, initial = {}, onOpenSchema, onSavePag
       <div className="app-error form-chooser">
         <h1>{schema.title || schema.name || 'Forms'}</h1>
         {menuNotice && <p>{menuNotice}</p>}
-        {variations.length ? <p>Choose a form:</p> : <p>None of the forms asked for is in this schema.</p>}
+        {variations.length ? <p>Choose a form:</p> : <p>None of the forms asked for is here.</p>}
         <ul>
           {variations.map((v) => (
             <li key={v.name}>
@@ -457,7 +457,7 @@ function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice, reveal
           <button className="btn text" onClick={() => setHelpOpen(true)}><Icon name="help" /> Form Engine Help</button>
           {onOpenSchema && <FileButton className="btn text" label={<><Icon name="open" /> Open a schema</>} accept=".yaml,.yml,.json" onFile={onOpenSchema} />}
           {onSavePage && (
-            <button className="btn text" title="Save this form, with its schema, as one HTML page to share" onClick={() => onSavePage(choose.pick)}>
+            <button className="btn text" title="Save this form, with everything it needs, as one HTML page to share" onClick={() => onSavePage(choose.pick)}>
               <Icon name="save" /> Save as one page
             </button>
           )}
@@ -519,7 +519,7 @@ function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice, reveal
       </Dialog>
       {showProblems && (
         <Dialog open title="Form problems" onClose={() => setShowProblems(false)}>
-          <p className="muted">These come from the schema's form settings. Fix them in DataHarmonizer's Schema Editor and open the form again. The form still runs; names that do not resolve are skipped.</p>
+          <p className="muted">These come from the form's own settings, for whoever looks after the form to fix where it was made. The form still runs; parts it can't find are skipped.</p>
           <ul className="problems">{problems.map((p, i) => <li key={i} className={p.level}>{p.text}</li>)}</ul>
         </Dialog>
       )}
