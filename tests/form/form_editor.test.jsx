@@ -395,6 +395,38 @@ describe('the form editor page', () => {
     expect(host.querySelector(`.fe-canvas [id="section-${id}"]`).textContent).toContain('New words here');
   });
 
+  test('a second click on a question\'s hint edits its description, kept only where it differs from the slot\'s', () => {
+    const cv = schemaFromText(fs.readFileSync(path.join(process.cwd(), 'web/templates/canada_covid19/schema.yaml'), 'utf8'), 'schema.yaml');
+    cv.extensions = { ...(cv.extensions ?? {}), forms: { tag: 'forms', value: { f: { class: 'CanCOGeNCovid19' } } } };
+    const sent = [];
+    mount({ schema: cv, text: null, initial: { variation: 'f' }, onChange: (name, f) => sent.push(f) });
+    const id = 'specimen_collector_sample_id';
+    const slotText = 'The user-defined name for the sample.';
+    expect(host.querySelector(`.fe-canvas [data-element="${id}"] > .hint`).textContent).toContain(slotText);
+    const theHint = () => host.querySelector(`.fe-canvas [data-element="${id}"] > .hint`);
+    click(theHint());
+    expect(shownId()).toBe(id);
+    // Not in the side panel: it is edited on the form.
+    expect([...inspector().querySelectorAll('.fe-label')].map((l) => l.textContent)).not.toContain('Description');
+    click(theHint());
+    const ed = () => host.querySelector('.fe-canvas .fe-inline-editor .dh-html-editor');
+    expect(ed().querySelector('.dh-html-editor-body').textContent).toContain(slotText); // starts with the slot's
+    // Saved unchanged: nothing stored.
+    click(ed().querySelector('[data-act="save"]'));
+    expect(sent.at(-1)?.slots?.[id]?.description).toBeUndefined();
+    click(theHint());
+    act(() => { ed().querySelector('.dh-html-editor-body').innerHTML = '<p>Our own words</p>'; });
+    click(ed().querySelector('[data-act="save"]'));
+    expect(sent.at(-1).slots[id].description).toBe('<p>Our own words</p>');
+    expect(theHint().textContent).toContain('Our own words');
+    // Emptied: back to the slot's.
+    click(theHint());
+    act(() => { ed().querySelector('.dh-html-editor-body').innerHTML = ''; });
+    click(ed().querySelector('[data-act="save"]'));
+    expect(sent.at(-1).slots?.[id]?.description).toBeUndefined();
+    expect(theHint().textContent).toContain(slotText);
+  });
+
   test('a second click on a section\'s title edits just the title, as plain text', () => {
     const sent = [];
     mount({ onChange: (name, f) => sent.push({ [name]: f }) });

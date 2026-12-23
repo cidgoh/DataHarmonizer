@@ -167,6 +167,7 @@ classes:
       - name
       - title
       - content
+      - description
       - required
       - widget
       - follows
@@ -218,6 +219,19 @@ classes:
           column_width:
             tag: column_width
             value: 180
+      description:
+        name: description
+        rank: 6.5
+        title: Description
+        range: Html
+        description: >-
+          For a question, the hint under its wording, when it should differ
+          from the slot's description (which it shows otherwise). Edit it on
+          the form: click the question, then click the hint.
+        annotations:
+          column_width:
+            tag: column_width
+            value: 240
       content:
         name: content
         rank: 6

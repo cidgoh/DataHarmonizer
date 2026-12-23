@@ -212,3 +212,6 @@ html.fe-embedded-page, html.fe-embedded-page body, html.fe-embedded-page #form-r
 
 /* A section's title, edited in place (plain text). */
 .fe-title-editor { position: absolute; z-index: 50; box-sizing: border-box; padding: 2px 6px; font-family: inherit; line-height: 1.25; border: 2px solid var(--fe-accent); border-radius: 6px; background: var(--surface, #fff); color: var(--text); }
+
+/* A question with no description shows where one would go, in Edit mode only. */
+.fe-hint-empty { color: #8a8f9c; font-style: italic; border: 1px dashed #c3c8d4; border-radius: 6px; padding: 1px 6px; display: inline-block; cursor: text; }

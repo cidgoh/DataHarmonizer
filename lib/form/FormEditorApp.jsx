@@ -45,7 +45,7 @@ const KIND_LABEL = {
 // them out: a question's Required pill, and its Selected at start (click a
 // value on the form to have it picked when the form opens).
 const ON_FORM = new Set(['required', 'selected', 'omit']);
-const QUESTION_ONLY = new Set(['required', 'widget', 'follows', 'follows_value', 'finish_button', 'placeholder', 'rows', 'cols', 'omit']);
+const QUESTION_ONLY = new Set(['description', 'required', 'widget', 'follows', 'follows_value', 'finish_button', 'placeholder', 'rows', 'cols', 'omit']);
 const ACTION_LABEL = { set: 'Set', clear: 'Clear', show: 'Show', hide: 'Hide', enable: 'Enable', disable: 'Disable' };
 
 const formsOf = (schema) => {
@@ -257,17 +257,21 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
 
   // Html is edited on the form itself, over the element it belongs to, when
   // that element is showing; else in a dialog.
-  const [inline, setInline] = useState(null); // { id, table, index, field, title, html }
+  const [inline, setInline] = useState(null); // { id, table, index, field, title, html, part }
   const mainHtmlField = (l) => (l.table === 'values' ? 'label' : 'content');
-  const editHtml = async (table, index, field, title, id = null) => {
+  // A question's description: the slot's, unless the form has its own.
+  const slotDescription = (id) => schema?.classes?.[className]?.attributes?.[id]?.description ?? '';
+  const editHtml = async (table, index, field, title, id = null, part = null) => {
     const r = table === 'details' ? tables.details : tables[table]?.[index];
     if (!r) return;
     const el = id && findOnCanvas(canvasRef.current, id);
     if (el) {
       if (inline?.id === id && inline.field === field) return; // already open
-      // The text the form shows: a question with no wording of its own shows its field's title.
-      const start = r[field] || (table === 'items' && field === 'content' ? r.title : '') || '';
-      setInline({ id, table, index, field, title, html: start });
+      // The text the form shows: a question with no wording of its own shows
+      // its field's title, and with no description of its own, the slot's.
+      const fallback = table === 'items' && field === 'content' ? r.title
+        : table === 'items' && field === 'description' ? slotDescription(r.name) : '';
+      setInline({ id, table, index, field, title, html: r[field] || fallback || '', part });
       return;
     }
     const html = await openHtmlEditor({ title, html: r[field] ?? '' });
@@ -288,6 +292,23 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
   const editMain = (l) => {
     if (!l || l.kind === 'button') return;
     editHtml(l.table, l.index, mainHtmlField(l), `${KIND_LABEL[l.kind]} ${l.id}`, l.id);
+  };
+  // A click on a question's hint (its description) edits that instead of the wording.
+  const onHint = (e, id) => {
+    if (!e.target?.closest?.('.hint')) return false;
+    const l = locate(tables, schema, className, id);
+    if (l?.kind !== 'question') return false;
+    setTitleEdit(null);
+    editHtml('items', l.index, 'description', `Description of ${id}`, id, '.hint');
+    return true;
+  };
+  // Saved as the form's own description only where it differs from the slot's.
+  const saveText = (t, { table, index, field }, html) => {
+    if (table === 'items' && field === 'description') {
+      const own = plainText(html) && plainText(html) !== plainText(slotDescription(t.items?.[index]?.name)) ? html : '';
+      return setCell(t, table, index, field, own);
+    }
+    return setCell(t, table, index, field, html);
   };
 
   // Clicks on the form in edit mode select (or pick) instead of answering.
@@ -341,8 +362,8 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
       else apply((t) => toggleDefault(t, schema, className, id));
       select(id, { scroll: false });
     } else if (id === sel && mode === 'edit') {
-      // A second click edits: a section's title alone, else the wording.
-      if (!onSectionTitle(e, id)) editMain(locate(tables, schema, className, id));
+      // A second click edits: a section's title alone, a question's description, else the wording.
+      if (!onSectionTitle(e, id) && !onHint(e, id)) editMain(locate(tables, schema, className, id));
     } else select(id, { scroll: false });
   };
   const onDouble = (e) => {
@@ -352,7 +373,7 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
     e.preventDefault();
     e.stopPropagation();
     select(id, { scroll: false });
-    if (!onSectionTitle(e, id)) editMain(locate(tables, schema, className, id));
+    if (!onSectionTitle(e, id) && !onHint(e, id)) editMain(locate(tables, schema, className, id));
   };
 
   // Faded: what the rules hide when the form opens. Outlined: the selection.
@@ -698,9 +719,9 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
               canvas={canvasRef.current}
               edit={inline}
               onSave={(html) => {
-                const { table, index, field } = inline;
+                const at = inline;
                 setInline(null);
-                apply((t) => setCell(t, table, index, field, html));
+                apply((t) => saveText(t, at, html));
               }}
               onCancel={() => setInline(null)}
             />
@@ -809,7 +830,9 @@ function InlineEditor({ canvas, edit, onSave, onCancel }) {
   const [pos, setPos] = useState(null);
   useEffect(() => {
     const place = () => {
-      const el = findOnCanvas(canvas, edit.id);
+      const whole = findOnCanvas(canvas, edit.id);
+      // Over just the part edited (a question's hint), where it shows.
+      const el = (edit.part && whole?.querySelector?.(`:scope > ${edit.part}`)) || whole;
       if (!el || !canvas) return;
       const c = canvas.getBoundingClientRect();
       const r = el.getBoundingClientRect();
@@ -1124,7 +1147,8 @@ function Inspector({ tables, schema, className, variation, loc, menus, apply, se
   // on the form, so it stays.
   if (kind !== 'message') {
     const main = loc.table === 'values' ? 'label' : 'content';
-    fields = fields.filter((f) => f.name !== main);
+    // A question's description is on the form too (a click on its hint).
+    fields = fields.filter((f) => f.name !== main && !(kind === 'question' && f.name === 'description'));
   }
   const { tests, acts } = rulesFor(tables, loc.id, { question: kind === 'question' });
   const testStarts = new Set(tests.map((g) => g.start));

@@ -630,7 +630,9 @@ function QuestionView({ q, ctx, number }) {
   const attentionWhy = ctx.attention?.questions.get(q.id);
   const promptId = `prompt-${q.id}`;
   const selectedChoices = q.choices.filter((c) => state.selected.has(c.id));
-  const hint = q.description;
+  // The hint under the wording: the form's own description, else the
+  // slot's (which wording of the form's own replaces).
+  const hint = q.ownDescription || !q.prompt ? q.description : '';
   return (
     <div className={`element question kind-${q.kind} ${enabled ? '' : 'is-disabled'} ${attentionWhy ? 'needs-attention' : ''} ${q.formRequired ? 'form-required' : ''}`} data-element={q.id} id={`e-${q.id}`}>
       <div className="prompt" id={promptId}>
@@ -643,7 +645,9 @@ function QuestionView({ q, ctx, number }) {
         <HelpIcons ids={q.help} ctx={ctx} />
         {ctx.editTools?.(q, 'end')}
       </div>
-      {hint && !q.prompt && <Html className="hint" text={hint} />}
+      {hint
+        ? <Html className="hint" text={hint} />
+        : ctx.editTools && <div className="hint fe-hint-empty">Add a description</div>}
       <div className="answer">
         <Control q={q} ctx={ctx} disabled={!enabled} value={value} labelledBy={promptId} />
         {constraintHint(q) && <div className="field-hint">{constraintHint(q)}</div>}
