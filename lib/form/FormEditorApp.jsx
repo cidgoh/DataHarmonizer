@@ -270,7 +270,7 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
       // The text the form shows: a question with no wording of its own shows
       // its field's title, and with no description of its own, the slot's.
       const fallback = table === 'items' && field === 'content' ? r.title
-        : table === 'items' && field === 'description' ? slotDescription(r.name) : '';
+        : table === 'items' && field === 'description' ? textAsHtml(slotDescription(r.name)) : '';
       setInline({ id, table, index, field, title, html: r[field] || fallback || '', part });
       return;
     }
@@ -305,7 +305,8 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
   // Saved as the form's own description only where it differs from the slot's.
   const saveText = (t, { table, index, field }, html) => {
     if (table === 'items' && field === 'description') {
-      const own = plainText(html) && plainText(html) !== plainText(slotDescription(t.items?.[index]?.name)) ? html : '';
+      const words = (h) => plainText(h).replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+      const own = plainText(html) && words(html) !== String(slotDescription(t.items?.[index]?.name)).replace(/\s+/g, ' ').trim() ? html : '';
       return setCell(t, table, index, field, own);
     }
     return setCell(t, table, index, field, html);
@@ -1334,6 +1335,13 @@ function questionFits(schema, className, id, menus, model) {
 // Fields the side panel's header shows instead: the title and the id.
 const IN_HEAD = new Set(['name', 'id', 'title']);
 const TITLED = new Set(['sections', 'items', 'messages']);
+/** A schema's plain text (a slot's description) as html paragraphs, its "<" and "&" kept as text. */
+const textAsHtml = (text) => {
+  const t = String(text ?? '').trim();
+  if (!t) return '';
+  const esc = (x) => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return t.split(/\n\s*\n/).map((p) => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`).join('');
+};
 const plainText = (html) => String(html ?? '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 const shorten = (t, n = 90) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
 

@@ -26,7 +26,8 @@
 
 /* The form, drawn by the form page. A transform makes its fixed parts (the
    message panel) sit inside the canvas rather than over the side panels. */
-.fe-canvas { position: relative; overflow: auto; transform: translateZ(0); }
+/* The form itself, boxed so it is clear what the form takes in. */
+.fe-canvas { position: relative; overflow: auto; transform: translateZ(0); margin: 8px; border: 2px solid #8f9cbc; border-radius: 8px; box-sizing: border-box; }
 .fe-canvas .app { min-height: 100%; grid-template-columns: 200px minmax(0, 1fr); }
 .fe-canvas .sidenav { height: auto; max-height: calc(100vh - 140px); }
 .fe-canvas.mode-edit [data-element], .fe-canvas.mode-edit section[id^="section-"],

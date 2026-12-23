@@ -58,11 +58,12 @@ function convert(node, key) {
   return <Out key={key} {...props}>{kids}</Out>;
 }
 
-export function Html({ text, className, inline = false }) {
+export function Html({ text, className, inline = false, plainText = false }) {
   if (text === undefined || text === null || String(text).trim() === '') return null;
   const src = String(text);
   let body;
-  if (!looksLikeHtml(src)) {
+  // plainText: a schema's own text (a slot's description), where "<fill in>" is words, not a tag.
+  if (plainText || !looksLikeHtml(src)) {
     body = inline ? src.trim() : plainBlocks(src);
   } else {
     const doc = new DOMParser().parseFromString(`<body>${src}</body>`, 'text/html');

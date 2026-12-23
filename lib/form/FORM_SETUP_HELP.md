@@ -44,7 +44,7 @@ types:
 
 ## The Form tab in Schema Editor
 
-Select a schema on the Schema tab, then open the **Form** tab; the tab and the File menu's form items stay greyed until a schema is selected. Choose a form from the **Form** pulldown. The **Menu** button beside it has **Form details…**, **New form…**, **Rename…** and **Delete form**; **New form…** starts one for the table selected on the Class tab; it starts with one section per slot group. **Demo form** opens it in a new window.
+Select a schema on the Schema tab, then open the **Form** tab; the tab and the File menu's form items stay greyed until a schema is selected. Choose a form from the **Form** pulldown. The **Menu** button beside it has **Form details…** (where the form's name is changed, among its other settings), **New form…** and **Delete form**; **New form…** starts one for the table selected on the Class tab; it starts with one section per slot group. **Demo form** opens it in a new window.
 
 **Visual** and **Tables**, on the tab's bar, switch between two views of the same form: the visual form editor (see below), and the tables. Both edit the same form at once, so you can switch at any time, and the tab remembers your choice. In Visual, the bar also holds the visual editor's own controls (**Undo**, **Redo** and its problem count; there the editor is always in Edit mode with every part shown, faded where the rules hide it at the start, and **Demo form** is how to try the form).
 

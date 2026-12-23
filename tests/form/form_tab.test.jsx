@@ -47,13 +47,13 @@ describe('Form tab', () => {
     expect(frame).toBeTruthy();
     expect(frame.getAttribute('src')).toMatch(/^form_editor\.html\?from=schema-builder&embedded=1/);
     expect(document.getElementById('form-tab-tiers').style.display).toBe('none');
-    // Menu holds New form, Rename and Delete form; Help is last on the bar.
+    // Menu holds Form details (which renames too), New form and Delete form; Help is last on the bar.
     const menu = document.querySelector('.form-tab-menu-list');
     expect(menu.hidden).toBe(true);
     act(() => document.getElementById('form-tab-menu').click());
     expect(menu.hidden).toBe(false);
-    expect([...menu.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Form details…', 'New form…', 'Rename…', 'Delete form']);
-    expect(document.getElementById('form-tab-rename').disabled).toBe(false);
+    expect([...menu.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Form details…', 'New form…', 'Delete form']);
+    expect(document.getElementById('form-tab-menu-details').disabled).toBe(false);
     act(() => document.body.click());
     expect(menu.hidden).toBe(true);
     expect(document.querySelector('.form-tab-bar').lastElementChild.id).toBe('form-tab-help');
@@ -323,7 +323,7 @@ describe('html editor', () => {
     expect(body.innerHTML).toBe('<p>Plain text</p><p>Second</p>');
     body.innerHTML = '<p>Hello <b>there</b></p><p><br></p><div>x</div>';
     document.querySelector('[data-act="save"]').click();
-    expect(await p).toBe('<p>Hello <b>there</b></p><p>x</p>');
+    expect(await p).toBe('<p>Hello <strong>there</strong></p><p>x</p>');
     p = openHtmlEditor({ html: '<p>a</p>' });
     document.querySelector('[data-act="cancel"]').click();
     expect(await p).toBeNull();

@@ -646,7 +646,7 @@ function QuestionView({ q, ctx, number }) {
         {ctx.editTools?.(q, 'end')}
       </div>
       {hint
-        ? <Html className="hint" text={hint} />
+        ? <Html className="hint" text={hint} plainText={!q.ownDescription} />
         : ctx.editTools && <div className="hint fe-hint-empty">Add a description</div>}
       <div className="answer">
         <Control q={q} ctx={ctx} disabled={!enabled} value={value} labelledBy={promptId} />
