@@ -802,17 +802,22 @@ describe('the form editor page', () => {
     const qs = () => host.querySelector('.fe-canvas');
     const labels = () => [...inspector().querySelectorAll('.fe-label')].map((l) => l.textContent);
     click(qs().querySelector('[data-element="IDAQ14HD"]'));
-    expect(labels()).not.toContain('Embedded in');
+    expect(labels()).not.toContain('Embedded after:');
     expect(labels()).not.toContain('Embedded in question');
     // One that follows IDA5J0HE=yes.
     const name = Object.entries(form.slots).find(([, v]) => v.follows === 'IDA5J0HE=yes')[0];
     click(qs().querySelector(`[data-element="${name}"]`));
-    expect(labels()).toContain('Embedded in');
+    expect(labels()).toContain('Embedded after:');
     expect(labels()).not.toContain('Embedded after choice');
     const line = inspector().querySelector('.fe-embedded-in');
-    expect(line.textContent).toMatch(/^IDA5J0HE: .*, after the choice yes$/);
+    expect(line.textContent).toMatch(/^IDA5J0HE: .*:yes$/);
+    expect(line.textContent).not.toMatch(/after the choice/);
     expect(line.closest('.fe-field').querySelector('select, input')).toBeNull();
-    click(line.querySelector('button.link'));
+    // The choice is a link too: it selects that choice.
+    click(line.querySelectorAll('button.link')[1]);
+    expect(shownId()).toBe('IDA5J0HE=yes');
+    click(qs().querySelector(`[data-element="${name}"]`));
+    click(inspector().querySelector('.fe-embedded-in button.link'));
     expect(inspector().querySelector('.fe-head-id').textContent).toContain('IDA5J0HE');
   });
 

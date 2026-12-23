@@ -1539,8 +1539,8 @@ const OMIT_CHOICE = {
     + 'The Tables view lists it in the question\'s Omitted choices.',
 };
 const EMBEDDED_IN = {
-  title: 'Embedded in',
-  description: 'The question and choice this question sits after, shown only while that choice is picked. '
+  title: 'Embedded after',
+  description: 'The question and choice this question sits after (a click on either selects it), shown only while that choice is picked. '
     + 'To move it, drag it by its handle onto another question\'s choice, or onto its section to take it out. '
     + 'The Tables view keeps these as Embedded in question and Embedded after choice.',
 };
@@ -1569,7 +1569,7 @@ function FieldHelp({ f }) {
 }
 
 function FieldEditor({ f, row, value, onChange, menus, select, startPick, onEditHtml, locked = false, embedded = false }) {
-  const title = embedded ? 'Embedded in' : SIDEBAR_TITLE[f.name] ?? f.title;
+  const title = embedded ? 'Embedded after:' : SIDEBAR_TITLE[f.name] ?? f.title;
   const help = <FieldHelp f={embedded ? EMBEDDED_IN : f} />;
   // A stacked field's name line: the name, then its "?" at the far right.
   const label = <div className="fe-label-row"><span className="fe-label">{title}</span>{help}</div>;
@@ -1581,8 +1581,10 @@ function FieldEditor({ f, row, value, onChange, menus, select, startPick, onEdit
     const choice = String(row.follows_value ?? '');
     return inline(
       <span className="fe-embedded-in">
-        <button className="link" onClick={() => select(q)} title="Select it">{words}</button>
-        {choice ? <>, after the choice <strong>{choice}</strong></> : <span className="muted">, after no choice</span>}
+        <button className="link" onClick={() => select(q)} title="Select the question">{words}</button>
+        {choice
+          ? <>:<button className="link" onClick={() => select(`${q}=${choice}`)} title="Select the choice">{choice}</button></>
+          : <span className="muted">: no choice</span>}
       </span>,
     );
   }
