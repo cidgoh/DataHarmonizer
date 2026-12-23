@@ -3,6 +3,21 @@ body.schema-editor #data-harmonizer-tabs {
   background-color: #faf7f1;
 }
 
+/* Schema Builder tables: clearly drawn cell and header edges (the grid's
+   own lines are faint). */
+body.schema-editor .dhg-table th,
+body.schema-editor .dhg-table td {
+  border-right-color: #c3c8cf;
+  border-bottom-color: #c3c8cf;
+}
+body.schema-editor .dhg-table thead th {
+  border-right-color: #aab1ba;
+  border-bottom-color: #aab1ba;
+}
+body.schema-editor .dhg-scroll {
+  border-color: #9aa2ad;
+}
+
 
 #data-harmonizer-tabs {
   border-bottom: none;
