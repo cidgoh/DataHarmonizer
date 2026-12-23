@@ -38,6 +38,32 @@ describe('the next question\'s first answer under the pointer', () => {
     }
   });
 
+  test('never so far that the question\'s top goes off the top of the page (below a sticky top bar)', () => {
+    const bar = document.createElement('div');
+    bar.className = 'topbar';
+    bar.getBoundingClientRect = () => ({ top: 0, bottom: 57, height: 57, left: 0, right: 800, width: 800 });
+    document.body.appendChild(bar);
+    const q = question('<p>A long question, several lines</p><button class="option-hit">a</button>');
+    const a = firstAnswer(q);
+    // The question starts at 400, its first answer at 600; the pointer is near the top, at 100.
+    q.getBoundingClientRect = () => ({ top: 400, height: 260, left: 0, width: 500, bottom: 660, right: 500 });
+    a.getBoundingClientRect = () => ({ top: 600, height: 20, left: 0, width: 50, bottom: 620, right: 50 });
+    const calls = [];
+    const was = window.scrollBy;
+    window.scrollBy = (o) => calls.push(o);
+    try {
+      expect(scrollUnderPointer(a, 100, q)).toBe(true);
+      // 510 would put the answer under the pointer but the question's top at -110;
+      // it stops with the question's top just under the bar (57 + 8).
+      expect(calls[0].top).toBe(400 - 65);
+      // With room, it goes all the way to the pointer.
+      expect(scrollUnderPointer(a, 500, q)).toBe(true);
+      expect(calls[1].top).toBe(110);
+    } finally {
+      window.scrollBy = was;
+    }
+  });
+
   test('with no pointer (keys or touch) or no answer, it does nothing, and the question is centred instead', () => {
     const a = firstAnswer(question('<button class="option-hit">a</button>'));
     expect(scrollUnderPointer(a, null)).toBe(false);

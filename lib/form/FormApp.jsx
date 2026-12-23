@@ -190,7 +190,7 @@ function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice, reveal
     const i = all.findIndex((el) => el.dataset.element === fromId);
     const next = all[i + 1];
     if (next) {
-      if (!scrollUnderPointer(firstAnswer(next), pointerY.current)) scrollToElement(next, 'center');
+      if (!scrollUnderPointer(firstAnswer(next), pointerY.current, next)) scrollToElement(next, 'center');
       next.classList.add('flash');
       setTimeout(() => next.classList.remove('flash'), 900);
     }
@@ -983,6 +983,17 @@ export function scrollToElement(el, block = 'center') {
   box.scrollTo?.({ top: box.scrollTop + by, behavior: 'smooth' });
 }
 
+/** The top of what can be seen in a scrolling box (or the page), below a sticky top bar in it. */
+function visibleTop(box, el) {
+  let top = box ? box.getBoundingClientRect().top : 0;
+  const bar = (el?.ownerDocument ?? document).querySelector('.topbar');
+  if (bar && (!box || box.contains(bar))) {
+    const b = bar.getBoundingClientRect();
+    if (b.bottom > top && b.top <= top + 1) top = b.bottom;
+  }
+  return top;
+}
+
 /** The element that scrolls `el` up and down: its nearest scrolling ancestor, else the page. */
 function scrollerOf(el) {
   for (let p = el?.parentElement; p; p = p.parentElement) {
@@ -994,16 +1005,25 @@ function scrollerOf(el) {
 }
 
 /**
- * Scroll so `target`'s middle sits at height `y` (a pointer's clientY).
- * Returns false (nothing done) when there is no target or no pointer. The
- * browser stops the scroll at the top or end of the page.
+ * Scroll so `target`'s middle sits at height `y` (a pointer's clientY), but
+ * never so far that the top of `question` (the question it answers) goes
+ * above the top of the scrolling area (under a sticky top bar, if any): the
+ * question's wording stays in view, and the answer lands as near the
+ * pointer as that allows. Returns false (nothing done) when there is no
+ * target or no pointer. The browser stops the scroll at the top or end of
+ * the page.
  */
-export function scrollUnderPointer(target, y) {
+export function scrollUnderPointer(target, y, question = null) {
   if (!target || typeof y !== 'number') return false;
   const r = target.getBoundingClientRect();
-  const by = r.top + r.height / 2 - y;
-  if (!by) return true;
+  let by = r.top + r.height / 2 - y;
   const box = scrollerOf(target);
+  if (question && by > 0) {
+    const top = visibleTop(box, question) + 8;
+    const qTop = question.getBoundingClientRect().top;
+    if (qTop - by < top) by = Math.max(0, qTop - top);
+  }
+  if (!by) return true;
   if (box) box.scrollBy?.({ top: by, behavior: 'smooth' });
   else window.scrollBy?.({ top: by, behavior: 'smooth' });
   return true;
