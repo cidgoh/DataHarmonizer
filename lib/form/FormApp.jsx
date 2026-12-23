@@ -20,7 +20,7 @@ import { Html, plain, firstLine } from './html.jsx';
 import { Markdown } from './markdown.jsx';
 import { presentationOrder, newSeed } from './order.js';
 import { Icon } from './icons.jsx';
-import { describeStructuredPattern, fitCase } from '../utils/structuredPattern';
+import { describeStructuredPattern, fitCase, tr, setUiLanguage } from '../utils/structuredPattern';
 import { answersData, responsesFromData } from './answers.js';
 import { makeColumn, displayValue } from '../grid/columns.js';
 import { SelectEditor, MultiEditor, DateEditor, ChipEditor } from '../grid/editors.jsx';
@@ -71,7 +71,10 @@ export default function FormPage({ schema, initial = {}, onOpenSchema, onSavePag
   const model = useMemo(() => {
     if (pick.variation === CHOOSE) return null;
     try {
-      return buildFormModel(schema, pick);
+      const m = buildFormModel(schema, pick);
+      // The words of the form's own controls ("or", a picklist's "(clear)") follow its language.
+      setUiLanguage(m.locale || schema?.in_language);
+      return m;
     } catch (e) {
       return { error: e.message };
     }
@@ -772,13 +775,13 @@ function Control({ q, ctx, disabled, value, labelledBy }) {
   // menu_beside_input makes the menu a pulldown even where chips would fit.
   const besideBox = ctx.model.form.menuBesideInput;
   const pulldown = !(q.extraWidget === 'chips' && !besideBox) && q.extraWidget !== 'list';
-  const placeholder = q.choices.every((c) => c.missing) ? 'Missing value…' : 'Choose…';
+  const placeholder = q.choices.every((c) => c.missing) ? tr('picklist-missing-value') : tr('picklist-choose');
   // A pulldown sits on the box's line, as wide as its longest value.
   return (
     <div className={`with-menu ${pulldown ? 'inline' : ''}`}>
       {field}
       <div className="or-choose">
-        <span className="muted">or</span>
+        <span className="muted">{tr('picklist-or')}</span>
         {!pulldown
           ? q.extraWidget === 'list'
             ? <ChoiceList q={q} ctx={ctx} disabled={disabled} labelledBy={labelledBy} inline />
@@ -829,13 +832,13 @@ function ApartControl({ q, ctx, disabled, value, labelledBy, onBlur }) {
     <div className={`with-menu missing-apart ${pulldown ? 'inline' : ''}`}>
       {main}
       <div className="or-choose">
-        <span className="muted">or</span>
+        <span className="muted">{tr('picklist-or')}</span>
         {!pulldown
           ? q.extraWidget === 'list'
             ? <ChoiceList q={q} ctx={ctx} disabled={disabled} labelledBy={labelledBy} inline only={missing} />
             : <ChoiceChips q={q} ctx={ctx} disabled={disabled} labelledBy={labelledBy} only={missing} />
           : <EditorField q={qMissing} kind="select" value={missingPicked[0] ?? ''} disabled={disabled} onValue={setMissing}
-              labelledBy={labelledBy} onBlur={onBlur} placeholder="Missing value…" fit={fitWidth(missing, 'Missing value…')} />}
+              labelledBy={labelledBy} onBlur={onBlur} placeholder={tr('picklist-missing-value')} fit={fitWidth(missing, tr('picklist-missing-value'))} />}
       </div>
     </div>
   );
@@ -1162,10 +1165,10 @@ function EditorField({ q, kind, value, disabled, onValue, labelledBy, onBlur, pl
           onToggle={picksToEdit && kind === 'multi' ? (id) => editPick(q.id, id) : undefined} />
       ) : multi ? (
         items.length ? <span className="value-chips">{shown.map((t, i) => <span key={i} className="value-chip">{t}</span>)}</span>
-          : <span className="placeholder">{placeholder || (kind === 'multi' ? 'Choose…' : 'Add…')}</span>
+          : <span className="placeholder">{placeholder || (kind === 'multi' ? tr('picklist-choose') : tr('picklist-add'))}</span>
       ) : (
         shown ? <span className="value">{shown}</span>
-          : <span className="placeholder">{placeholder || (kind === 'select' ? 'Choose…' : column.format || '')}</span>
+          : <span className="placeholder">{placeholder || (kind === 'select' ? tr('picklist-choose') : column.format || '')}</span>
       )}
       {!editing && <Icon name={kind === 'select' || kind === 'multi' ? 'chevron' : multi ? 'plus' : 'calendar'} />}
     </div>

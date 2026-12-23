@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import flatpickr from 'flatpickr';
 import 'flatpickr/dist/flatpickr.min.css';
 import { displayValue, splitMulti, joinMulti, parseDate, formatDate } from './columns.js';
+import { tr } from '../utils/structuredPattern.js';
 
 /**
  * Cell editors. Each gets:
@@ -303,15 +304,15 @@ function ChoiceBar({ count, onClear, shown, setShown, chosen }) {
   return (
     <div className="dhg-choicebar">
       <span className="dhg-cmd" onClick={onClear}>
-        (clear)
+        {tr('picklist-clear')}
       </span>
       {shown ? (
         <span className="dhg-cmd" onClick={() => setShown(null)}>
-          (show all)
+          {tr('picklist-show-all')}
         </span>
       ) : (
         <span className={'dhg-cmd' + (count ? '' : ' dhg-cmd-off')} onClick={() => count && setShown([...chosen])}>
-          (show selected only{count ? `: ${count}` : ''})
+          {tr('picklist-show-selected-only', { count: count ? `: ${count}` : '' })}
         </span>
       )}
     </div>
@@ -421,7 +422,7 @@ export function SelectEditor({ column, value, initial, anchor, commit, cancel })
       <input
         ref={ref}
         className="dhg-input"
-        placeholder={displayValue(column, value) || 'type to filter'}
+        placeholder={displayValue(column, value) || tr('picklist-type-to-filter')}
         value={text}
         onChange={(e) => {
           setText(e.target.value);
@@ -499,7 +500,7 @@ export function MultiEditor({ column, value, initial, anchor, commit, cancel, on
       <input
         ref={ref}
         className="dhg-input"
-        placeholder={chosen.map((id) => column.optionById.get(id)?.label ?? id).join('; ') || 'type to filter'}
+        placeholder={chosen.map((id) => column.optionById.get(id)?.label ?? id).join('; ') || tr('picklist-type-to-filter')}
         value={text}
         onChange={(e) => {
           setText(e.target.value);
