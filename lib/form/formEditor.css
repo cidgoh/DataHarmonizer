@@ -88,9 +88,12 @@
 .fe-cond > .fe-x { position: absolute; right: 0; top: 0; }
 .fe-cond-word { font-size: 0.75rem; font-weight: 700; color: var(--muted); text-transform: uppercase; padding-top: 4px; }
 .fe-then { border-top: 1px dashed var(--line); padding-top: 6px; margin-top: 4px; }
-.fe-action { display: grid; grid-template-columns: 60px 1fr 16px; gap: 6px; margin: 4px 0; align-items: start; }
-.fe-action > .fe-help-q { padding-top: 4px; }
-.fe-action > .fe-label { font-size: 0.8rem; padding-top: 4px; }
+/* A Then line: action, target, Pick, help, remove — all on one line. */
+.fe-action { display: flex; gap: 6px; margin: 4px 0; align-items: center; }
+.fe-action > select:first-child { flex: none; width: auto; }
+.fe-action > select + select { flex: 1 1 auto; min-width: 0; width: 0; }
+.fe-action > .fe-x { margin-left: -2px; }
+.fe-add-action { margin-top: 2px; }
 
 .fe-message { border-left: 4px solid var(--info); background: var(--info-soft); border-radius: 6px; padding: 6px 8px; margin-bottom: 8px; }
 .fe-message.style-advice { border-color: var(--advice); background: var(--advice-soft); }

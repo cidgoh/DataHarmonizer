@@ -296,6 +296,10 @@ describe('the form editor page', () => {
   const click = (el) => act(() => el.dispatchEvent(new MouseEvent('click', { bubbles: true })));
   const button = (label, within = host) => [...within.querySelectorAll('button')].find((b) => b.textContent.trim() === label);
   const inspector = () => host.querySelector('.fe-inspector');
+  const change = (sel, value) => act(() => {
+    sel.value = value;
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+  });
   // The id in the side panel's header: shown as code, or in a box where it can be renamed.
   const shownId = () => {
     const c = inspector().querySelector('.fe-head-id code');
@@ -869,15 +873,31 @@ describe('the form editor page', () => {
     const card = [...inspector().querySelectorAll('.fe-rule')].pop();
     expect(card.querySelector('.fe-rule-role').textContent).toBe('This rule tests it.');
     expect(button('Expand', card).disabled).toBe(false);
-    const showRow = [...card.querySelectorAll('.fe-action')].find((a) => a.textContent.startsWith('Show'));
-    click(button('Pick', showRow));
+    // A new rule's Then part: one empty line (action, target, Pick, help) and "+ Add action".
+    const lines = () => [...[...inspector().querySelectorAll('.fe-rule')].pop().querySelectorAll('.fe-action')];
+    expect(lines()).toHaveLength(1);
+    expect(lines()[0].querySelector('select').value).toBe('show');
+    click(button('Pick', lines()[0]));
     expect(host.querySelector('.fe-picking')).toBeTruthy();
     click(host.querySelector('.fe-canvas [data-element="IDAU1OII"]'));
     expect(host.querySelector('.fe-picking')).toBeNull();
-    const chips = () => [...[...inspector().querySelectorAll('.fe-rule')].pop().querySelectorAll('.fe-action .fe-chip')].map((c) => c.textContent);
-    expect(chips().some((t) => t.startsWith('IDAU1OII'))).toBe(true);
+    const targets = () => lines().map((l) => `${l.querySelectorAll('select')[0].value} ${l.querySelectorAll('select')[1].value}`);
+    expect(targets()).toEqual(['show IDAU1OII']);
     click(button('Undo'));
-    expect(chips().some((t) => t.startsWith('IDAU1OII'))).toBe(false);
+    expect(targets()).toEqual(['show ']);
+    click(button('Redo'));
+    // A second line from "+ Add action", made a Hide of another question.
+    click(button('+ Add action', [...inspector().querySelectorAll('.fe-rule')].pop()));
+    expect(lines()).toHaveLength(2);
+    change(lines()[1].querySelector('select'), 'hide');
+    change(lines()[1].querySelectorAll('select')[1], 'IDAMNPAI');
+    // Saved lines read from the rule's columns, Show before Hide.
+    expect(targets()).toEqual(['show IDAU1OII', 'hide IDAMNPAI']);
+    // Changing a saved line's action moves its target to that column; × removes a line.
+    change(lines()[0].querySelector('select'), 'disable');
+    expect(targets()).toEqual(['hide IDAMNPAI', 'disable IDAU1OII']);
+    click(lines()[0].querySelector('.fe-x'));
+    expect(targets()).toEqual(['disable IDAU1OII']);
     expect(rulesBefore).toBeGreaterThan(0);
   });
 });

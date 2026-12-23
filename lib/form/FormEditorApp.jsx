@@ -1540,6 +1540,63 @@ function IdList({ value, options, onChange, select, startPick }) {
 
 // ---- rules -----------------------------------------------------------------
 
+/**
+ * A rule's Then part, one action to a line: what to do (Set, Clear, Hide, Show, Disable, Enable),
+ * what to do it to, Pick and help, with "+ Add action" under them. The rule row keeps one column
+ * of targets per action; a line added but not yet given a target is held here until it has one.
+ */
+function ActionRows({ head, start, menus, apply, startPick, rf }) {
+  const [pending, setPending] = useState([]);
+  const nextKey = useRef(0);
+  const saved = RULE_ACTIONS.flatMap((a) => ids(head[a]).map((id) => ({ key: `${a}:${id}`, a, id })));
+  const rows = [...saved, ...pending];
+  if (!rows.length) rows.push({ key: 'first', a: 'show', id: '', first: true });
+  const optionsFor = (a) => (a === 'set' || a === 'clear' ? menus.choices : menus.show);
+  // Move one target between action columns (from / to may be null), in one undoable step.
+  const move = (from, to) => apply((t) => {
+    let r = t;
+    if (from && from.id) r = setCell(r, 'rules', start, from.a, joinIds(ids(r.rules[start][from.a]).filter((x) => x !== from.id)));
+    if (to && to.id) r = setCell(r, 'rules', start, to.a, joinIds([...new Set([...ids(r.rules[start][to.a]), to.id])]));
+    return r;
+  });
+  const dropPending = (row) => setPending((p) => p.filter((x) => x.key !== row.key));
+  const setTarget = (row, id) => {
+    if (row.id) {
+      move(row, id ? { a: row.a, id } : null);
+      if (!id) setPending((p) => [...p, { key: `p${nextKey.current++}`, a: row.a, id: '' }]);
+    } else if (id) {
+      dropPending(row);
+      move(null, { a: row.a, id });
+    }
+  };
+  const setAction = (row, a) => {
+    if (row.id) move(row, { a, id: row.id });
+    else if (row.first) setPending([{ key: `p${nextKey.current++}`, a, id: '' }]);
+    else setPending((p) => p.map((x) => (x.key === row.key ? { ...x, a } : x)));
+  };
+  const remove = (row) => (row.id ? move(row, null) : dropPending(row));
+  const blank = () => ({ key: `p${nextKey.current++}`, a: 'show', id: '' });
+  // With no actions yet, the empty first line stays and a second one joins it.
+  const addLine = () => setPending((p) => (rows[0].first ? [blank(), blank()] : [...p, blank()]));
+  return (
+    <>
+      {rows.map((row) => (
+        <div key={row.key} className="fe-action">
+          <select value={row.a} onChange={(e) => setAction(row, e.target.value)} aria-label="Action">
+            {RULE_ACTIONS.map((a) => <option key={a} value={a}>{ACTION_LABEL[a]}</option>)}
+          </select>
+          <GroupedSelect options={optionsFor(row.a)} value={row.id} placeholder="Pick what it acts on…" onChange={(v) => setTarget(row, v)} />
+          <button className="btn small" title="Pick it on the form"
+            onClick={() => startPick(`${ACTION_LABEL[row.a]} in rule ${head.name}`, (id) => setTarget(row, id))}>Pick</button>
+          <FieldHelp f={rf[row.a]} />
+          {!row.first && <button className="fe-x" aria-label={`Remove ${ACTION_LABEL[row.a]} ${row.id}`.trim()} onClick={() => remove(row)}>×</button>}
+        </div>
+      ))}
+      <button className="btn small fe-add-action" onClick={addLine}>+ Add action</button>
+    </>
+  );
+}
+
 /** How a rule acts on an element, in a few words: "shows it", "hides and sets it"... */
 function actsHow(g, id) {
   const head = g.rows[0];
@@ -1616,19 +1673,7 @@ function RuleCard({ g, tables, schema, className, variation, menus, apply, selec
           </div>
           <div className="fe-then">
             <span className="fe-cond-word">Then</span>
-            {RULE_ACTIONS.map((a) => (
-              <div key={a} className="fe-action">
-                <span className="fe-label">{ACTION_LABEL[a]}</span>
-                <IdList
-                  value={head[a]}
-                  options={a === 'set' || a === 'clear' ? menus.choices : menus.show}
-                  onChange={(v) => setRow(g.start, a, v)}
-                  select={select}
-                  startPick={() => startPick(`${ACTION_LABEL[a]} in rule ${head.name}`, (id) => setRow(g.start, a, joinIds([...ids(head[a]), id])))}
-                />
-                <FieldHelp f={rf[a]} />
-              </div>
-            ))}
+            <ActionRows head={head} start={g.start} menus={menus} apply={apply} startPick={startPick} rf={rf} />
           </div>
           <div className="fe-then">
             <div className="fe-label-row"><span className="fe-cond-word">Triggers</span><FieldHelp f={rf.triggers} /></div>
