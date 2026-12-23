@@ -442,9 +442,11 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
     if (el) {
       const target = el.getAttribute('data-element');
       if (target === q) return null;
-      // Over a pulldown's answer: embed, asking which answer.
-      const overPulldown = e.target?.closest?.('.answer') && !el.querySelector(':scope > .answer .choice, :scope > .answer .option-hit');
-      if (overPulldown && canEmbed(tables, q, target, menus)) return { kind: 'question', id: target, target, el };
+      // Over the question's own pulldown box: embed, asking which answer.
+      // Anywhere else on the question, before or after it.
+      const box = e.target?.closest?.('.editor-field.kind-select, .editor-field.kind-multi');
+      const overPulldown = box && box.closest('.element.question[data-element]') === el;
+      if (overPulldown && canEmbed(tables, q, target, menus)) return { kind: 'question', id: target, target, el: box };
       // Else before or after it, by which half of it the pointer is over.
       const r = el.getBoundingClientRect();
       const where = (e.clientY ?? 0) < r.top + r.height / 2 ? 'before' : 'after';
@@ -474,6 +476,8 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
   };
   const onDragOver = (e) => {
     if (!dragging.current) return;
+    // A drag only marks where the question would go: nothing under it reacts.
+    e.stopPropagation();
     const t = dropTarget(e);
     if (!t) { if (dropAt) setDropAt(null); return; }
     e.preventDefault();

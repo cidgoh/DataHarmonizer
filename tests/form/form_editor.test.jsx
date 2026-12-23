@@ -655,6 +655,26 @@ describe('the form editor page', () => {
     expect(date).not.toContain('Rows');
   });
 
+  test('dragged over a question with a pulldown, only the pulldown box itself asks which answer', () => {
+    const fx = schemaFromText(fs.readFileSync(path.join(process.cwd(), 'tests/form/fixture.yaml'), 'utf8'), 'fixture.yaml');
+    fx.extensions.forms.value.intake.choices_as = 'menu'; // every menu a pulldown
+    mount({ schema: fx, text: null, initial: { variation: 'intake' } });
+    const fire = (el, type) => act(() => { el.dispatchEvent(new Event(type, { bubbles: true, cancelable: true })); });
+    const target = host.querySelector('.fe-canvas [data-element="satisfaction"]');
+    const other = [...target.closest('section').querySelectorAll('.element.question[data-element]')]
+      .find((q) => q !== target && !q.contains(target) && !target.contains(q) && q.querySelector(':scope > .prompt [data-edit-tool="drag"]'));
+    expect(other).toBeTruthy();
+    fire(other.querySelector(':scope > .prompt [data-edit-tool="drag"]'), 'dragstart');
+    // Over the answer area beside the pulldown: a place before or after the question.
+    fire(target.querySelector(':scope > .answer'), 'dragover');
+    expect(host.querySelector('.fe-canvas .fe-drop-label').textContent).toMatch(/^Move .* here, (before|after) satisfaction$/);
+    // Over the pulldown box: embed, asking which answer.
+    fire(target.querySelector(':scope > .answer .editor-field.kind-select'), 'dragover');
+    expect(host.querySelector('.fe-canvas .fe-drop-label').textContent).toMatch(/after an answer of satisfaction$/);
+    // Nothing opens while dragging.
+    expect(host.querySelector('.fe-canvas .editor-field.editing')).toBeNull();
+  });
+
   test('in Edit mode a pick from a pulldown selects that value to edit, and the answer stays empty', () => {
     const fx = schemaFromText(fs.readFileSync(path.join(process.cwd(), 'tests/form/fixture.yaml'), 'utf8'), 'fixture.yaml');
     const f = fx.extensions.forms.value.intake;
