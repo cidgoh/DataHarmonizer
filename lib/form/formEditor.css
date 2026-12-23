@@ -226,3 +226,19 @@ html.fe-embedded-page, html.fe-embedded-page body, html.fe-embedded-page #form-r
 /* Messages: the link pulldown on a line of its own, "or make a new …" under it. */
 .fe-link-message { display: flex; flex-direction: column; gap: 6px; }
 .fe-link-message > select { width: 100%; }
+
+/* While a question is dragged: questions shrink to their header line, but
+   for the one under the pointer (and those it sits in), which opens. */
+.fe-canvas[data-dragging] .element.question:not([data-drag-open]) > :not(.prompt) { display: none; }
+.fe-canvas[data-dragging] .element.question:not([data-drag-open]) { padding-top: 5px; padding-bottom: 5px; }
+.fe-canvas[data-dragging] .element.question:not([data-drag-open]) > .prompt { margin-bottom: 0; }
+/* One line of wording, cut with an ellipsis. */
+.fe-canvas[data-dragging] .element.question:not([data-drag-open]) > .prompt > .html {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; max-height: 1.6em;
+}
+.fe-canvas[data-dragging] .element.question:not([data-drag-open]) > .prompt > .html > * { margin: 0; }
+.fe-canvas[data-dragging] .element.question[data-drag-open] { outline: 1px dashed #8f9cbc; outline-offset: 2px; }
+
+/* Outline: where a dragged question would go, before or after a question. */
+.fe-tree li.drop-before > .fe-node { box-shadow: 0 -3px 0 0 #2f6fdd; }
+.fe-tree li.drop-after > .fe-node { box-shadow: 0 3px 0 0 #2f6fdd; }

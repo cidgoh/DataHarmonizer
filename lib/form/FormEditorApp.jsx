@@ -474,10 +474,43 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
     }[t.kind];
     return { kind: t.kind, id: t.id, box, label };
   };
+  // While a question is dragged, every question on the canvas shrinks to its
+  // header line, so more of them are in view. The question under the pointer
+  // (with the questions it sits in) springs open, to show its choices. This
+  // works on data- attributes, which React leaves alone, so the form doesn't
+  // re-render; the canvas scrolls to keep the question under the pointer still.
+  const keepStill = (el, change) => {
+    const c = canvasRef.current;
+    const before = el?.getBoundingClientRect?.().top;
+    change();
+    const after = el?.getBoundingClientRect?.().top;
+    if (c && el && before !== undefined && after !== undefined && after !== before) c.scrollTop += after - before;
+  };
+  const openUnder = (el) => {
+    const c = canvasRef.current;
+    if (!c?.hasAttribute('data-dragging') || !el || el.hasAttribute('data-drag-open')) return;
+    keepStill(el, () => {
+      for (const o of c.querySelectorAll('[data-drag-open]')) o.removeAttribute('data-drag-open');
+      for (let x = el; x; x = x.parentElement?.closest?.('.element.question[data-element]')) x.setAttribute('data-drag-open', '');
+    });
+  };
+  const shrink = (on, anchor) => {
+    const c = canvasRef.current;
+    if (!c) return;
+    const el = anchor ?? c.querySelector('[data-drag-open]');
+    keepStill(el, () => {
+      if (on) c.setAttribute('data-dragging', '');
+      else {
+        c.removeAttribute('data-dragging');
+        for (const o of c.querySelectorAll('[data-drag-open]')) o.removeAttribute('data-drag-open');
+      }
+    });
+  };
   const onDragOver = (e) => {
     if (!dragging.current) return;
     // A drag only marks where the question would go: nothing under it reacts.
     e.stopPropagation();
+    openUnder(e.target?.closest?.('.element.question[data-element]'));
     const t = dropTarget(e);
     if (!t) { if (dropAt) setDropAt(null); return; }
     e.preventDefault();
@@ -490,6 +523,7 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
     const t = q && dropTarget(e);
     dragging.current = null;
     setDropAt(null);
+    shrink(false);
     if (!t) return;
     e.preventDefault();
     e.stopPropagation();
@@ -511,8 +545,39 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
     dragging.current = id;
     try { e.dataTransfer?.setData('text/plain', id); } catch { /* some browsers */ }
     if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+    // After the browser has taken its picture of the dragged item: changing
+    // the page during dragstart can cancel the drag.
+    const own = [...(canvasRef.current?.querySelectorAll?.('.element.question[data-element]') ?? [])].find((x) => x.getAttribute('data-element') === id);
+    setTimeout(() => { if (dragging.current === id) shrink(true, own); }, 0);
   };
-  const endDrag = () => { dragging.current = null; setDropAt(null); };
+  const endDrag = () => { dragging.current = null; setDropAt(null); setListDrop(null); shrink(false); };
+  // The outline takes a dragged question too: over another question of its
+  // section, a line marks where it would go, before or after that one.
+  const [listDrop, setListDrop] = useState(null); // { id, where }
+  const listTarget = (target, e) => {
+    const q = dragging.current;
+    if (!q || q === target || !canPlace(tables, q, target, menus)) return null;
+    const r = e.currentTarget.getBoundingClientRect();
+    return { id: target, where: (e.clientY ?? 0) < r.top + r.height / 2 ? 'before' : 'after' };
+  };
+  const listDragOver = (target) => (e) => {
+    const t = listTarget(target, e);
+    if (!t) { if (listDrop) setListDrop(null); return; }
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+    if (listDrop?.id !== t.id || listDrop?.where !== t.where) setListDrop(t);
+  };
+  const listDropOn = (target) => (e) => {
+    const q = dragging.current;
+    const t = listTarget(target, e);
+    if (!t) return;
+    e.preventDefault();
+    e.stopPropagation();
+    endDrag();
+    apply((x) => placeItem(x, q, t.id, t.where));
+    select(q);
+  };
   useEffect(() => { setChooser(null); }, [mode, variation]);
 
   // Edit mode's controls on each question: a grip to drag it, and Required
@@ -676,6 +741,9 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
           onSelectAfter={(id) => select(id)}
           onDragStart={startDrag}
           onDragEnd={endDrag}
+          listDrop={listDrop}
+          onRowDragOver={listDragOver}
+          onRowDrop={listDropOn}
         />
         <main
           className={`fe-canvas mode-${mode}`}
@@ -876,7 +944,7 @@ function InlineEditor({ canvas, edit, onSave, onCancel }) {
 
 // ---- outline ---------------------------------------------------------------
 
-function Outline({ tables, title, menus, sel, onSelect, apply, loc, onSelectAfter, onDragStart, onDragEnd }) {
+function Outline({ tables, title, menus, sel, onSelect, apply, loc, onSelectAfter, onDragStart, onDragEnd, listDrop, onRowDragOver, onRowDrop }) {
   const [tab, setTab] = useState('outline');
   // A rule or message selected elsewhere (a problem, a link) shows its list.
   useEffect(() => {
@@ -892,7 +960,8 @@ function Outline({ tables, title, menus, sel, onSelect, apply, loc, onSelectAfte
       </div>
       {tab === 'outline' && (
         <OutlineTree tables={tables} title={title} menus={menus} sel={sel} onSelect={onSelect} apply={apply} loc={loc}
-          onSelectAfter={onSelectAfter} onDragStart={onDragStart} onDragEnd={onDragEnd} />
+          onSelectAfter={onSelectAfter} onDragStart={onDragStart} onDragEnd={onDragEnd}
+          listDrop={listDrop} onRowDragOver={onRowDragOver} onRowDrop={onRowDrop} />
       )}
       {tab === 'rules' && <RuleList tables={tables} sel={sel} onSelect={onSelect} apply={apply} onSelectAfter={onSelectAfter} />}
       {tab === 'messages' && <MessageList tables={tables} sel={sel} onSelect={onSelect} apply={apply} onSelectAfter={onSelectAfter} />}
@@ -975,7 +1044,7 @@ function MessageList({ tables, sel, onSelect, apply, onSelectAfter }) {
   );
 }
 
-function OutlineTree({ tables, title, menus, sel, onSelect, apply, loc, onSelectAfter, onDragStart, onDragEnd }) {
+function OutlineTree({ tables, title, menus, sel, onSelect, apply, loc, onSelectAfter, onDragStart, onDragEnd, listDrop, onRowDragOver, onRowDrop }) {
   const sections = tables.sections ?? [];
   const items = tables.items ?? [];
   const kids = new Map();
@@ -991,15 +1060,18 @@ function OutlineTree({ tables, title, menus, sel, onSelect, apply, loc, onSelect
   };
   const itemRows = (name) => itemsOf(name).map(([r, i]) => {
     const isQ = (r.kind || 'question') === 'question';
+    const mark = isQ && listDrop?.id === r.name ? ` drop-${listDrop.where}` : '';
     return (
-      <li key={`i${i}`}>
+      <li key={`i${i}`} className={mark.trim() || undefined}>
         <button
           className={`fe-node kind-${r.kind || 'question'} ${r.follows ? 'is-follow' : ''} ${sel === r.name ? 'on' : ''} ${r.omit ? 'is-omitted' : ''}`}
           onClick={() => onSelect(r.name)}
-          title={isQ ? `${r.name}: drag onto a choice of another question on the form to show it after that choice` : r.name}
+          title={isQ ? `${r.name}: drag up or down here, or on the form, to change its place in its section; onto a choice of another question on the form to show it after that choice` : r.name}
           draggable={isQ}
           onDragStart={isQ ? onDragStart(r.name) : undefined}
           onDragEnd={onDragEnd}
+          onDragOver={isQ && onRowDragOver ? onRowDragOver(r.name) : undefined}
+          onDrop={isQ && onRowDrop ? onRowDrop(r.name) : undefined}
         >
           <span className="fe-kind">{(r.kind || 'question')[0].toUpperCase()}</span>{itemLabel(r)}
         </button>

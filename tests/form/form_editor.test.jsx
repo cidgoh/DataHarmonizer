@@ -669,6 +669,27 @@ describe('the form editor page', () => {
     expect(date).not.toContain('Rows');
   });
 
+  test('while a question is dragged, questions shrink to their header, but for the one under the pointer', async () => {
+    mount();
+    const fire = (el, type) => act(() => { el.dispatchEvent(new Event(type, { bubbles: true, cancelable: true })); });
+    const canvas = host.querySelector('.fe-canvas');
+    const q = (id) => canvas.querySelector(`[data-element="${id}"]`);
+    fire(q('IDAMNPAI').querySelector(':scope > .prompt [data-edit-tool="drag"]'), 'dragstart');
+    await act(() => new Promise((r) => setTimeout(r, 5)));
+    expect(canvas.hasAttribute('data-dragging')).toBe(true);
+    expect(canvas.querySelector('[data-drag-open]')).toBeNull();
+    // Over a question: it opens, and only it (with the questions it sits in).
+    fire(q('IDAQ14HD').querySelector(':scope > .prompt'), 'dragover');
+    expect([...canvas.querySelectorAll('[data-drag-open]')].map((x) => x.getAttribute('data-element'))).toEqual(['IDAQ14HD']);
+    fire(q('IDANSKAI').querySelector(':scope > .prompt'), 'dragover');
+    expect([...canvas.querySelectorAll('[data-drag-open]')].map((x) => x.getAttribute('data-element'))).toEqual(['IDANSKAI']);
+    // A re-render (the drop mark) keeps them, as React leaves the data- attributes alone.
+    expect(canvas.hasAttribute('data-dragging')).toBe(true);
+    fire(q('IDAMNPAI').querySelector('[data-edit-tool="drag"]'), 'dragend');
+    expect(canvas.hasAttribute('data-dragging')).toBe(false);
+    expect(canvas.querySelector('[data-drag-open]')).toBeNull();
+  });
+
   test('an embedded question\'s panel says where it sits in one read-only line; others say nothing', () => {
     mount();
     const qs = () => host.querySelector('.fe-canvas');
@@ -747,6 +768,33 @@ describe('the form editor page', () => {
     expect(inspector().querySelector('.fe-head-kind').textContent).toBe('Menu value:');
     // Not answered: the pulldown still reads as empty.
     expect(host.querySelector('.fe-canvas [data-edit-menu="satisfaction"] .value')).toBeNull();
+  });
+
+  test('the outline reorders questions by drag and drop, and the form follows', () => {
+    const sent = [];
+    mount({ onChange: (name, f) => sent.push({ [name]: f }) });
+    const t = fresh();
+    const [a, b2] = t.items.filter((r) => r.section === 'section_1' && r.kind === 'question' && !r.follows).map((r) => r.name);
+    const fire = (el, type, init = {}) => act(() => { el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, ...init })); });
+    const row = (id) => [...host.querySelectorAll('.fe-outline .fe-node')].find((n) => n.textContent.startsWith(`Q${id}`));
+    fire(row(a), 'dragstart');
+    const target = row(b2);
+    target.getBoundingClientRect = () => ({ top: 100, height: 20, left: 0, width: 200, bottom: 120, right: 200 });
+    fire(target, 'dragover', { clientY: 115 });
+    expect(target.closest('li').className).toBe('drop-after');
+    fire(target, 'drop', { clientY: 115 });
+    expect(host.querySelector('.fe-outline li.drop-after')).toBeNull();
+    const find = (list) => { for (const x of list ?? []) { if (x.name === 'section_1') return x; const k = find(x.sections); if (k) return k; } return null; };
+    const items = find(sent.at(-1).bail_options.sections).items;
+    expect(items.indexOf(a)).toBe(items.indexOf(b2) + 1);
+    // The form shows the new order.
+    const onForm = [...host.querySelectorAll('.fe-canvas .element.question[data-element]')].map((x) => x.getAttribute('data-element'));
+    expect(onForm.indexOf(a)).toBeGreaterThan(onForm.indexOf(b2));
+    // Not across sections.
+    const other = t.items.find((r) => r.kind === 'question' && r.section && r.section !== 'section_1' && !r.follows).name;
+    fire(row(a), 'dragstart');
+    fire(row(other), 'dragover', { clientY: 0 });
+    expect(host.querySelector('.fe-outline li[class^="drop-"]')).toBeNull();
   });
 
   test('dragging a question onto the lower half of another places it after that one, with a bar where it goes', () => {
