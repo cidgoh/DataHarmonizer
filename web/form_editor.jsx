@@ -34,6 +34,38 @@ const remote = embedded ? {
   },
 } : null;
 
+/**
+ * A failure while drawing the editor shows what went wrong, instead of an
+ * empty page (and, in the Form tab, on the tab's message line too).
+ */
+class Failsafe extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { error: null };
+  }
+
+  static getDerivedStateFromError(error) {
+    return { error };
+  }
+
+  componentDidCatch(error) {
+    if (fromBuilder) handingPage(window)?.postMessage({ type: FORM_EDITOR_STATE, state: { error: String(error?.message ?? error) } }, '*');
+  }
+
+  render() {
+    const { error } = this.state;
+    if (!error) return this.props.children;
+    return (
+      <div className="app-error">
+        <h1>The form editor stopped</h1>
+        <p>{String(error?.message ?? error)}</p>
+        <pre className="fe-error-stack">{String(error?.stack ?? '').split('\n').slice(0, 6).join('\n')}</pre>
+        <button type="button" className="btn" onClick={() => window.location.reload()}>Start the editor again</button>
+      </div>
+    );
+  }
+}
+
 function Root() {
   const [loaded, setLoaded] = useState(() => {
     try {
@@ -93,4 +125,4 @@ function Root() {
   );
 }
 
-createRoot(document.getElementById('form-root')).render(<Root />);
+createRoot(document.getElementById('form-root')).render(<Failsafe><Root /></Failsafe>);

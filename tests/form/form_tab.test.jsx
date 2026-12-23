@@ -63,7 +63,7 @@ describe('Form tab', () => {
     frame.contentWindow.postMessage = (m) => sent.push(m);
     const from = (source, data) => act(() => window.dispatchEvent(new MessageEvent('message', { source, data })));
     from(frame.contentWindow, { type: 'dh-form-ready' });
-    expect(se._formPayload).toHaveBeenCalledWith('edit', { variation: 'intake' });
+    expect(se._formPayload).toHaveBeenCalledWith('edit', { variation: 'intake', schema: 'form_test' });
     expect(sent[0]).toMatchObject({ type: 'dh-form-payload', payload: { variation: 'intake' } });
     // The bar holds the editor's controls: they follow its state and send it commands.
     const tools = document.getElementById('form-tab-editor-tools');
