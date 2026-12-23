@@ -45,7 +45,7 @@ const KIND_LABEL = {
 // them out: a question's Required pill, and its Selected at start (click a
 // value on the form to have it picked when the form opens).
 const ON_FORM = new Set(['required', 'selected', 'omit']);
-const QUESTION_ONLY = new Set(['description', 'required', 'widget', 'follows', 'follows_value', 'finish_button', 'placeholder', 'rows', 'cols', 'omit']);
+const QUESTION_ONLY = new Set(['description', 'required', 'selected', 'widget', 'follows', 'follows_value', 'finish_button', 'placeholder', 'rows', 'cols', 'omit']);
 const ACTION_LABEL = { set: 'Set', clear: 'Clear', show: 'Show', hide: 'Hide', enable: 'Enable', disable: 'Disable' };
 
 const formsOf = (schema) => {

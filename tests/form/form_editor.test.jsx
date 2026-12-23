@@ -665,6 +665,19 @@ describe('the form editor page', () => {
     expect(date).not.toContain('Rows');
   });
 
+  test('a text block\'s or reference\'s side panel has none of a question\'s answer settings', () => {
+    mount();
+    const t = fresh();
+    for (const kind of ['text', 'reference']) {
+      const name = t.items.find((r) => r.kind === kind && r.name)?.name;
+      if (!name) continue;
+      click(host.querySelector(`.fe-canvas [data-element="${name}"]`));
+      expect(shownId()).toBe(name);
+      const labels = [...inspector().querySelectorAll('.fe-panel .fe-label')].map((l) => l.textContent);
+      for (const x of ['Selected at start', 'Placeholder', 'Rows', 'Columns', 'UX input', 'Finish button']) expect(labels).not.toContain(x);
+    }
+  });
+
   test('dragged over a question with a pulldown, only the pulldown box itself asks which answer', () => {
     const fx = schemaFromText(fs.readFileSync(path.join(process.cwd(), 'tests/form/fixture.yaml'), 'utf8'), 'fixture.yaml');
     fx.extensions.forms.value.intake.choices_as = 'menu'; // every menu a pulldown
