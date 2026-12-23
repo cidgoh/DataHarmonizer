@@ -849,6 +849,24 @@ describe('the form editor page', () => {
     expect(host.querySelector('.fe-canvas [data-edit-menu="satisfaction"] .value')).toBeNull();
   });
 
+  test('a second click on the form\'s title edits it as plain text, not in the html editor', () => {
+    const sent = [];
+    mount({ onChange: (name, f) => sent.push({ [name]: f }) });
+    const title = () => host.querySelector('.fe-canvas .form-title[data-edit-id]');
+    click(title());
+    click(title());
+    expect(host.querySelector('.dh-html-editor')).toBeNull();
+    const box = host.querySelector('.fe-canvas input.fe-title-editor');
+    expect(box.getAttribute('aria-label')).toBe('Form title');
+    act(() => {
+      Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(box, 'Bail <Options>');
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    act(() => box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+    expect(sent.at(-1).bail_options.title).toBe('Bail <Options>');
+    expect(title().textContent).toBe('Bail <Options>');
+  });
+
   test('a renamable id in the side panel\'s header is as wide as the id, so it shows in full', () => {
     mount();
     click([...host.querySelectorAll('.fe-outline .fe-node.kind-section')].find((n) => n.title === 'section_1'));

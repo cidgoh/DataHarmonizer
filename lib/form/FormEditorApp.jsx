@@ -299,6 +299,12 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
   };
   const editMain = (l) => {
     if (!l || l.kind === 'button') return;
+    // The form's title is plain text too, edited in a text box over it.
+    if (l.kind === 'form') {
+      setInline(null);
+      setTitleEdit({ id: FORM_ID, form: true });
+      return;
+    }
     editHtml(l.table, l.index, mainHtmlField(l), `${KIND_LABEL[l.kind]} ${l.id}`, l.id);
   };
   // A click on a question's hint (its description) edits that instead of the wording.
@@ -784,11 +790,14 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
               key={titleEdit.id}
               canvas={canvasRef.current}
               id={titleEdit.id}
-              value={tables.sections?.[titleEdit.index]?.title ?? ''}
+              form={!!titleEdit.form}
+              value={titleEdit.form ? tables.details?.title ?? '' : tables.sections?.[titleEdit.index]?.title ?? ''}
               onSave={(v) => {
-                const { index } = titleEdit;
+                const { index, form: isForm } = titleEdit;
                 setTitleEdit(null);
-                if (v !== (tables.sections?.[index]?.title ?? '')) apply((t) => setCell(t, 'sections', index, 'title', v));
+                if (isForm) {
+                  if (v !== (tables.details?.title ?? '')) apply((t) => setCell(t, 'details', 0, 'title', v));
+                } else if (v !== (tables.sections?.[index]?.title ?? '')) apply((t) => setCell(t, 'sections', index, 'title', v));
               }}
               onCancel={() => setTitleEdit(null)}
             />
@@ -855,13 +864,13 @@ function findOnCanvas(canvas, id) {
  * A text box over a section's title, in the title's own size: Enter or a
  * click elsewhere saves, Escape cancels. Section titles are plain text.
  */
-function TitleEditor({ canvas, id, value, onSave, onCancel }) {
+function TitleEditor({ canvas, id, value, onSave, onCancel, form = false }) {
   const ref = useRef(null);
   const [v, setV] = useState(value);
   const [pos, setPos] = useState(null);
   const done = useRef(false);
   useLayoutEffect(() => {
-    const el = canvas?.querySelector(`[id="section-${attr(id)}"] .section-title`);
+    const el = form ? canvas?.querySelector('.form-title[data-edit-id]') : canvas?.querySelector(`[id="section-${attr(id)}"] .section-title`);
     if (!el) { onCancel(); return; }
     const c = canvas.getBoundingClientRect();
     const r = el.getBoundingClientRect();
@@ -887,7 +896,7 @@ function TitleEditor({ canvas, id, value, onSave, onCancel }) {
       ref={ref}
       type="text"
       className="fe-title-editor"
-      aria-label="Section title"
+      aria-label={form ? 'Form title' : 'Section title'}
       value={v}
       style={pos ?? { top: 0, left: 8 }}
       onChange={(e) => setV(e.target.value)}
