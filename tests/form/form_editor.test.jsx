@@ -799,6 +799,30 @@ describe('the form editor page', () => {
     expect(host.querySelector('.fe-canvas [data-edit-menu="satisfaction"] .value')).toBeNull();
   });
 
+  test('a section\'s Reset question order puts its questions back in the schema\'s order', () => {
+    const sent = [];
+    mount({ onChange: (name, f) => sent.push({ [name]: f }) });
+    const t = fresh();
+    const [a, b2] = t.items.filter((r) => r.section === 'section_1' && r.kind === 'question' && !r.follows).map((r) => r.name);
+    const fire = (el, type, init = {}) => act(() => { el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, ...init })); });
+    const row = (id) => [...host.querySelectorAll('.fe-outline .fe-node')].find((n) => n.textContent.startsWith(`Q${id}`));
+    const sec = () => [...host.querySelectorAll('.fe-outline .fe-node.kind-section')].find((n) => n.title === 'section_1');
+    click(sec());
+    const reset = () => button('Reset question order', inspector());
+    fire(row(a), 'dragstart');
+    row(b2).getBoundingClientRect = () => ({ top: 100, height: 20, left: 0, width: 200, bottom: 120, right: 200 });
+    fire(row(b2), 'drop', { clientY: 115 });
+    click(sec());
+    expect(reset().disabled).toBe(false);
+    click(reset());
+    expect(reset().disabled).toBe(true);
+    const find = (list) => { for (const x of list ?? []) { if (x.name === 'section_1') return x; const k = find(x.sections); if (k) return k; } return null; };
+    const items = find(sent.at(-1).bail_options.sections).items;
+    const order = Object.keys(schema.classes[cls].attributes);
+    const qs = items.filter((n) => order.includes(n));
+    expect(qs).toEqual([...qs].sort((x, y) => order.indexOf(x) - order.indexOf(y)));
+  });
+
   test('the outline reorders questions by drag and drop, and the form follows', () => {
     const sent = [];
     mount({ onChange: (name, f) => sent.push({ [name]: f }) });

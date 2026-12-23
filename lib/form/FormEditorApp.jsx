@@ -27,7 +27,7 @@ import { reconcileGroups } from './formSync.js';
 import { openHtmlEditor, mountHtmlEditor } from './htmlEditor.js';
 import {
   tablesToForm, withForm, yamlWithForm, locate, setCell, linkId, moveItem, addText, addSection,
-  removeItem, renameId, canEmbed, embed, toggleDefault, toggleOmitChoice, addMessage, removeMessage, addRule, addCondition, removeCondition,
+  removeItem, renameId, canEmbed, embed, toggleDefault, toggleOmitChoice, resetQuestionOrder, addMessage, removeMessage, addRule, addCondition, removeCondition,
   removeRule, rulesFor, messagesFor, messageUses, pickerMenus, conditionTests,
   RULE_ACTIONS, ids, joinIds, elementIdFrom, labelOf, formToTables, canPlace, placeItem, formProblems, FORM_ID, ruleId,
   moveSection, removeSection, sectionIsEmpty, messageOptions, MESSAGE_STYLE_ORDER, messageStyle,
@@ -1305,6 +1305,18 @@ function Inspector({ tables, schema, className, variation, loc, menus, apply, se
             </>
           );
         })()}
+        {kind === 'section' && (() => {
+          const reset = resetQuestionOrder(tables, schema, className, loc.id);
+          return (
+            <div className="fe-row fe-reset-order">
+              <button className="btn small" disabled={reset === tables} onClick={() => apply(reset)}
+                title={reset === tables ? 'Its questions are in the schema\'s order already' : 'Put its questions back in the schema\'s order; text blocks and references stay where they are'}>
+                Reset question order
+              </button>
+              <FieldHelp f={RESET_ORDER} />
+            </div>
+          );
+        })()}
         {fields.map((f) => (
           <FieldEditor
             key={f.name}
@@ -1503,6 +1515,11 @@ function InspectorHead({ loc, row, kind, canTitle, canRename, onTitle, onRename,
 
 // The sidebar's own names for some of the Form tab's columns.
 const SIDEBAR_TITLE = { help: 'Link to info/advice/alert/document' };
+const RESET_ORDER = {
+  title: 'Reset question order',
+  description: 'Put this section\'s questions back in the order the schema gives its fields (within the slot group). '
+    + 'Text blocks and references keep their places. Greyed when the order already matches. Undo takes it back.',
+};
 const SELECTED_CHOICE = {
   title: 'Selected at start',
   description: 'Whether this choice is picked when the form opens, for this question alone. A click on a chip or option '
