@@ -849,6 +849,14 @@ describe('the form editor page', () => {
     expect(host.querySelector('.fe-canvas [data-edit-menu="satisfaction"] .value')).toBeNull();
   });
 
+  test('a renamable id in the side panel\'s header is as wide as the id, so it shows in full', () => {
+    mount();
+    click([...host.querySelectorAll('.fe-outline .fe-node.kind-section')].find((n) => n.title === 'section_1'));
+    const box = inspector().querySelector('.fe-head-id .fe-id-input');
+    expect(box.value).toBe('section_1');
+    expect(box.style.width).toBe(`${'section_1'.length + 2}ch`);
+  });
+
   test('a section\'s Reset question order puts its questions back in the schema\'s order', () => {
     const sent = [];
     mount({ onChange: (name, f) => sent.push({ [name]: f }) });

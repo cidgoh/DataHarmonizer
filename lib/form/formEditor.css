@@ -171,7 +171,7 @@
 .fe-head-title { display: block; flex: 1; min-width: 0; box-sizing: border-box; font-size: 1.05rem; font-weight: 500; line-height: 1.3; }
 .fe-head-id .fe-paren { color: var(--muted); font: 0.82rem ui-monospace, Menlo, Consolas, monospace; }
 .fe-head-id { gap: 0 !important; }
-.fe-head-id .fe-id-input { width: 16ch; }
+.fe-head-id .fe-id-input { width: 16ch; max-width: calc(100% - 2ch); box-sizing: content-box; }
 .fe-head-id .btn { margin-left: 8px; }
 input.fe-head-title { border: 1px solid transparent; border-radius: 6px; padding: 2px 6px; margin-left: -6px; background: transparent; font-family: inherit; }
 input.fe-head-title:hover, input.fe-head-title:focus { border-color: var(--line); background: var(--surface); }

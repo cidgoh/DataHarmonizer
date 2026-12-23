@@ -1515,7 +1515,7 @@ function InspectorHead({ loc, row, kind, canTitle, canRename, onTitle, onRename,
       <div className="fe-head-id">
         <span className="fe-paren">(</span>
         {canRename
-          ? <TextInput className="fe-id-input" value={loc.id} onChange={onRename} ariaLabel="Id (renaming carries to links and rules)" />
+          ? <TextInput className="fe-id-input" value={loc.id} onChange={onRename} ariaLabel="Id (renaming carries to links and rules)" fit />
           : <code>{loc.id}</code>}
         <span className="fe-paren">)</span>
         {onEditWording && <button className="btn small" onClick={onEditWording}>Edit wording…</button>}
@@ -1661,12 +1661,14 @@ function NumberInput({ value, min, max, onChange, disabled, ariaLabel }) {
   );
 }
 
-function TextInput({ value, onChange, disabled, placeholder, className, ariaLabel }) {
+function TextInput({ value, onChange, disabled, placeholder, className, ariaLabel, fit = false }) {
   const [v, setV] = useState(String(value ?? ''));
   useEffect(() => setV(String(value ?? '')), [value]);
   const commit = () => { if (v !== String(value ?? '')) onChange(v); };
   return (
     <input type="text" className={className} aria-label={ariaLabel} value={v} disabled={disabled} placeholder={placeholder}
+      // fit: as wide as what it holds (in a monospace font), so an id shows in full.
+      style={fit ? { width: `${Math.max(v.length, 4) + 2}ch` } : undefined}
       onChange={(e) => setV(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') commit(); }} />
   );
 }
