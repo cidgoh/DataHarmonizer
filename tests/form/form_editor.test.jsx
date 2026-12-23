@@ -669,6 +669,19 @@ describe('the form editor page', () => {
     expect(date).not.toContain('Rows');
   });
 
+  test('only a question with a menu shows Omitted choices in its panel', () => {
+    const fx = schemaFromText(fs.readFileSync(path.join(process.cwd(), 'tests/form/fixture.yaml'), 'utf8'), 'fixture.yaml');
+    mount({ schema: fx, text: null, initial: { variation: 'intake' } });
+    const labels = () => [...inspector().querySelectorAll('.fe-label')].map((l) => l.textContent);
+    const qs = [...host.querySelectorAll('.fe-canvas .element.question[data-element]')];
+    const withMenu = qs.find((q) => q.querySelector(':scope > .answer [id^="c-"]')).getAttribute('data-element');
+    const typed = qs.find((q) => !q.className.includes('kind-enum')).getAttribute('data-element');
+    click(host.querySelector(`.fe-canvas [data-element="${withMenu}"] > .prompt`));
+    expect(labels()).toContain('Omitted choices');
+    click(host.querySelector(`.fe-canvas [data-element="${typed}"] > .prompt`));
+    expect(labels()).not.toContain('Omitted choices');
+  });
+
   test('a menu value\'s panel has Omit (for its question alone) and no Ordered scale', () => {
     const sent = [];
     mount({ onChange: (name, f) => sent.push({ [name]: f }) });

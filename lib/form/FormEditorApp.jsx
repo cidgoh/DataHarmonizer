@@ -1465,6 +1465,8 @@ function questionFits(schema, className, id, menus, model) {
     cols: kind ? kind !== 'enum' && kind !== 'boolean' : !menus.valuesOf.has(id),
     finish_button: multi,
     selected: multi || boolean,
+    // Only a question with a menu (an enumeration in its range) has choices to leave off.
+    omit_choices: menus.valuesOf.has(id),
   };
 }
 
