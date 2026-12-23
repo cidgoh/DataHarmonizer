@@ -321,18 +321,20 @@ describe('the form editor page', () => {
     expect(button('Edit wording…')).toBeUndefined();
   });
 
-  test('in edit mode a click on a menu value picks it for when the form opens, and a second click unpicks it', () => {
+  test('in edit mode a click on a menu value only selects it; Selected at start is ticked in the side panel', () => {
     const sent = [];
     mount({ onChange: (name, f) => sent.push({ [name]: f }) });
     const choice = (v) => host.querySelector(`.fe-canvas [id="c-IDAQ14HD=${v}"]`);
-    expect(choice('yes').getAttribute('aria-checked')).not.toBe('true');
+    const tick = () => [...inspector().querySelectorAll('.fe-field')].find((f) => f.querySelector('.fe-label')?.textContent === 'Selected at start').querySelector('input');
     click(choice('yes'));
     expect(shownId()).toBe('IDAQ14HD=yes');
+    expect(choice('yes').getAttribute('aria-checked')).not.toBe('true');
+    act(() => tick().click());
     expect(choice('yes').getAttribute('aria-checked')).toBe('true');
-    // No Selected box in the side panel: the form shows it.
-    expect([...inspector().querySelectorAll('.fe-label')].some((l) => l.textContent === 'Selected')).toBe(false);
     // One answer only: picking "no" unpicks "yes".
     click(choice('no'));
+    expect(choice('yes').getAttribute('aria-checked')).toBe('true');
+    act(() => tick().click());
     expect(choice('no').getAttribute('aria-checked')).toBe('true');
     expect(choice('yes').getAttribute('aria-checked')).not.toBe('true');
     // Kept with the question, not the menu.
@@ -340,7 +342,7 @@ describe('the form editor page', () => {
     expect(sent.at(-1).bail_options.slots.IDAQ14HD.values.yes?.selected).toBeFalsy();
     const en = schema.classes[cls].attributes.IDAQ14HD.range;
     expect(sent.at(-1).bail_options.enums?.[en]?.permissible_values?.no?.selected).toBeUndefined();
-    click(choice('no'));
+    act(() => tick().click());
     expect(choice('no').getAttribute('aria-checked')).not.toBe('true');
   });
 
@@ -718,8 +720,6 @@ describe('the form editor page', () => {
     const sent = [];
     mount({ onChange: (name, f) => sent.push({ [name]: f }) });
     const id = 'IDANSKAI=yes';
-    // Two clicks: the chip's start-up pick goes on and off again, and the value is selected.
-    click(host.querySelector(`.fe-canvas [id="c-${id}"]`));
     click(host.querySelector(`.fe-canvas [id="c-${id}"]`));
     expect(shownId()).toBe(id);
     const labels = () => [...inspector().querySelectorAll('.fe-label')].map((l) => l.textContent);
@@ -733,7 +733,7 @@ describe('the form editor page', () => {
     // Selected at start shows (and switches) the question's own start-up pick of this value.
     const field = (name) => [...inspector().querySelectorAll('.fe-field')].find((f) => f.querySelector('.fe-label')?.textContent === name);
     expect(field('Selected at start').textContent).toContain('No');
-    click(host.querySelector(`.fe-canvas [id="c-${id}"]`));
+    act(() => field('Selected at start').querySelector('input').click());
     expect(field('Selected at start').querySelector('input').checked).toBe(true);
     expect(field('Selected at start').textContent).toContain('Yes');
     act(() => field('Selected at start').querySelector('input').click());

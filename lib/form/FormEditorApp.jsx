@@ -361,15 +361,9 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
       setPicking(null);
       return;
     }
-    const l = mode === 'edit' ? locate(tables, schema, className, id) : null;
-    if (l?.kind === 'choice') {
-      // A click on a menu value picks it (or unpicks it) for when the form
-      // opens; the second click of a double click undoes that, and the
-      // double click edits its label.
-      if (e.detail >= 2) undo();
-      else apply((t) => toggleDefault(t, schema, className, id));
-      select(id, { scroll: false });
-    } else if (id === sel && mode === 'edit') {
+    // A first click selects (a menu value too: Selected at start and Omit
+    // are set in the side panel); a second click edits.
+    if (id === sel && mode === 'edit') {
       // A second click edits: a section's title alone, a question's description, else the wording.
       if (!onSectionTitle(e, id) && !onHint(e, id)) editMain(locate(tables, schema, className, id));
     } else select(id, { scroll: false });
@@ -1533,8 +1527,8 @@ const RESET_ORDER = {
 };
 const SELECTED_CHOICE = {
   title: 'Selected at start',
-  description: 'Whether this choice is picked when the form opens, for this question alone. A click on a chip or option '
-    + 'on the form switches it too. For a question that takes one answer, picking one choice unpicks the others.',
+  description: 'Whether this choice is picked when the form opens, for this question alone. '
+    + 'For a question that takes one answer, picking one choice unpicks the others.',
 };
 const OMIT_CHOICE = {
   title: 'Omit',
