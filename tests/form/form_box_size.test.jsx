@@ -41,6 +41,9 @@ test('more than one row makes a text area; the form can size any box', () => {
   // Not a positive whole number: the default.
   const bad = buildFormModel(schema({ [text]: { rows: 0, cols: 'wide' } }), { variation: 'f' });
   expect(q(bad, text)).toMatchObject({ kind: 'text', rows: 1, cols: null });
+  // Beyond the Form tab's limits: the limit (20 rows, 120 columns).
+  const big = buildFormModel(schema({ [text]: { rows: 99, cols: 500 } }), { variation: 'f' });
+  expect(q(big, text)).toMatchObject({ rows: 20, cols: 120 });
 });
 
 test('rows and columns go through the Questions table and back', () => {

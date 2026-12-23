@@ -1430,6 +1430,9 @@ function FieldEditor({ f, row, value, onChange, menus, select, startPick, onEdit
   if (f.range === 'boolean') {
     return inline(<input type="checkbox" aria-label={title} checked={value === true || value === 'true'} disabled={f.readonly} onChange={(e) => onChange(e.target.checked)} />);
   }
+  if (f.range === 'integer') {
+    return inline(<NumberInput value={value} min={f.minimum} max={f.maximum} disabled={f.readonly} onChange={onChange} ariaLabel={title} />);
+  }
   let options = f.name === 'follows_value'
     ? (menus.valuesOf.get(String(row.follows ?? '')) ?? []).map((v) => ({ id: v, label: v }))
     : optionsFor(f, row, menus);
@@ -1456,6 +1459,31 @@ function FieldEditor({ f, row, value, onChange, menus, select, startPick, onEdit
 }
 
 /** A text box that changes the tables when it loses focus or on Enter. */
+/**
+ * A whole number between min and max (from the Form tab's schema), in a box
+ * three digits wide. A number outside them is brought to the nearest end;
+ * an empty box clears the setting.
+ */
+function NumberInput({ value, min, max, onChange, disabled, ariaLabel }) {
+  const [v, setV] = useState(value ?? '');
+  useEffect(() => setV(value ?? ''), [value]);
+  const commit = () => {
+    const t = String(v).trim();
+    if (t === '') { if ((value ?? '') !== '') onChange(''); return; }
+    let n = Math.round(Number(t));
+    if (!Number.isFinite(n)) { setV(value ?? ''); return; }
+    if (min !== null && min !== undefined) n = Math.max(Number(min), n);
+    if (max !== null && max !== undefined) n = Math.min(Number(max), n);
+    setV(n);
+    if (n !== Number(value)) onChange(n);
+  };
+  return (
+    <input type="number" className="fe-number" aria-label={ariaLabel} value={v} min={min ?? undefined} max={max ?? undefined} step="1" disabled={disabled}
+      title={min !== null && max !== null ? `${min} to ${max}` : undefined}
+      onChange={(e) => setV(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') commit(); }} />
+  );
+}
+
 function TextInput({ value, onChange, disabled, placeholder, className, ariaLabel }) {
   const [v, setV] = useState(String(value ?? ''));
   useEffect(() => setV(String(value ?? '')), [value]);

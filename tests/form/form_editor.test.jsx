@@ -639,6 +639,16 @@ describe('the form editor page', () => {
     const notes = labels('notes');
     expect(notes).toContain('Placeholder');
     for (const x of ['Rows', 'Columns']) expect(notes).toContain(x); // the box's size
+    // Whole numbers, 1 to 20 rows and 1 to 120 columns; one beyond is brought to the limit.
+    const sizeBox = (label) => [...inspector().querySelectorAll('.fe-field')].find((f) => f.querySelector('.fe-label')?.textContent === label).querySelector('input.fe-number');
+    expect([sizeBox('Rows').min, sizeBox('Rows').max, sizeBox('Columns').min, sizeBox('Columns').max]).toEqual(['1', '20', '1', '120']);
+    act(() => {
+      const box = sizeBox('Columns');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(box, '400');
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    act(() => { sizeBox('Columns').dispatchEvent(new FocusEvent('focusout', { bubbles: true })); });
+    expect(sizeBox('Columns').value).toBe('120');
     for (const x of ['UX input', 'Finish button', 'Selected at start']) expect(notes).not.toContain(x);
     // One answer from a menu: UX input, no placeholder or Finish button.
     const smoker = labels('smoker');

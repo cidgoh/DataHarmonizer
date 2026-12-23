@@ -216,3 +216,6 @@ html.fe-embedded-page, html.fe-embedded-page body, html.fe-embedded-page #form-r
 
 /* A question with no description shows where one would go, in Edit mode only. */
 .fe-hint-empty { color: #8a8f9c; font-style: italic; border: 1px dashed #c3c8d4; border-radius: 6px; padding: 1px 6px; display: inline-block; cursor: text; }
+
+/* A whole-number setting (rows, columns): three digits wide. */
+.fe-number { width: calc(3ch + 28px); }

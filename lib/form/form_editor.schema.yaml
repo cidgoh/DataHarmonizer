@@ -733,9 +733,10 @@ slots:
     title: Rows
     description: >-
       Lines in a typed text answer's box. Empty means one line; more than one
-      makes it a text area of that many lines. (HTML text starts at four.)
+      makes it a text area of that many lines (1 to 20). (HTML text starts at four.)
     range: integer
     minimum_value: 1
+    maximum_value: 20
     annotations:
       column_width:
         tag: column_width
@@ -748,9 +749,10 @@ slots:
       numbers, dates, times and date ranges, 18 for a date and time, and the
       usual width for text. It sets only
       the box's size: the values allowed come from the slot (its minimum and
-      maximum, pattern and so on).
+      maximum, pattern and so on). 1 to 120.
     range: integer
     minimum_value: 1
+    maximum_value: 120
     annotations:
       column_width:
         tag: column_width
