@@ -125,6 +125,7 @@ function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice, reveal
   const [responses, setResponses] = useState(() => emptyResponses(model));
   const [notes, setNotes] = useState([]); // messages shown in the side panel
   const [docId, setDocId] = useState(null);
+  const [guidanceId, setGuidanceId] = useState(null); // the question whose guidance shows
   const [helpOpen, setHelpOpen] = useState(false);
   // The page shown: a section, or all in one. A link to #all or #section=<id> opens there.
   const [view, setView] = useState(() => initialView ?? viewFromHash(model) ?? { kind: 'section', id: model.topSections[0]?.id });
@@ -238,6 +239,7 @@ function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice, reveal
     onValue: (qid, v) => change(setValue(responses, qid, v), [qid]),
     onBlur: (qid) => setTouched((t) => (t.has(qid) ? t : new Set([...t, qid]))),
     openHelp,
+    openGuidance: setGuidanceId,
     editTools,
   };
 
@@ -509,6 +511,9 @@ function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice, reveal
       <Dialog open={!!docId} title={docId ? model.row(docId)?.title || 'Document' : ''} onClose={() => setDocId(null)} returnLabel="Return to the form">
         {docId && <Html text={model.row(docId)?.description} />}
       </Dialog>
+      <Dialog open={!!guidanceId} title={guidanceId ? `Guidance: ${plain(model.row(guidanceId)?.title ?? guidanceId)}` : ''} onClose={() => setGuidanceId(null)} returnLabel="Return to the form">
+        {guidanceId && (model.row(guidanceId)?.guidance ?? []).map((g, i) => <p key={i} className="guidance-text">{g}</p>)}
+      </Dialog>
       <Dialog open={helpOpen} title="Form Engine Help" onClose={() => setHelpOpen(false)} returnLabel="Return to the form" wide>
         <Markdown text={helpText} />
       </Dialog>
@@ -645,6 +650,10 @@ function QuestionView({ q, ctx, number }) {
           : q.required && <span className="required" title="Required">*</span>}
         <HelpIcons ids={q.help} ctx={ctx} />
         {ctx.editTools?.(q, 'end')}
+        {ctx.model.form.showGuidance && q.guidance?.length > 0 && (
+          <button type="button" className="guidance-btn" data-edit-tool="guidance" title="Guidance" aria-label={`Guidance on ${plain(q.title)}`}
+            onClick={(e) => { e.stopPropagation(); ctx.openGuidance(q.id); }}>?</button>
+        )}
       </div>
       {hint
         ? <Html className="hint" text={hint} plainText={!q.ownDescription} />

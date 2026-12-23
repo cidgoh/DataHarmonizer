@@ -51,6 +51,7 @@ classes:
       - randomize_choices
       - menu_beside_input
       - missing_values_apart
+      - show_guidance
     slot_usage:
       name:
         name: name
@@ -580,6 +581,14 @@ slots:
       code), always show the menu as a pulldown on the box's line, even where
       its values would fit as chips under the box. (A menu shown as a
       pulldown is always on the box's line, as wide as its longest value.)
+    range: boolean
+  show_guidance:
+    name: show_guidance
+    title: Guidance icons
+    description: >-
+      Put a "?" at the far right of each question whose field has guidance
+      (the slot's comments in the schema). A click on it shows that guidance,
+      both on the form and in the form editor.
     range: boolean
   missing_values_apart:
     name: missing_values_apart

@@ -34,6 +34,7 @@ The form can show follow-up questions under a choice, and show or hide whole que
 
 - An **i** button next to a question or choice opens its help in the **Messages** panel.
 - A **book** button opens a longer document. **Return to the form** closes it.
+- A round **?** at the far right of a question, where the form shows them, opens guidance on how to answer it.
 - Some answers bring up advice or an alert in the Messages panel by themselves.
 
 ### The "Finished response" button

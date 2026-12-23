@@ -669,6 +669,29 @@ describe('the form editor page', () => {
     expect(date).not.toContain('Rows');
   });
 
+  test('with Guidance icons on, a question with comments has a "?" that shows them, in Edit mode too', () => {
+    const fx = schemaFromText(fs.readFileSync(path.join(process.cwd(), 'tests/form/fixture.yaml'), 'utf8'), 'fixture.yaml');
+    const cl = fx.extensions.forms.value.intake.class;
+    fx.classes[cl].attributes.person.comments = ['Give the name as on an ID card.', 'Leave out titles.'];
+    mount({ schema: fx, text: null, initial: { variation: 'intake' } });
+    const q = () => host.querySelector('.fe-canvas [data-element="person"]');
+    expect(q().querySelector('.guidance-btn')).toBeNull();
+    // Form details: the form's own settings, by a click on its title in the outline.
+    click(host.querySelector('.fe-outline .fe-node.kind-form'));
+    const tick = [...inspector().querySelectorAll('.fe-field')].find((f) => f.querySelector('.fe-label')?.textContent === 'Guidance icons').querySelector('input');
+    act(() => tick.click());
+    const btn = q().querySelector(':scope > .prompt > .guidance-btn');
+    expect(btn).toBeTruthy();
+    // Only where there is guidance.
+    expect(host.querySelectorAll('.fe-canvas .guidance-btn')).toHaveLength(1);
+    const before = shownId();
+    click(btn);
+    const dlg = [...document.querySelectorAll("dialog.doc-dialog")].find((d) => d.textContent.includes("Guidance:"));
+    expect(dlg.textContent).toContain('Give the name as on an ID card.');
+    expect(dlg.textContent).toContain('Leave out titles.');
+    expect(shownId()).toBe(before);
+  });
+
   test('Edit mode leaves out the "required questions are not answered yet" line; Try it shows it', () => {
     const fx = schemaFromText(fs.readFileSync(path.join(process.cwd(), 'tests/form/fixture.yaml'), 'utf8'), 'fixture.yaml');
     mount({ schema: fx, text: null, initial: { variation: 'intake' } });
