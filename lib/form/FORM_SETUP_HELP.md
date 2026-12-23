@@ -302,7 +302,7 @@ rules:
 
 Two form settings vary the order respondents see, to even out order effects:
 
-- `randomize_questions: true` shuffles the questions within each section. Text blocks and references keep their places, and follow-up questions stay under the choice they follow.
+- `randomize_questions: true` shuffles the questions within each section. Text blocks and references keep their places, and embedded (follow-up) questions stay under the choice they follow, in the order you gave them; they are never shuffled.
 - `randomize_choices: true` shuffles the choices of each chip or option-list question. Exclusive choices, such as "None of the above", keep their places. An ordered scale is never shuffled: it is shown either as written or reversed. Long searchable menus and menus with nested values keep their order.
 
 Each respondent gets one order for the whole time they fill in the form. **Save answers** records its `seed` in the file's `form` object, and **Open answers** brings the same order back. A form that doesn't shuffle always shows its questions in the order of its sections (or, with no sections, the table's slot groups and slot ranks), so nothing about order is saved for it. On the Form tab these are the **Randomize questions** and **Randomize choices** boxes, and **Ordered scale** on the Question choices table.

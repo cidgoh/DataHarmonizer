@@ -325,6 +325,23 @@ describe('randomized order', () => {
     expect(seen.size).toBeGreaterThan(5);
   });
 
+  test('embedded (follow-up) questions keep their order under their choice', () => {
+    const s = schema();
+    const f = s.extensions.forms.value.intake;
+    Object.assign(f, { randomize_questions: true });
+    // Three follow-ups under the same choice, in this order.
+    for (const name of ['notes', 'code', 'tags']) f.slots[name] = { ...(f.slots[name] ?? {}), follows: 'symptoms=other' };
+    const m = buildFormModel(s, { variation: 'intake' });
+    const order = m.followUps('symptoms=other').map((q) => q.id);
+    expect(order).toEqual(['other_symptom', 'notes', 'code', 'tags']);
+    for (let seed = 1; seed < 40; seed++) {
+      const o = presentationOrder(m, seed);
+      // Not among any section's shuffled items, so never moved.
+      for (const sec of m.sections) for (const it of o.items(sec)) expect(order).not.toContain(it.id);
+      expect(m.followUps('symptoms=other').map((q) => q.id)).toEqual(order);
+    }
+  });
+
   test('exclusive choices keep their place; ordered scales only flip', () => {
     const m = randomized();
     const sym = m.row('symptoms');
