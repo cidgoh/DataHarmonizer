@@ -1217,6 +1217,15 @@ function Inspector({ tables, schema, className, variation, loc, menus, apply, se
   fields = fields.filter((f) => !IN_HEAD.has(f.name) && !(loc.table === 'values' && f.readonly));
   // Ordered scale belongs to the whole enumeration (the Tables view sets it), not one menu value.
   if (loc.table === 'values') fields = fields.filter((f) => f.name !== 'ordered');
+  // A menu value's Hint comes after Initially in the side panel (the table keeps its column order).
+  if (loc.table === 'values') {
+    const hint = fields.find((f) => f.name === 'description');
+    const at = fields.findIndex((f) => f.name === 'initially');
+    if (hint && at >= 0) {
+      fields = fields.filter((f) => f !== hint);
+      fields.splice(fields.findIndex((f) => f.name === 'initially') + 1, 0, hint);
+    }
+  }
   if (loc.table === 'items') {
     fields = fields.filter((f) => f.name !== 'kind');
     if (kind === 'text') fields = fields.filter((f) => !QUESTION_ONLY.has(f.name) && f.name !== 'see_also');

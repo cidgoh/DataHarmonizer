@@ -669,6 +669,15 @@ describe('the form editor page', () => {
     expect(date).not.toContain('Rows');
   });
 
+  test('Edit mode leaves out the "required questions are not answered yet" line; Try it shows it', () => {
+    const fx = schemaFromText(fs.readFileSync(path.join(process.cwd(), 'tests/form/fixture.yaml'), 'utf8'), 'fixture.yaml');
+    mount({ schema: fx, text: null, initial: { variation: 'intake' } });
+    const said = () => host.querySelector('.fe-canvas').textContent.includes('not answered yet');
+    expect(said()).toBe(false);
+    click(button('Try it'));
+    expect(said()).toBe(true);
+  });
+
   test('only a question with a menu shows Omitted choices in its panel', () => {
     const fx = schemaFromText(fs.readFileSync(path.join(process.cwd(), 'tests/form/fixture.yaml'), 'utf8'), 'fixture.yaml');
     mount({ schema: fx, text: null, initial: { variation: 'intake' } });
@@ -693,6 +702,7 @@ describe('the form editor page', () => {
     const labels = () => [...inspector().querySelectorAll('.fe-label')].map((l) => l.textContent);
     expect(labels()).not.toContain('Ordered scale');
     expect(labels()).toContain('Omit');
+    expect(labels().indexOf('Hint')).toBe(labels().findIndex((l) => l.startsWith('Initially')) + 1);
     // The Hint box sits on its name's line.
     const hint = [...inspector().querySelectorAll('.fe-field')].find((f) => f.querySelector(':scope > .fe-label')?.textContent === 'Hint');
     expect(hint.classList.contains('fe-inline')).toBe(true);

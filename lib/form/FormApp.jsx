@@ -492,7 +492,8 @@ function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice, reveal
         {attention && attention.questions.size === 0 && (
           <div className="banner success" role="status"><Icon name="check" /> Everything that needed attention is done. Press Submit again to submit.</div>
         )}
-        {!attention && (missing.length > 0 || invalid.length > 0) && (
+        {/* For someone filling the form in; the editor's Edit mode leaves it out. */}
+        {!attention && !editTools && (missing.length > 0 || invalid.length > 0) && (
           <div className="banner muted-banner">
             {[
               missing.length ? `${missing.length} required ${missing.length === 1 ? 'question is' : 'questions are'} not answered yet.` : '',
