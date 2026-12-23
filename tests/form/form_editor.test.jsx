@@ -875,6 +875,51 @@ describe('the form editor page', () => {
     expect(box.style.width).toBe(`${'section_1'.length + 2}ch`);
   });
 
+  test('the outline moves text blocks and sections by drag and drop, and has no up and down arrows', () => {
+    mount();
+    expect(button('↑', host.querySelector('.fe-outline'))).toBeUndefined();
+    expect(button('↓', host.querySelector('.fe-outline'))).toBeUndefined();
+    const fire = (el, type, init = {}) => act(() => { el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, ...init })); });
+    const nodes = (kind) => [...host.querySelectorAll(`.fe-outline .fe-node.kind-${kind}`)];
+    const box = (el) => { el.getBoundingClientRect = () => ({ top: 100, height: 20, left: 0, width: 200, bottom: 120, right: 200 }); return el; };
+    // A text block, after the next row of its section.
+    const t = fresh();
+    const text = t.items.find((r) => r.kind === 'text');
+    const sameSection = t.items.filter((r) => r.section === text.section && r.name !== text.name && !r.follows);
+    const target = sameSection[sameSection.length - 1];
+    const node = (name) => [...host.querySelectorAll('.fe-outline .fe-node')].find((n) => n.title.startsWith(`${name}:`) || n.title === name);
+    fire(node(text.name), 'dragstart');
+    fire(box(node(target.name)), 'drop', { clientY: 115 });
+    const order = () => [...host.querySelectorAll('.fe-outline .fe-node')].map((n) => n.title.split(':')[0]);
+    expect(order().indexOf(text.name)).toBe(order().indexOf(target.name) + 1);
+    // Into another section: onto that section's node, first in it.
+    const other = t.sections.find((x) => x.name !== text.section && x.name);
+    fire(node(text.name), 'dragstart');
+    const secNode = nodes('section').find((n) => n.title === other.name);
+    fire(box(secNode), 'dragover', { clientY: 105 });
+    expect(secNode.closest('li').className).toBe('drop-into');
+    fire(box(secNode), 'drop', { clientY: 105 });
+    const firstIn = secNode.closest('li').querySelector(':scope > ul > li > .fe-node');
+    expect(firstIn.title.split(':')[0]).toBe(text.name);
+    // Remove is in the side panel of a text block (the outline has none).
+    expect(button('Remove', host.querySelector('.fe-outline'))).toBeUndefined();
+    click(node(text.name));
+    click(button('Remove text block', inspector()));
+    expect(node(text.name)).toBeUndefined();
+    // A section with questions can't be removed: its button is greyed.
+    click(nodes('section').find((n) => n.title === 'section_1'));
+    expect(button('Remove section', inspector()).disabled).toBe(true);
+    // A section, before another with the same parent.
+    const tops = nodes('section').filter((n) => n.closest('ul').parentElement.closest('li') === null || !n.closest('ul').closest('li').querySelector(':scope > .fe-node.kind-section'));
+    const [s1, s2] = tops.map((n) => n.title);
+    if (s1 && s2) {
+      fire(node(s2), 'dragstart');
+      fire(box(node(s1)), 'drop', { clientY: 102 });
+      const secs = nodes('section').map((n) => n.title);
+      expect(secs.indexOf(s2)).toBeLessThan(secs.indexOf(s1));
+    }
+  });
+
   test('a section\'s Reset question order puts its questions back in the schema\'s order', () => {
     const sent = [];
     mount({ onChange: (name, f) => sent.push({ [name]: f }) });

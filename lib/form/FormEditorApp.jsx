@@ -26,11 +26,11 @@ import { ruleGroups } from './formTables.js';
 import { reconcileGroups } from './formSync.js';
 import { openHtmlEditor, mountHtmlEditor } from './htmlEditor.js';
 import {
-  tablesToForm, withForm, yamlWithForm, locate, setCell, linkId, moveItem, addText, addSection,
-  removeItem, renameId, canEmbed, embed, toggleDefault, toggleOmitChoice, resetQuestionOrder, addMessage, removeMessage, addRule, addCondition, removeCondition,
+  tablesToForm, withForm, yamlWithForm, locate, setCell, linkId, addText, addSection,
+  removeItem, renameId, canEmbed, embed, toggleDefault, toggleOmitChoice, resetQuestionOrder, canDropInOutline, dropInOutline, addMessage, removeMessage, addRule, addCondition, removeCondition,
   removeRule, rulesFor, messagesFor, messageUses, pickerMenus, conditionTests,
   RULE_ACTIONS, ids, joinIds, elementIdFrom, labelOf, formToTables, canPlace, placeItem, formProblems, FORM_ID, ruleId,
-  moveSection, removeSection, sectionIsEmpty, messageOptions, MESSAGE_STYLE_ORDER, messageStyle,
+  removeSection, sectionIsEmpty, messageOptions, MESSAGE_STYLE_ORDER, messageStyle,
 } from './formEdit.js';
 import YAML from 'yaml';
 import { Markdown } from './markdown.jsx';
@@ -561,7 +561,8 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
     // After the browser has taken its picture of the dragged item: changing
     // the page during dragstart can cancel the drag.
     const own = [...(canvasRef.current?.querySelectorAll?.('.element.question[data-element]') ?? [])].find((x) => x.getAttribute('data-element') === id);
-    setTimeout(() => { if (dragging.current === id) shrink(true, own); }, 0);
+    // Only a question's drag shrinks the form (a text block or section is moved in the outline).
+    if (own) setTimeout(() => { if (dragging.current === id) shrink(true, own); }, 0);
   };
   const endDrag = () => { dragging.current = null; setDropAt(null); setListDrop(null); shrink(false); };
   // The outline takes a dragged question too: over another question of its
@@ -569,7 +570,10 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
   const [listDrop, setListDrop] = useState(null); // { id, where }
   const listTarget = (target, e) => {
     const q = dragging.current;
-    if (!q || q === target || !canPlace(tables, q, target, menus)) return null;
+    if (!q || q === target || !canDropInOutline(tables, q, target, menus)) return null;
+    // A text block or reference over a section goes into it, first.
+    const intoSection = (tables.items ?? []).some((r) => r.name === q) && (tables.sections ?? []).some((r) => r.name === target);
+    if (intoSection) return { id: target, where: 'into' };
     const r = e.currentTarget.getBoundingClientRect();
     return { id: target, where: (e.clientY ?? 0) < r.top + r.height / 2 ? 'before' : 'after' };
   };
@@ -588,7 +592,7 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
     e.preventDefault();
     e.stopPropagation();
     endDrag();
-    apply((x) => placeItem(x, q, t.id, t.where));
+    apply((x) => dropInOutline(x, q, t.id, t.where, menus));
     select(q);
   };
   useEffect(() => { setChooser(null); }, [mode, variation]);
@@ -1076,18 +1080,18 @@ function OutlineTree({ tables, title, menus, sel, onSelect, apply, loc, onSelect
   };
   const itemRows = (name) => itemsOf(name).map(([r, i]) => {
     const isQ = (r.kind || 'question') === 'question';
-    const mark = isQ && listDrop?.id === r.name ? ` drop-${listDrop.where}` : '';
+    const mark = listDrop?.id === r.name ? ` drop-${listDrop.where}` : '';
     return (
       <li key={`i${i}`} className={mark.trim() || undefined}>
         <button
           className={`fe-node kind-${r.kind || 'question'} ${r.follows ? 'is-follow' : ''} ${sel === r.name ? 'on' : ''} ${r.omit ? 'is-omitted' : ''}`}
           onClick={() => onSelect(r.name)}
-          title={isQ ? `${r.name}: drag up or down here, or on the form, to change its place in its section; onto a choice of another question on the form to show it after that choice` : r.name}
-          draggable={isQ}
-          onDragStart={isQ ? onDragStart(r.name) : undefined}
+          title={isQ ? `${r.name}: drag up or down here, or on the form, to change its place in its section; onto a choice of another question on the form to show it after that choice` : `${r.name}: drag up or down to change its place in its section`}
+          draggable
+          onDragStart={onDragStart(r.name)}
           onDragEnd={onDragEnd}
-          onDragOver={isQ && onRowDragOver ? onRowDragOver(r.name) : undefined}
-          onDrop={isQ && onRowDrop ? onRowDrop(r.name) : undefined}
+          onDragOver={onRowDragOver ? onRowDragOver(r.name) : undefined}
+          onDrop={onRowDrop ? onRowDrop(r.name) : undefined}
         >
           <span className="fe-kind">{(r.kind || 'question')[0].toUpperCase()}</span>{itemLabel(r)}
         </button>
@@ -1095,8 +1099,10 @@ function OutlineTree({ tables, title, menus, sel, onSelect, apply, loc, onSelect
     );
   });
   const tree = (parent, depth = 0) => (kids.get(parent) ?? []).map((s) => (
-    <li key={`s${s.name}`}>
-      <button className={`fe-node kind-section ${sel === s.name ? 'on' : ''}`} onClick={() => onSelect(s.name)} title={s.name}>
+    <li key={`s${s.name}`} className={listDrop?.id === s.name ? `drop-${listDrop.where}` : undefined}>
+      <button className={`fe-node kind-section ${sel === s.name ? 'on' : ''}`} onClick={() => onSelect(s.name)} title={s.name}
+        draggable onDragStart={onDragStart(s.name)} onDragEnd={onDragEnd}
+        onDragOver={onRowDragOver ? onRowDragOver(s.name) : undefined} onDrop={onRowDrop ? onRowDrop(s.name) : undefined}>
         <span className="fe-kind">§</span>{s.title || s.name}
       </button>
       <ul>{itemRows(s.name)}{tree(s.name, depth + 1)}</ul>
@@ -1112,17 +1118,9 @@ function OutlineTree({ tables, title, menus, sel, onSelect, apply, loc, onSelect
     apply(r.tables);
     onSelectAfter(r.name);
   };
-  const canMove = isItem || isSection;
-  const move = (d) => apply((t) => (isSection ? moveSection(t, loc.index, d) : moveItem(t, loc.index, d)));
-  const canRemove = (isItem && loc.kind !== 'question') || (isSection && sectionIsEmpty(tables, loc.id));
-  const removeTip = isSection
-    ? (canRemove ? 'Remove this section' : 'Only an empty section can be removed: move its questions and parts out first')
-    : 'Remove a text block or reference (a question stays: tick its Omit to leave it off the form)';
   return (
     <>
       <div className="fe-outline-tools">
-        <button className="btn small" disabled={!canMove} onClick={() => move(-1)} title={isSection ? 'Move the section up' : 'Move up in its section'}>↑</button>
-        <button className="btn small" disabled={!canMove} onClick={() => move(1)} title={isSection ? 'Move the section down' : 'Move down in its section'}>↓</button>
         <button className="btn small" onClick={() => add('text')} title="Add a text block after the selection">+ Text</button>
         <button className="btn small" onClick={() => add('reference')} title="Add a reference after the selection">+ Reference</button>
         <button className="btn small" onClick={() => {
@@ -1130,9 +1128,6 @@ function OutlineTree({ tables, title, menus, sel, onSelect, apply, loc, onSelect
           apply(r.tables);
           onSelectAfter(r.name);
         }} title="Add a section (inside the selected section)">+ Section</button>
-        <button className="btn small" disabled={!canRemove}
-          onClick={() => { apply((t) => (isSection ? removeSection(t, loc.index) : removeItem(t, loc.index))); onSelectAfter(null); }}
-          title={removeTip}>Remove</button>
       </div>
       <ul className="fe-tree">
         <li>
@@ -1316,6 +1311,19 @@ function Inspector({ tables, schema, className, variation, loc, menus, apply, se
                 <FieldHelp f={OMIT_CHOICE} />
               </div>
             </>
+          );
+        })()}
+        {(kind === 'text' || kind === 'reference' || kind === 'section') && (() => {
+          const empty = kind !== 'section' || sectionIsEmpty(tables, loc.id);
+          return (
+            <div className="fe-row fe-remove-row">
+              <button className="btn small danger" disabled={!empty}
+                onClick={() => { apply((t) => (kind === 'section' ? removeSection(t, loc.index) : removeItem(t, loc.index))); select(null); }}
+                title={empty ? `Remove this ${KIND_LABEL[kind].toLowerCase()} from the form` : 'Only an empty section can be removed: move its questions and parts out first'}>
+                Remove {KIND_LABEL[kind].toLowerCase()}
+              </button>
+              {!empty && <span className="muted">Only an empty section can be removed.</span>}
+            </div>
           );
         })()}
         {kind === 'section' && (() => {

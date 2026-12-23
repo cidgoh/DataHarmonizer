@@ -252,3 +252,10 @@ html.fe-embedded-page, html.fe-embedded-page body, html.fe-embedded-page #form-r
 
 /* Reset question order: its "?" at the far right, as on the settings' lines. */
 .fe-reset-order > .fe-help-q { margin-left: auto; }
+
+/* Outline: a text block or reference dropped onto a section goes first in it. */
+.fe-tree li.drop-into > .fe-node { outline: 2px solid #2f6fdd; outline-offset: -2px; }
+/* Remove, in the side panel of a text block, reference or section. */
+.fe-remove-row { margin-bottom: 6px; }
+.btn.danger { color: #b3261e; border-color: #e3a29d; }
+.btn.danger:not(:disabled):hover { background: #fde8e8; }
