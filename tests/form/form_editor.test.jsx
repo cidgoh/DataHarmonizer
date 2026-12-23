@@ -748,25 +748,27 @@ describe('the form editor page', () => {
     expect(sent.at(-1).bail_options.slots.IDANSKAI?.values?.yes?.omit).toBeUndefined();
   });
 
-  test('while a question is dragged, questions shrink to their header, but for the one under the pointer', async () => {
+  test('a drag on the form leaves the other questions as they are, and scrolls the form near its top or bottom edge', () => {
     mount();
-    const fire = (el, type) => act(() => { el.dispatchEvent(new Event(type, { bubbles: true, cancelable: true })); });
     const canvas = host.querySelector('.fe-canvas');
-    const q = (id) => canvas.querySelector(`[data-element="${id}"]`);
-    fire(q('IDAMNPAI').querySelector(':scope > .prompt [data-edit-tool="drag"]'), 'dragstart');
-    await act(() => new Promise((r) => setTimeout(r, 5)));
-    expect(canvas.hasAttribute('data-dragging')).toBe(true);
-    expect(canvas.querySelector('[data-drag-open]')).toBeNull();
-    // Over a question: it opens, and only it (with the questions it sits in).
-    fire(q('IDAQ14HD').querySelector(':scope > .prompt'), 'dragover');
-    expect([...canvas.querySelectorAll('[data-drag-open]')].map((x) => x.getAttribute('data-element'))).toEqual(['IDAQ14HD']);
-    fire(q('IDANSKAI').querySelector(':scope > .prompt'), 'dragover');
-    expect([...canvas.querySelectorAll('[data-drag-open]')].map((x) => x.getAttribute('data-element'))).toEqual(['IDANSKAI']);
-    // A re-render (the drop mark) keeps them, as React leaves the data- attributes alone.
-    expect(canvas.hasAttribute('data-dragging')).toBe(true);
-    fire(q('IDAMNPAI').querySelector('[data-edit-tool="drag"]'), 'dragend');
+    const fire = (el, type, init = {}) => act(() => { el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, ...init })); });
+    canvas.getBoundingClientRect = () => ({ top: 100, bottom: 600, height: 500, left: 0, right: 800, width: 800 });
+    fire(canvas.querySelector('[data-element="IDAMNPAI"] > .prompt [data-edit-tool="drag"]'), 'dragstart');
     expect(canvas.hasAttribute('data-dragging')).toBe(false);
-    expect(canvas.querySelector('[data-drag-open]')).toBeNull();
+    act(() => { canvas.scrollTop = 300; });
+    // Near the bottom edge: down; the nearer the edge, the faster.
+    fire(canvas, 'dragover', { clientY: 590 });
+    const down1 = canvas.scrollTop - 300;
+    expect(down1).toBeGreaterThan(0);
+    const before = canvas.scrollTop;
+    fire(canvas, 'dragover', { clientY: 598 });
+    expect(canvas.scrollTop - before).toBeGreaterThan(down1);
+    // Near the top edge: up. In the middle: still.
+    const mid = canvas.scrollTop;
+    fire(canvas, 'dragover', { clientY: 350 });
+    expect(canvas.scrollTop).toBe(mid);
+    fire(canvas, 'dragover', { clientY: 105 });
+    expect(canvas.scrollTop).toBeLessThan(mid);
   });
 
   test('an embedded question\'s panel says where it sits in one read-only line; others say nothing', () => {
@@ -821,9 +823,9 @@ describe('the form editor page', () => {
       .find((q) => q !== target && !q.contains(target) && !target.contains(q) && q.querySelector(':scope > .prompt [data-edit-tool="drag"]'));
     expect(other).toBeTruthy();
     fire(other.querySelector(':scope > .prompt [data-edit-tool="drag"]'), 'dragstart');
-    // Over the answer area beside the pulldown: a place before or after the question.
+    // Over the answer area beside the pulldown: nothing (reordering is the outline's).
     fire(target.querySelector(':scope > .answer'), 'dragover');
-    expect(host.querySelector('.fe-canvas .fe-drop-label').textContent).toMatch(/^Move .* here, (before|after) satisfaction$/);
+    expect(host.querySelector('.fe-canvas .fe-drop-label')).toBeNull();
     // Over the pulldown box: embed, asking which answer.
     fire(target.querySelector(':scope > .answer .editor-field.kind-select'), 'dragover');
     expect(host.querySelector('.fe-canvas .fe-drop-label').textContent).toMatch(/after an answer of satisfaction$/);
@@ -847,6 +849,25 @@ describe('the form editor page', () => {
     expect(inspector().querySelector('.fe-head-kind').textContent).toBe('Menu value:');
     // Not answered: the pulldown still reads as empty.
     expect(host.querySelector('.fe-canvas [data-edit-menu="satisfaction"] .value')).toBeNull();
+  });
+
+  test('in Edit mode each pick from a pick-any pulldown shows that value in the side panel at once', () => {
+    const fx = schemaFromText(fs.readFileSync(path.join(process.cwd(), 'tests/form/fixture.yaml'), 'utf8'), 'fixture.yaml');
+    fx.extensions.forms.value.intake.choices_as = 'menu'; // every menu a pulldown
+    mount({ schema: fx, text: null, initial: { variation: 'intake' } });
+    const field = host.querySelector('.fe-canvas [data-element="symptoms"] [data-edit-menu="symptoms"]');
+    expect(field).toBeTruthy();
+    click(field);
+    const options = () => [...document.querySelectorAll('.dhg-option:not(.dhg-optgroup)')];
+    const key = (o) => (o.title.includes('[stored as: ') ? o.title.split('[stored as: ')[1].slice(0, -1) : (o.title || o.textContent).replace(/^[☐☑]\s*/, ''));
+    expect(options().length).toBeGreaterThan(1);
+    const [first, second] = options().map(key);
+    click(options()[0]);
+    expect(shownId()).toBe(`symptoms=${first}`);
+    // The menu is still open; the next pick shows its value.
+    click(options().find((o) => key(o) === second));
+    expect(shownId()).toBe(`symptoms=${second}`);
+    expect(inspector().textContent).toMatch(/Omit/);
   });
 
   test('a second click on the form\'s title edits it as plain text, not in the html editor', () => {
@@ -971,7 +992,50 @@ describe('the form editor page', () => {
     expect(host.querySelector('.fe-outline li[class^="drop-"]')).toBeNull();
   });
 
-  test('dragging a question onto the lower half of another places it after that one, with a bar where it goes', () => {
+  test('in the outline a question can go before or after a text block of its section', () => {
+    const sent = [];
+    mount({ onChange: (name, f) => sent.push({ [name]: f }) });
+    const t = fresh();
+    // (Not the form's status question, whose side panel lists dozens of rules and is slow here.)
+    const isQ = (r, sec) => r.section === sec && r.kind === 'question' && !r.follows && r.name !== 'status';
+    const text = t.items.find((r) => r.kind === 'text' && t.items.some((q) => isQ(q, r.section)));
+    expect(text).toBeTruthy();
+    const qs = t.items.filter((r) => isQ(r, text.section)).map((r) => r.name);
+    const q = qs[qs.length - 1];
+    const fire = (el, type, init = {}) => act(() => { el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, ...init })); });
+    const node = (name) => [...host.querySelectorAll('.fe-outline .fe-node')].find((n) => n.title.startsWith(`${name}:`) || n.title === name);
+    fire(node(q), 'dragstart');
+    const target = node(text.name);
+    target.getBoundingClientRect = () => ({ top: 100, height: 20, left: 0, width: 200, bottom: 120, right: 200 });
+    fire(target, 'dragover', { clientY: 102 });
+    expect(target.closest('li').className).toBe('drop-before');
+    fire(target, 'drop', { clientY: 102 });
+    const find = (list) => { for (const x of list ?? []) { if (x.name === text.section) return x; const k = find(x.sections); if (k) return k; } return null; };
+    const items = find(sent.at(-1).bail_options.sections).items.map((it) => (typeof it === 'string' ? it : it.name ?? it.reference?.name));
+    const ti = items.indexOf(text.name);
+    expect(ti).toBeGreaterThan(0);
+    expect(items.indexOf(q)).toBe(ti - 1);
+    // Not beside a text block of another section.
+    const otherText = t.items.find((r) => r.kind === 'text' && r.section !== text.section);
+    if (otherText) {
+      fire(node(q), 'dragstart');
+      fire(node(otherText.name), 'dragover', { clientY: 0 });
+      expect(host.querySelector('.fe-outline li[class^="drop-"]')).toBeNull();
+    }
+  });
+
+  test('a section picked in the form\'s own Sections menu also shows in the side panel', () => {
+    mount();
+    const title = fresh().sections.find((x) => x.name === 'section_1').title;
+    const btn = [...host.querySelectorAll('.fe-canvas .sidenav .nav-list button')].find((b) => b.textContent.trim() === title);
+    expect(btn).toBeTruthy();
+    expect(inspector().textContent).not.toMatch(/section_1/);
+    click(btn);
+    expect(btn.classList.contains('active')).toBe(true);
+    expect(inspector().textContent).toMatch(/section_1/);
+  });
+
+  test('dropped on another question on the form (not a choice), a question stays where it is: the outline reorders', () => {
     const sent = [];
     mount({ onChange: (name, f) => sent.push({ [name]: f }) });
     const t = fresh();
@@ -979,15 +1043,36 @@ describe('the form editor page', () => {
     const fire = (el, type, init = {}) => act(() => { el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, ...init })); });
     fire(host.querySelector(`.fe-canvas [data-element="${a}"] [data-edit-tool="drag"]`), 'dragstart');
     const target = host.querySelector(`.fe-canvas [data-element="${b2}"] > .prompt`);
-    target.closest('.element').getBoundingClientRect = () => ({ top: 100, height: 100, left: 0, width: 400, bottom: 200, right: 400 });
     fire(target, 'dragover', { clientY: 180 });
-    expect(host.querySelector('.fe-canvas .fe-drop-line')).toBeTruthy();
-    expect(host.querySelector('.fe-canvas .fe-drop-label').textContent).toBe(`Move ${a} here, after ${b2}`);
-    fire(target, 'drop', { clientY: 180 });
     expect(host.querySelector('.fe-canvas .fe-drop-line')).toBeNull();
-    const find = (list) => { for (const x of list ?? []) { if (x.name === 'section_1') return x; const k = find(x.sections); if (k) return k; } return null; };
-    const items = find(sent.at(-1).bail_options.sections).items;
-    expect(items.indexOf(a)).toBe(items.indexOf(b2) + 1);
+    fire(target, 'drop', { clientY: 180 });
+    expect(sent).toHaveLength(0);
+  });
+
+  test('embedded questions under one choice show in the order the outline gives them', () => {
+    const sent = [];
+    mount({ onChange: (name, f) => sent.push({ [name]: f }) });
+    const fire = (el, type, init = {}) => act(() => { el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, ...init })); });
+    const t = fresh();
+    // Two questions embedded under the same choice.
+    const byChoice = new Map();
+    for (const r of t.items) if (r.kind === 'question' && r.follows) {
+      const k = `${r.follows}=${r.follows_value}`;
+      byChoice.set(k, [...(byChoice.get(k) ?? []), r.name]);
+    }
+    const [choice, kids] = [...byChoice].find(([, v]) => v.length >= 2) ?? [];
+    expect(kids).toBeTruthy();
+    const [x, y] = kids;
+    const row = (id) => [...host.querySelectorAll('.fe-outline .fe-node')].find((n) => n.title.startsWith(`${id}:`));
+    fire(row(y), 'dragstart');
+    row(x).getBoundingClientRect = () => ({ top: 100, height: 20, left: 0, width: 200, bottom: 120, right: 200 });
+    fire(row(x), 'drop', { clientY: 102 });
+    // Saved in the new order, and the form shows them so (under the choice, Show all draws them).
+    const keys = Object.keys(sent.at(-1).bail_options.slots);
+    expect(keys.indexOf(y)).toBeLessThan(keys.indexOf(x));
+    const shown = [...host.querySelectorAll('.fe-canvas .element.question[data-element]')].map((e) => e.getAttribute('data-element'));
+    if (shown.includes(x) && shown.includes(y)) expect(shown.indexOf(y)).toBeLessThan(shown.indexOf(x));
+    expect(choice).toBeTruthy();
   });
 
   test('typing in a text box in Edit mode sets the question\'s placeholder', () => {

@@ -25,6 +25,11 @@ const DATE_PANEL_H = { date: 262, datetime: 300, time: 84 };
 /** Fixed-position panel under (or above) the cell, portalled to <body>. */
 function Dropdown({ anchor, children, rows, width = 320, panelRef, maxRows = MAX_ROWS }) {
   const [pos, setPos] = useState(null);
+  const own = useRef(null);
+  const setRef = (el) => {
+    own.current = el;
+    if (panelRef) panelRef.current = el;
+  };
   useLayoutEffect(() => {
     const r = anchor.getBoundingClientRect();
     const wanted = Math.min(rows, maxRows) * ROW_H + 8;
@@ -36,12 +41,33 @@ function Dropdown({ anchor, children, rows, width = 320, panelRef, maxRows = MAX
       left: Math.min(r.left, window.innerWidth - width - 4),
       top: flip ? r.top - height : r.bottom,
       height,
+      flip,
+      room: (flip ? above : below) - 6,
     });
   }, [anchor, rows, width]);
+  // A panel whose content is taller than its row estimate (a calendar, with the
+  // page's own fonts) grows to fit it where there is room, rather than cut it off.
+  // (A calendar is drawn after the panel opens, so its size is watched.)
+  useLayoutEffect(() => {
+    const el = own.current;
+    if (!el || !pos) return undefined;
+    const grow = () => {
+      const over = el.scrollHeight - el.clientHeight;
+      if (over <= 1) return;
+      const height = Math.min(pos.height + over, Math.max(pos.room, pos.height));
+      if (height <= pos.height) return;
+      setPos({ ...pos, height, top: pos.flip ? pos.top - (height - pos.height) : pos.top });
+    };
+    grow();
+    if (typeof ResizeObserver === 'undefined' || !el.firstElementChild) return undefined;
+    const ro = new ResizeObserver(grow);
+    ro.observe(el.firstElementChild);
+    return () => ro.disconnect();
+  }, [pos]);
   if (!pos) return null;
   return createPortal(
     <div
-      ref={panelRef}
+      ref={setRef}
       className="dhg-dropdown"
       style={{ left: pos.left, top: pos.top, maxHeight: pos.height, width }}
       onMouseDown={(e) => e.preventDefault()} // keep focus in the editor input
@@ -446,7 +472,7 @@ export function SelectEditor({ column, value, initial, anchor, commit, cancel })
 }
 
 /** Multivalued key-value picklist, stored as "a; b". Space or click toggles; Enter/Tab saves. */
-export function MultiEditor({ column, value, initial, anchor, commit, cancel }) {
+export function MultiEditor({ column, value, initial, anchor, commit, cancel, onToggle }) {
   // Values stored in the cell but not on the menu stay listed while editing.
   const allOptions = useMemo(() => withStrays(column.source, splitMulti(value, column.delimiter)), [column.source, value]);
   const [chosen, setChosen] = useState(() => splitMulti(value, column.delimiter));
@@ -458,8 +484,11 @@ export function MultiEditor({ column, value, initial, anchor, commit, cancel }) 
   const ref = useRef(null);
   useEffect(() => ref.current.focus(), []);
   useEffect(() => setActive((a) => firstChoice(filtered, Math.min(a, Math.max(0, filtered.length - 1)))), [filtered]);
-  const toggle = (o) =>
+  // onToggle (optional) hears of each pick as it is made, before the editor closes.
+  const toggle = (o) => {
     setChosen((c) => (c.includes(o._id) ? c.filter((x) => x !== o._id) : [...c, o._id]));
+    onToggle?.(o._id);
+  };
   // Keep the schema's option order in the stored value
   const ordered = () => {
     const order = new Map(allOptions.map((o, i) => [o._id, i]));

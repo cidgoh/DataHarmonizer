@@ -379,5 +379,9 @@ textarea.field { max-width: none; resize: vertical; }
 .prompt > .guidance-btn { margin-left: auto; flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--accent, #2f6fdd); background: #fff; color: var(--accent, #2f6fdd); font-weight: 700; font-size: 0.8rem; line-height: 1; padding: 0; cursor: pointer; }
 .prompt > .guidance-btn:hover { background: var(--accent, #2f6fdd); color: #fff; }
 .prompt > .fe-q-tools + .guidance-btn { margin-left: 4px; }
+/* A question's help icons keep to the right of its header, also when a
+   required question's wording shrinks to its yellow highlight (Damion). */
+.prompt > .help-icons { margin-left: auto; flex: none; }
+.prompt > .help-icons + .guidance-btn { margin-left: 4px; }
 .guidance-text { white-space: pre-wrap; }
 @media print { .guidance-btn { display: none; } }

@@ -131,6 +131,7 @@
 .fe-req.on { background: #ffd54a; border-color: #e0b200; color: #5a4400; }
 .fe-req:hover { border-color: var(--fe-accent); }
 .fe-q-tools { margin-left: auto; }
+.prompt > .help-icons + .fe-q-tools { margin-left: 4px; }
 .fe-req { min-width: 22px; padding: 0 6px; text-align: center; }
 /* Omit: a small "no entry" sign, grey when off, red when the question is omitted. */
 .fe-omit { width: 20px; height: 20px; padding: 0; border: 0; background: none; cursor: pointer; color: #b9bdc8; line-height: 0; }
@@ -227,17 +228,7 @@ html.fe-embedded-page, html.fe-embedded-page body, html.fe-embedded-page #form-r
 .fe-link-message { display: flex; flex-direction: column; gap: 6px; }
 .fe-link-message > select { width: 100%; }
 
-/* While a question is dragged: questions shrink to their header line, but
-   for the one under the pointer (and those it sits in), which opens. */
-.fe-canvas[data-dragging] .element.question:not([data-drag-open]) > :not(.prompt) { display: none; }
-.fe-canvas[data-dragging] .element.question:not([data-drag-open]) { padding-top: 5px; padding-bottom: 5px; }
-.fe-canvas[data-dragging] .element.question:not([data-drag-open]) > .prompt { margin-bottom: 0; }
-/* One line of wording, cut with an ellipsis. */
-.fe-canvas[data-dragging] .element.question:not([data-drag-open]) > .prompt > .html {
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; max-height: 1.6em;
-}
-.fe-canvas[data-dragging] .element.question:not([data-drag-open]) > .prompt > .html > * { margin: 0; }
-.fe-canvas[data-dragging] .element.question[data-drag-open] { outline: 1px dashed #8f9cbc; outline-offset: 2px; }
+
 
 /* Outline: where a dragged question would go, before or after a question. */
 .fe-tree li.drop-before > .fe-node { box-shadow: 0 -3px 0 0 #2f6fdd; }

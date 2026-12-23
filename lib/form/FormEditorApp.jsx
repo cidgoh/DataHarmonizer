@@ -439,8 +439,7 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
   const [chooser, setChooser] = useState(null); // { q, target, x, y }
   // Where a drop would go, as { kind, id, ... }: kind 'choice' embeds after
   // that answer, 'question' asks which answer of a pulldown question,
-  // 'before' / 'after' places the question next to another one, 'section'
-  // takes it out of any question.
+  // 'section' takes it out of any question. (Reordering is the outline's.)
   const dropTarget = (e) => {
     const q = dragging.current;
     if (!q) return null;
@@ -460,10 +459,8 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
       const box = e.target?.closest?.('.editor-field.kind-select, .editor-field.kind-multi');
       const overPulldown = box && box.closest('.element.question[data-element]') === el;
       if (overPulldown && canEmbed(tables, q, target, menus)) return { kind: 'question', id: target, target, el: box };
-      // Else before or after it, by which half of it the pointer is over.
-      const r = el.getBoundingClientRect();
-      const where = (e.clientY ?? 0) < r.top + r.height / 2 ? 'before' : 'after';
-      return canPlace(tables, q, target, menus) ? { kind: where, id: target, target, el } : null;
+      // Reordering is done in the outline (Damion): elsewhere on a question, nothing.
+      return null;
     }
     const sec = e.target?.closest?.('section[id^="section-"]');
     const row = tables.items.find((r) => r.name === q);
@@ -487,43 +484,25 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
     }[t.kind];
     return { kind: t.kind, id: t.id, box, label };
   };
-  // While a question is dragged, every question on the canvas shrinks to its
-  // header line, so more of them are in view. The question under the pointer
-  // (with the questions it sits in) springs open, to show its choices. This
-  // works on data- attributes, which React leaves alone, so the form doesn't
-  // re-render; the canvas scrolls to keep the question under the pointer still.
-  const keepStill = (el, change) => {
+  // Near the top or bottom edge of the form pane, a drag scrolls it gently
+  // that way, faster the nearer the edge, so a long question's answers or a
+  // section further on can be reached.
+  const EDGE = 48;
+  const edgeScroll = (e) => {
     const c = canvasRef.current;
-    const before = el?.getBoundingClientRect?.().top;
-    change();
-    const after = el?.getBoundingClientRect?.().top;
-    if (c && el && before !== undefined && after !== undefined && after !== before) c.scrollTop += after - before;
-  };
-  const openUnder = (el) => {
-    const c = canvasRef.current;
-    if (!c?.hasAttribute('data-dragging') || !el || el.hasAttribute('data-drag-open')) return;
-    keepStill(el, () => {
-      for (const o of c.querySelectorAll('[data-drag-open]')) o.removeAttribute('data-drag-open');
-      for (let x = el; x; x = x.parentElement?.closest?.('.element.question[data-element]')) x.setAttribute('data-drag-open', '');
-    });
-  };
-  const shrink = (on, anchor) => {
-    const c = canvasRef.current;
-    if (!c) return;
-    const el = anchor ?? c.querySelector('[data-drag-open]');
-    keepStill(el, () => {
-      if (on) c.setAttribute('data-dragging', '');
-      else {
-        c.removeAttribute('data-dragging');
-        for (const o of c.querySelectorAll('[data-drag-open]')) o.removeAttribute('data-drag-open');
-      }
-    });
+    if (!c || typeof e.clientY !== 'number') return;
+    const r = c.getBoundingClientRect();
+    if (!r.height) return;
+    const up = e.clientY - r.top;
+    const down = r.bottom - e.clientY;
+    if (up >= 0 && up < EDGE) c.scrollTop -= Math.ceil(((EDGE - up) / EDGE) * 14);
+    else if (down >= 0 && down < EDGE) c.scrollTop += Math.ceil(((EDGE - down) / EDGE) * 14);
   };
   const onDragOver = (e) => {
     if (!dragging.current) return;
     // A drag only marks where the question would go: nothing under it reacts.
     e.stopPropagation();
-    openUnder(e.target?.closest?.('.element.question[data-element]'));
+    edgeScroll(e);
     const t = dropTarget(e);
     if (!t) { if (dropAt) setDropAt(null); return; }
     e.preventDefault();
@@ -536,13 +515,11 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
     const t = q && dropTarget(e);
     dragging.current = null;
     setDropAt(null);
-    shrink(false);
     if (!t) return;
     e.preventDefault();
     e.stopPropagation();
     if (t.kind === 'choice') apply((x) => embed(x, q, t.target, t.value));
     else if (t.kind === 'section') apply((x) => embed(x, q));
-    else if (t.kind === 'before' || t.kind === 'after') apply((x) => placeItem(x, q, t.target, t.kind));
     else {
       const values = menus.valuesOf.get(t.target) ?? [];
       if (values.length === 1) apply((x) => embed(x, q, t.target, values[0]));
@@ -551,20 +528,15 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
         setChooser({ q, target: t.target, x: (e.clientX ?? 0) - c.left + (canvasRef.current?.scrollLeft ?? 0), y: (e.clientY ?? 0) - c.top + (canvasRef.current?.scrollTop ?? 0) });
       }
     }
-    select(q, { scroll: false });
+    select(q);
   };
   const startDrag = (id) => (e) => {
     e.stopPropagation();
     dragging.current = id;
     try { e.dataTransfer?.setData('text/plain', id); } catch { /* some browsers */ }
     if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
-    // After the browser has taken its picture of the dragged item: changing
-    // the page during dragstart can cancel the drag.
-    const own = [...(canvasRef.current?.querySelectorAll?.('.element.question[data-element]') ?? [])].find((x) => x.getAttribute('data-element') === id);
-    // Only a question's drag shrinks the form (a text block or section is moved in the outline).
-    if (own) setTimeout(() => { if (dragging.current === id) shrink(true, own); }, 0);
   };
-  const endDrag = () => { dragging.current = null; setDropAt(null); setListDrop(null); shrink(false); };
+  const endDrag = () => { dragging.current = null; setDropAt(null); setListDrop(null); };
   // The outline takes a dragged question too: over another question of its
   // section, a line marks where it would go, before or after that one.
   const [listDrop, setListDrop] = useState(null); // { id, where }

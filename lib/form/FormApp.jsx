@@ -431,7 +431,7 @@ function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice, reveal
         <ul className="nav-list">
           {nav.map(({ s, depth }) => (
             <li key={s.id} className={depth ? 'part' : ''}>
-              <button className={view.kind === 'section' && view.id === s.id ? 'active' : ''} onClick={() => go({ kind: 'section', id: s.id })}>
+              <button className={view.kind === 'section' && view.id === s.id ? 'active' : ''} data-edit-nav={s.id} onClick={() => go({ kind: 'section', id: s.id })}>
                 <Icon name={SECTION_ICON[s.type] || 'list'} /> {sectionTitle(s)}
                 {attention?.sections.get(s.id) > 0 && <span className="nav-badge" title="Questions that need attention">{attention.sections.get(s.id)}</span>}
               </button>
@@ -1134,7 +1134,8 @@ function EditorField({ q, kind, value, disabled, onValue, labelledBy, onBlur, pl
       }}
     >
       {editing ? (
-        <Editor column={column} value={stored} initial={null} anchor={boxRef.current} commit={commit} cancel={() => setEditing(false)} />
+        <Editor column={column} value={stored} initial={null} anchor={boxRef.current} commit={commit} cancel={() => setEditing(false)}
+          onToggle={picksToEdit && kind === 'multi' ? (id) => editPick(q.id, id) : undefined} />
       ) : multi ? (
         items.length ? <span className="value-chips">{shown.map((t, i) => <span key={i} className="value-chip">{t}</span>)}</span>
           : <span className="placeholder">{placeholder || (kind === 'multi' ? 'Choose…' : 'Add…')}</span>
