@@ -242,3 +242,5 @@ html.fe-embedded-page, html.fe-embedded-page body, html.fe-embedded-page #form-r
 /* Outline: where a dragged question would go, before or after a question. */
 .fe-tree li.drop-before > .fe-node { box-shadow: 0 -3px 0 0 #2f6fdd; }
 .fe-tree li.drop-after > .fe-node { box-shadow: 0 3px 0 0 #2f6fdd; }
+
+.fe-yesno { margin-left: 6px; font-size: 0.85rem; }

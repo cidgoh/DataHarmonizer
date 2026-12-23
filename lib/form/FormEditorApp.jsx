@@ -27,7 +27,7 @@ import { reconcileGroups } from './formSync.js';
 import { openHtmlEditor, mountHtmlEditor } from './htmlEditor.js';
 import {
   tablesToForm, withForm, yamlWithForm, locate, setCell, linkId, moveItem, addText, addSection,
-  removeItem, renameId, canEmbed, embed, toggleDefault, addMessage, removeMessage, addRule, addCondition, removeCondition,
+  removeItem, renameId, canEmbed, embed, toggleDefault, toggleOmitChoice, addMessage, removeMessage, addRule, addCondition, removeCondition,
   removeRule, rulesFor, messagesFor, messageUses, pickerMenus, conditionTests,
   RULE_ACTIONS, ids, joinIds, elementIdFrom, labelOf, formToTables, canPlace, placeItem, formProblems, FORM_ID, ruleId,
   moveSection, removeSection, sectionIsEmpty, messageOptions, MESSAGE_STYLE_ORDER, messageStyle,
@@ -45,7 +45,7 @@ const KIND_LABEL = {
 // them out: a question's Required pill, and its Selected at start (click a
 // value on the form to have it picked when the form opens).
 const ON_FORM = new Set(['required', 'selected', 'omit']);
-const QUESTION_ONLY = new Set(['description', 'required', 'selected', 'widget', 'follows', 'follows_value', 'finish_button', 'placeholder', 'rows', 'cols', 'omit']);
+const QUESTION_ONLY = new Set(['description', 'required', 'selected', 'omit_choices', 'widget', 'follows', 'follows_value', 'finish_button', 'placeholder', 'rows', 'cols', 'omit']);
 const ACTION_LABEL = { set: 'Set', clear: 'Clear', show: 'Show', hide: 'Hide', enable: 'Enable', disable: 'Disable' };
 
 const formsOf = (schema) => {
@@ -208,12 +208,19 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
   // still be edited; Try it shows the form as it is.
   const omittedIds = useMemo(() => (tables.items ?? [])
     .filter((r) => (r.kind || 'question') === 'question' && (r.omit === true || r.omit === 'true')).map((r) => r.name), [tables]);
+  // The same for a question's omitted menu values (question=value ids).
+  const omittedChoiceIds = useMemo(() => (tables.items ?? [])
+    .filter((r) => (r.kind || 'question') === 'question' && r.omit_choices)
+    .flatMap((r) => ids(r.omit_choices).map((v) => `${r.name}=${v}`)), [tables]);
   const editPreview = useMemo(() => {
-    if (!omittedIds.length) return preview;
+    if (!omittedIds.length && !omittedChoiceIds.length) return preview;
     const f = structuredClone(form);
     for (const q of omittedIds) if (f.slots?.[q]) delete f.slots[q].omit;
+    for (const o of Object.values(f.slots ?? {})) {
+      for (const v of Object.values(o?.values ?? {})) if (v && typeof v === 'object') delete v.omit;
+    }
     return withForm(schema, variation, f);
-  }, [preview, omittedIds, form, schema, variation]);
+  }, [preview, omittedIds, omittedChoiceIds, form, schema, variation]);
   const model = useMemo(() => {
     try { return buildFormModel(preview, { variation }); } catch (e) { return { error: e.message, problems: [{ level: 'error', text: e.message }] }; }
   }, [preview, variation]);
@@ -392,6 +399,11 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
       out.push(`${parts.join(', ')} { filter: grayscale(1); }`);
       out.push(`${parts.join(', ')} { color: #8a8f9c !important; }`); // inherited by what's inside
     }
+    if (mode === 'edit' && omittedChoiceIds.length) {
+      // An omitted menu value: struck through and grey, still clickable to edit.
+      const sel = omittedChoiceIds.map(attr).map((id) => `.fe-canvas [id="c-${id}"]`);
+      out.push(`${sel.join(', ')} { filter: grayscale(1); opacity: 0.55; text-decoration: line-through; }`);
+    }
     if (mode === 'edit' && showAll && model.items instanceof Map) {
       let start;
       try { start = evaluate(model, emptyResponses(model)); } catch { start = null; }
@@ -414,7 +426,7 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
       }
     }
     return out.join('\n');
-  }, [sel, mode, showAll, model, omittedIds]);
+  }, [sel, mode, showAll, model, omittedIds, omittedChoiceIds]);
 
   const startPick = (label, fn) => setPicking({ label, apply: fn });
   // Dragging a question (by its grip, or from the outline) onto a choice of
@@ -1203,6 +1215,8 @@ function Inspector({ tables, schema, className, variation, loc, menus, apply, se
   let fields = tableFields(loc.table);
   // The header shows the title and id, so the list leaves them out.
   fields = fields.filter((f) => !IN_HEAD.has(f.name) && !(loc.table === 'values' && f.readonly));
+  // Ordered scale belongs to the whole enumeration (the Tables view sets it), not one menu value.
+  if (loc.table === 'values') fields = fields.filter((f) => f.name !== 'ordered');
   if (loc.table === 'items') {
     fields = fields.filter((f) => f.name !== 'kind');
     if (kind === 'text') fields = fields.filter((f) => !QUESTION_ONLY.has(f.name) && f.name !== 'see_also');
@@ -1265,6 +1279,32 @@ function Inspector({ tables, schema, className, variation, loc, menus, apply, se
 
       <section className="fe-panel">
         <h3>Settings</h3>
+        {kind === 'choice' && loc.question && (() => {
+          const q = tables.items.find((r) => r.name === loc.question && (r.kind || 'question') === 'question');
+          if (!q) return null;
+          const value = loc.id.slice(loc.id.indexOf('=') + 1);
+          const on = ids(q.omit_choices).includes(value);
+          const picked = ids(q.selected).includes(value);
+          return (
+            <>
+              <div className="fe-field fe-inline">
+                <span className="fe-label">Selected at start</span>
+                <div className="fe-control">
+                  <input type="checkbox" aria-label="Selected at start" checked={picked} onChange={() => apply((t) => toggleDefault(t, schema, className, loc.id))} />
+                  <span className="muted fe-yesno">{picked ? 'Yes' : 'No'}</span>
+                </div>
+                <FieldHelp f={SELECTED_CHOICE} />
+              </div>
+              <div className="fe-field fe-inline">
+                <span className="fe-label">Omit</span>
+                <div className="fe-control">
+                  <input type="checkbox" aria-label="Omit" checked={on} onChange={(e) => apply((t) => toggleOmitChoice(t, loc.id, e.target.checked))} />
+                </div>
+                <FieldHelp f={OMIT_CHOICE} />
+              </div>
+            </>
+          );
+        })()}
         {fields.map((f) => (
           <FieldEditor
             key={f.name}
@@ -1463,6 +1503,17 @@ function InspectorHead({ loc, row, kind, canTitle, canRename, onTitle, onRename,
 
 // The sidebar's own names for some of the Form tab's columns.
 const SIDEBAR_TITLE = { help: 'Link to info/advice/alert/document' };
+const SELECTED_CHOICE = {
+  title: 'Selected at start',
+  description: 'Whether this choice is picked when the form opens, for this question alone. A click on a chip or option '
+    + 'on the form switches it too. For a question that takes one answer, picking one choice unpicks the others.',
+};
+const OMIT_CHOICE = {
+  title: 'Omit',
+  description: 'Leave this choice off this question on the form. The value stays in the schema, and other questions '
+    + 'that share the menu still offer it. In Edit mode it stays on the form, struck through, so it can be put back. '
+    + 'The Tables view lists it in the question\'s Omitted choices.',
+};
 const EMBEDDED_IN = {
   title: 'Embedded in',
   description: 'The question and choice this question sits after, shown only while that choice is picked. '

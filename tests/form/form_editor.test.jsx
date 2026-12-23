@@ -669,6 +669,35 @@ describe('the form editor page', () => {
     expect(date).not.toContain('Rows');
   });
 
+  test('a menu value\'s panel has Omit (for its question alone) and no Ordered scale', () => {
+    const sent = [];
+    mount({ onChange: (name, f) => sent.push({ [name]: f }) });
+    const id = 'IDANSKAI=yes';
+    // Two clicks: the chip's start-up pick goes on and off again, and the value is selected.
+    click(host.querySelector(`.fe-canvas [id="c-${id}"]`));
+    click(host.querySelector(`.fe-canvas [id="c-${id}"]`));
+    expect(shownId()).toBe(id);
+    const labels = () => [...inspector().querySelectorAll('.fe-label')].map((l) => l.textContent);
+    expect(labels()).not.toContain('Ordered scale');
+    expect(labels()).toContain('Omit');
+    // Selected at start shows (and switches) the question's own start-up pick of this value.
+    const field = (name) => [...inspector().querySelectorAll('.fe-field')].find((f) => f.querySelector('.fe-label')?.textContent === name);
+    expect(field('Selected at start').textContent).toContain('No');
+    click(host.querySelector(`.fe-canvas [id="c-${id}"]`));
+    expect(field('Selected at start').querySelector('input').checked).toBe(true);
+    expect(field('Selected at start').textContent).toContain('Yes');
+    act(() => field('Selected at start').querySelector('input').click());
+    expect(field('Selected at start').textContent).toContain('No');
+    const tick = () => [...inspector().querySelectorAll('.fe-field')].find((f) => f.querySelector('.fe-label')?.textContent === 'Omit').querySelector('input');
+    act(() => tick().click());
+    expect(sent.at(-1).bail_options.slots.IDANSKAI.values.yes.omit).toBe(true);
+    // Still on the form in Edit mode, struck through.
+    expect(host.querySelector(`.fe-canvas [id="c-${id}"]`)).toBeTruthy();
+    expect(host.querySelector('.fe-canvas style').textContent).toContain(`[id="c-${id}"]`);
+    act(() => tick().click());
+    expect(sent.at(-1).bail_options.slots.IDANSKAI?.values?.yes?.omit).toBeUndefined();
+  });
+
   test('while a question is dragged, questions shrink to their header, but for the one under the pointer', async () => {
     mount();
     const fire = (el, type) => act(() => { el.dispatchEvent(new Event(type, { bubbles: true, cancelable: true })); });

@@ -174,6 +174,7 @@ classes:
       - follows_value
       - initially
       - selected
+      - omit_choices
       - finish_button
       - help
       - placeholder
@@ -279,6 +280,9 @@ classes:
       selected:
         name: selected
         rank: 15
+      omit_choices:
+        name: omit_choices
+        rank: 16
       see_also:
         name: see_also
         rank: 19
@@ -828,6 +832,22 @@ slots:
       belong to this question alone, so a menu that several questions share
       (country of birth, country of residence ...) can start differently in
       each. In the visual form editor, click a value on the form to pick it.
+    multivalued: true
+    annotations:
+      menu:
+        tag: menu
+        value: item_values
+      column_width:
+        tag: column_width
+        value: 140
+  omit_choices:
+    name: omit_choices
+    title: Omitted choices
+    description: >-
+      The question's menu values that the form leaves off. They belong to this
+      question alone, so a menu that several questions share can be shortened
+      for one of them; the values stay in the schema. In the visual form
+      editor, select a value and tick Omit.
     multivalued: true
     annotations:
       menu:
