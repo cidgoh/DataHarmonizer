@@ -1096,10 +1096,11 @@ function OutlineTree({ tables, title, menus, sel, onSelect, apply, loc, onSelect
         <button className="btn small" onClick={() => add('text')} title="Add a text block after the selection">+ Text</button>
         <button className="btn small" onClick={() => add('reference')} title="Add a reference after the selection">+ Reference</button>
         <button className="btn small" onClick={() => {
-          const r = addSection(tables, { parent: isSection ? loc.id : '' });
+          // After the selected section (or the section of the selected item), at its level; after the form, first.
+          const r = addSection(tables, { after: sel === FORM_ID ? FORM_ID : isSection ? loc.id : isItem ? section || null : null });
           apply(r.tables);
           onSelectAfter(r.name);
-        }} title="Add a section (inside the selected section)">+ Section</button>
+        }} title="Add a section after the selected one, at the same level">+ Section</button>
       </div>
       <ul className="fe-tree">
         <li>

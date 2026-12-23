@@ -243,6 +243,30 @@ describe('form details, sections and problems in the editor', () => {
     expect(removeSection(t, j).sections.some((s) => s.name === r.name)).toBe(false);
   });
 
+  test('a new section goes after the selected section, at its level, past its parts; after the form, first', () => {
+    const t = fresh();
+    const top = t.sections.filter((x) => !x.parent).map((x) => x.name);
+    const order = (tb) => tb.sections.filter((x) => !x.parent).map((x) => x.name);
+    // bail_form holds parts: the new one goes after them, as bail_form's sibling.
+    const r1 = addSection(t, { after: 'bail_form' });
+    const row1 = r1.tables.sections[r1.index];
+    expect(row1.parent ?? '').toBe(t.sections.find((x) => x.name === 'bail_form').parent ?? '');
+    const kids = t.sections.filter((x) => x.parent === 'bail_form').map((x) => r1.tables.sections.findIndex((y) => y.name === x.name));
+    expect(Math.max(-1, ...kids)).toBeLessThan(r1.index);
+    if (!row1.parent) expect(order(r1.tables).indexOf(r1.name)).toBe(top.indexOf('bail_form') + 1);
+    // A part: next to it, in the same parent.
+    const part = t.sections.find((x) => x.parent);
+    const r2 = addSection(t, { after: part.name });
+    expect(r2.tables.sections[r2.index].parent).toBe(part.parent);
+    expect(r2.index).toBeGreaterThan(r2.tables.sections.findIndex((x) => x.name === part.name));
+    // After the form: the first top-level section.
+    const r3 = addSection(t, { after: FORM_ID });
+    expect(order(r3.tables)[0]).toBe(r3.name);
+    // Nothing selected: at the end.
+    const r4 = addSection(t, {});
+    expect(order(r4.tables).at(-1)).toBe(r4.name);
+  });
+
   test('a question can be placed before or after another in its own section', () => {
     const t = fresh();
     const inSec = t.items.filter((r) => r.section === 'section_1' && r.kind === 'question' && !r.follows).map((r) => r.name);
