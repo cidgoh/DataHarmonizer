@@ -219,3 +219,7 @@ html.fe-embedded-page, html.fe-embedded-page body, html.fe-embedded-page #form-r
 
 /* A whole-number setting (rows, columns): three digits wide. */
 .fe-number { width: calc(3ch + 28px); }
+
+/* Messages: the link pulldown on a line of its own, "or make a new …" under it. */
+.fe-link-message { display: flex; flex-direction: column; gap: 6px; }
+.fe-link-message > select { width: 100%; }

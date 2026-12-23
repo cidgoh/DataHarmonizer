@@ -665,6 +665,16 @@ describe('the form editor page', () => {
     expect(date).not.toContain('Rows');
   });
 
+  test('a question\'s help messages are linked in one place: the Messages section', () => {
+    mount();
+    click(host.querySelector('.fe-canvas [data-element="IDAQ14HD"]'));
+    const labels = [...inspector().querySelectorAll('.fe-label')].map((l) => l.textContent);
+    expect(labels).not.toContain('Link to info/advice/alert/document');
+    const link = inspector().querySelector('.fe-link-message select');
+    expect(link.options[0].textContent).toBe('Link to info/advice/alert/document…');
+    expect(inspector().querySelector('.fe-link-message .fe-row').textContent).toMatch(/or make a new/);
+  });
+
   test('a text block\'s or reference\'s side panel has none of a question\'s answer settings', () => {
     mount();
     const t = fresh();

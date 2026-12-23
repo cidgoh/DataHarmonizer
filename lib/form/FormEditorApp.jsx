@@ -1159,6 +1159,8 @@ function Inspector({ tables, schema, className, variation, loc, menus, apply, se
   const testStarts = new Set(tests.map((g) => g.start));
   const actsOnly = acts.filter((g) => !testStarts.has(g.start));
   const canLink = loc.table === 'items' && kind !== 'reference' && kind !== 'button' || loc.table === 'values';
+  // Help messages are linked, made and unlinked in the Messages section below, so not here too.
+  if (canLink) fields = fields.filter((f) => f.name !== 'help');
   const msgs = kind === 'message' ? [] : messagesFor(tables, loc);
 
   const newRule = () => {
@@ -1263,16 +1265,18 @@ function LinkMessage({ menus, linked, onLink, onNew }) {
   const [style, setStyle] = useState('info');
   const options = menus.messages.filter((m) => !linked.includes(m.id));
   return (
-    <div className="fe-row fe-link-message">
+    <div className="fe-link-message">
       <GroupedSelect options={options} value="" placeholder="Link to info/advice/alert/document…" onChange={(v) => v && onLink(v)} />
-      <span className="muted">or new</span>
-      <select value={style} onChange={(e) => setStyle(e.target.value)} aria-label="New message style">
-        <option value="info">info</option>
-        <option value="advice">advice</option>
-        <option value="alert">alert</option>
-        <option value="document">document</option>
-      </select>
-      <button className="btn small" onClick={() => onNew(style)}>+ New</button>
+      <div className="fe-row">
+        <span className="muted">or make a new</span>
+        <select value={style} onChange={(e) => setStyle(e.target.value)} aria-label="New message style">
+          <option value="info">info</option>
+          <option value="advice">advice</option>
+          <option value="alert">alert</option>
+          <option value="document">document</option>
+        </select>
+        <button className="btn small" onClick={() => onNew(style)}>+ New</button>
+      </div>
     </div>
   );
 }
