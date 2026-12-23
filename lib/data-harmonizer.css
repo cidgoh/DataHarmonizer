@@ -482,6 +482,11 @@ td.hide {
 .form-tab-menu-list button { border: 0; background: none; text-align: left; padding: 4px 12px; font-size: 0.875rem; }
 .form-tab-menu-list button:hover:not(:disabled) { background: #e9ecef; }
 .form-tab-menu-list button.danger { color: #c62828; }
+.form-tab-menu-list button[hidden] { display: none; }
+.form-tab-menu-sep { display: block; height: 1px; margin: 4px 0; background: #dee2e6; }
+/* The view in use: a tick before it. */
+.form-tab-menu-list button[data-view]::before { content: ""; display: inline-block; width: 1.1em; }
+.form-tab-menu-list button[data-view].active::before { content: "✓"; }
 .form-tab-menu-list button:disabled { color: #adb5bd; }
 .form-tab-help-btn { margin-left: auto; }
 .form-tab-editor-tools { display: inline-flex; align-items: center; gap: 6px; padding-left: 8px; border-left: 1px solid #dee2e6; }

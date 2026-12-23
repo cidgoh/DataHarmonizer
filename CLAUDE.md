@@ -80,10 +80,12 @@ Yarn is the package manager.
   answers its `FORM_READY` with the schema, and takes each edit from its
   `FORM_EDITOR_CHANGE` message (`lib/form/load.js`); the tab's bar holds the
   editor's controls (`FORM_EDITOR_STATE` up, `FORM_EDITOR_COMMAND` down), so
-  the framed editor has no bar of its own. The Tables view's second row
-  (Sections, Question choices, Rules, Messages) is switched off by
-  `SECOND_TIER = false` in `FormTab.js` (the Visual view edits them); a
-  problem there opens the Visual view and sends `{cmd: 'select', value: id}`. Inside the frame, scroll with
+  the framed editor has no bar of its own. Visual / Tables is chosen at the
+  bottom of the tab's Menu; the tab opens on Visual. The Tables view's second
+  row (Form details, Sections, Question choices, Rules, Messages) can be
+  hidden with `SECOND_TIER = false` in `FormTab.js` (on now); hidden, a
+  problem there opens the Visual view and sends `{cmd: 'select', value: id}`.
+  In Visual, Menu > Form details… lends the details panel to a dialog. Inside the frame, scroll with
   `scrollToElement()` (FormApp.jsx), never `scrollIntoView()`, which also
   scrolls Schema Builder's page. Tests are in `tests/form/`.
   `SHOW_FORM_TAB` at the top of `lib/SchemaEditor.js` turns the Form tab off

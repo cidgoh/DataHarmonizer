@@ -42,8 +42,8 @@ const bail = (opts) => makeTab('web/templates/bail_options/schema.yaml', 'bail_o
 
 describe('Form tab validation', () => {
   test('with the second row of tables off, a problem in Rules opens the Visual view on that rule', () => {
-    localStorage.setItem('dh-form-tab-view', 'tables');
     const { tab } = bail({ secondTier: false });
+    act(() => tab.setView('tables'));
     expect(document.querySelector('.form-tab-tier-detail').hidden).toBe(true);
     expect(tab.view).toBe('tables');
     act(() => tab.goTo(0));
@@ -54,7 +54,6 @@ describe('Form tab validation', () => {
     frame.contentWindow.postMessage = (m) => sent.push(m);
     act(() => window.dispatchEvent(new MessageEvent('message', { source: frame.contentWindow, data: { type: 'dh-form-editor-state', state: { problems: 16 } } })));
     expect(sent).toEqual([{ type: 'dh-form-editor-command', cmd: 'select', value: 'rule:r_c_103' }]);
-    localStorage.removeItem('dh-form-tab-view');
   });
 
   test('Bail Options: every problem is on the Rules cell that names something missing', () => {

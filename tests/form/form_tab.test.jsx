@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { act } from 'react';
 import YAML from 'yaml';
+import $ from 'jquery';
 import { FormTab } from '@/lib/form/FormTab.js';
 import { dhAlert } from '@/lib/utils/dialog';
 
@@ -20,7 +21,6 @@ beforeAll(() => {
 });
 
 function makeTab(view = 'tables') {
-  localStorage.setItem('dh-form-tab-view', view);
   document.body.innerHTML = '<ul id="data-harmonizer-tabs"></ul><div id="data-harmonizer-grid"></div>';
   const store = new Map([['form_test', structuredClone(YAML.parse(yamlText).extensions.forms.value)]]);
   const se = {
@@ -37,6 +37,7 @@ function makeTab(view = 'tables') {
   act(() => tab.ensure());
   document.getElementById('form-tab-pane').classList.add('active');
   act(() => tab.refresh());
+  if (view === 'tables') act(() => tab.setView('tables'));
   return { tab, se, store };
 }
 
@@ -47,17 +48,20 @@ describe('Form tab', () => {
     expect(frame).toBeTruthy();
     expect(frame.getAttribute('src')).toMatch(/^form_editor\.html\?from=schema-builder&embedded=1/);
     expect(document.getElementById('form-tab-tiers').style.display).toBe('none');
-    // Menu holds Form details (which renames too), New form and Delete form; Help is last on the bar.
+    // Menu holds Form details (which renames too), New form, Delete form, then the two views;
+    // Help is last on the bar.
     const menu = document.querySelector('.form-tab-menu-list');
     expect(menu.hidden).toBe(true);
     act(() => document.getElementById('form-tab-menu').click());
     expect(menu.hidden).toBe(false);
-    expect([...menu.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Form details…', 'New form…', 'Delete form']);
+    const shownItems = () => [...menu.querySelectorAll('button')].filter((b) => !b.hidden).map((b) => b.textContent);
+    expect(shownItems()).toEqual(['Form details…', 'New form…', 'Delete form', 'Visual view', 'Tables view']);
     expect(document.getElementById('form-tab-menu-details').disabled).toBe(false);
+    expect(menu.querySelector('[data-view="visual"]').getAttribute('aria-checked')).toBe('true');
     act(() => document.body.click());
     expect(menu.hidden).toBe(true);
     expect(document.querySelector('.form-tab-bar').lastElementChild.id).toBe('form-tab-help');
-    expect(document.querySelector('.form-tab-views [data-view="visual"]').getAttribute('aria-checked')).toBe('true');
+    expect(document.querySelector('.form-tab-views')).toBeNull(); // no switch on the bar
     // The editor says it is ready: it gets the schema as Schema Builder has it.
     const sent = [];
     frame.contentWindow.postMessage = (m) => sent.push(m);
@@ -91,13 +95,20 @@ describe('Form tab', () => {
     from(frame.contentWindow, { type: 'dh-form-editor-change', name: 'other', form: { title: 'y' } });
     expect(store.get('form_test').intake.title).toBe('Edited in the frame');
     expect(store.get('form_test').other).toBeUndefined();
-    // Tables: the tables show the edited form, and the choice is remembered.
-    act(() => document.querySelector('.form-tab-views [data-view="tables"]').click());
+    // Tables, from the Menu: the tables show the edited form; Form details is a tab there, not on the Menu.
+    act(() => document.getElementById('form-tab-menu').click());
+    act(() => menu.querySelector('[data-view="tables"]').click());
     expect(document.querySelector('#form-tab-visual .form-tab-frame')).toBeNull();
     expect(document.getElementById('form-tab-tiers').style.display).toBe('');
     expect(document.getElementById('form-tab-title').value).toBe('Edited in the frame');
-    expect(localStorage.getItem('dh-form-tab-view')).toBe('tables');
     expect(tab.view).toBe('tables');
+    act(() => document.getElementById('form-tab-menu').click());
+    expect(shownItems()).toEqual(['New form…', 'Delete form', 'Visual view', 'Tables view']);
+    expect(menu.querySelector('[data-view="tables"]').getAttribute('aria-checked')).toBe('true');
+    act(() => document.body.click());
+    // Back on the Form tab, it opens on Visual again.
+    act(() => $('#form-tab-btn').trigger('shown.bs.tab'));
+    expect(tab.view).toBe('visual');
   });
 
   test('shows the form in two tiers', () => {
@@ -113,26 +124,31 @@ describe('Form tab', () => {
     expect(document.getElementById('form-tab-problems').disabled).toBe(true); // nothing to list
   });
 
-  test('Form details, a dialog from the Menu, holds the form settings and its name', () => {
+  test('Form details: the second tier\'s first tab in Tables, a dialog from the Menu in Visual', () => {
     const { tab, store } = makeTab();
     const pills = [...document.querySelectorAll('[data-tier="detail"] [data-table]')].map((a) => a.textContent);
-    expect(pills).toEqual(['Sections', 'Question choices', 'Rules', 'Messages']);
-    expect(document.querySelector('[data-tier="detail"] .active').dataset.table).toBe('sections');
+    expect(pills).toEqual(['Form details', 'Sections', 'Question choices', 'Rules', 'Messages']);
+    expect(document.querySelector('[data-tier="detail"] .active').dataset.table).toBe('details');
     expect([...document.querySelectorAll('[data-tier="top"] [data-table]')].map((a) => a.textContent)).toEqual(['Questions and text']);
     const dlg = document.getElementById('form-tab-details-dialog');
     const details = document.getElementById('form-tab-table-details');
-    expect(dlg.contains(details)).toBe(true);
+    // In Tables, it is a tab of the second tier.
+    expect(details.closest('.form-tab-tier-detail')).toBeTruthy();
+    expect(details.style.display).toBe('');
     // The pane's parts sit inside the tab, in order: the Visual view's box too.
     const ft = document.querySelector('#form-tab-pane > .form-tab');
     expect([...ft.children].map((c) => c.id || c.className)).toEqual(['form-tab-bar', 'form-tab-message', 'form-tab-tiers', 'form-tab-visual', 'form-tab-details-dialog']);
-    expect(dlg.querySelector('.form-tab-details-box').contains(details)).toBe(true);
     for (const id of ['form-tab-class', 'form-tab-title', 'form-tab-version', 'form-tab-description', 'form-tab-choices-as', 'form-tab-rand-questions', 'form-tab-rand-choices', 'form-tab-menu-beside', 'form-tab-name']) {
       expect(details.contains(document.getElementById(id))).toBe(true);
     }
+    // In Visual, the Menu lends the same fields to a dialog.
+    act(() => tab.setView('visual'));
     expect(dlg.hidden).toBe(true);
     act(() => document.getElementById('form-tab-menu').click());
     act(() => document.getElementById('form-tab-menu-details').click());
     expect(dlg.hidden).toBe(false);
+    expect(dlg.querySelector('.form-tab-details-box').contains(details)).toBe(true);
+    expect(details.style.display).toBe('');
     // The description shows in full, as html with safe tags only.
     const desc = document.getElementById('form-tab-description');
     expect(desc.textContent).toBe('(none)');
@@ -159,7 +175,11 @@ describe('Form tab', () => {
     expect(menuText()).toEqual(['Clinic intake (clinic_intake)']);
     act(() => document.getElementById('form-tab-details-close').click());
     expect(dlg.hidden).toBe(true);
+    expect(details.closest('.form-tab-tier-detail')).toBeTruthy(); // back in its tab
+    act(() => tab.setView('tables'));
+    expect(details.style.display).toBe('');
     act(() => document.querySelector('[data-tier="detail"] [data-table="values"]').click());
+    expect(details.style.display).toBe('none');
     expect(document.querySelector('.form-tab-all').style.display).toBe('');
   });
 
