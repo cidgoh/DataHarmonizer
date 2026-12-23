@@ -122,6 +122,10 @@ describe('Form tab', () => {
     const dlg = document.getElementById('form-tab-details-dialog');
     const details = document.getElementById('form-tab-table-details');
     expect(dlg.contains(details)).toBe(true);
+    // The pane's parts sit inside the tab, in order: the Visual view's box too.
+    const ft = document.querySelector('#form-tab-pane > .form-tab');
+    expect([...ft.children].map((c) => c.id || c.className)).toEqual(['form-tab-bar', 'form-tab-message', 'form-tab-tiers', 'form-tab-visual', 'form-tab-details-dialog']);
+    expect(dlg.querySelector('.form-tab-details-box').contains(details)).toBe(true);
     for (const id of ['form-tab-class', 'form-tab-title', 'form-tab-version', 'form-tab-description', 'form-tab-choices-as', 'form-tab-rand-questions', 'form-tab-rand-choices', 'form-tab-menu-beside', 'form-tab-name']) {
       expect(details.contains(document.getElementById(id))).toBe(true);
     }
