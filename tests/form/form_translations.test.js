@@ -121,3 +121,17 @@ test('the Translations tab lists a form\'s text under Forms, and writes into the
   expect(hello.title).toBe('Hi');
   expect(hello.description).toBe('<p>Hello</p>');
 });
+
+test('each form text names the section it sits in (shown in the slot group column)', () => {
+  const e = formTextEntries(form());
+  const at = (kind, key, field) => e.find((x) => x.kind === kind && x.key === key && x.field === field);
+  const intro = form().sections.find((s) => s.name === 'intro');
+  const introTitle = intro.title || 'intro';
+  expect(at('text block', 'hello', 'text').group).toBe(introTitle);
+  expect(at('section', 'intro', 'title').group).toBe('');
+  expect(at('section', 'inner', 'title').group).toBe('Introduction');
+  expect(at('question', 'colour', 'prompt').group).toBe('Introduction');
+  expect(at('menu value', 'colour=red', 'label').group).toBe('Introduction');
+  expect(at('form', '', 'title').group).toBe('');
+  expect(at('message', 'm1', 'description').group).toBe('');
+});

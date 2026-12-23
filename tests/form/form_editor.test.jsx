@@ -1182,6 +1182,22 @@ describe('the form editor page', () => {
     expect(shownId()).toBe('IDAQ14HD');
   });
 
+  test('translations made in the Translations tab reach the editor, so its next edit keeps them', () => {
+    let send = null;
+    const sent = [];
+    const remote = { onState: () => {}, subscribe: (fn) => { send = fn; return () => { send = null; }; } };
+    mount({ embedded: true, remote, onChange: (name, f) => sent.push(f) });
+    const locales = { fr: { parts: { section_1: { title: 'Partie un' } } } };
+    act(() => send('locales', { name: 'bail_options', locales }));
+    // An edit after that sends the form with those translations, not the older ones.
+    click(host.querySelector('.fe-canvas [data-element="IDAU1OII"] [data-edit-tool="required"]'));
+    expect(sent.at(-1).locales).toEqual(locales);
+    // Another form's translations are not taken.
+    act(() => send('locales', { name: 'other_form', locales: { de: {} } }));
+    click(host.querySelector('.fe-canvas [data-element="IDAU1OII"] [data-edit-tool="required"]'));
+    expect(sent.at(-1).locales).toEqual(locales);
+  });
+
   test('in the Form tab, the tab\'s bar holds its controls: no bar of its own', () => {
     const states = [];
     let send = null;

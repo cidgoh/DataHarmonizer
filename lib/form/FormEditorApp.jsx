@@ -187,7 +187,14 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
   const stored = formsOf(schema)[variation] ?? {};
   const className = stored.class && schema.classes?.[stored.class] ? stored.class : formClasses(schema)[0]?.name;
   // Questions sit in their slot group's section, as on the Form tab.
-  const base = useMemo(() => reconcileGroups(stored, schema, className), [stored, schema, className]);
+  // Translations made outside the editor (the Form tab's host) replace the form's locales.
+  const [locales, setLocales] = useState(undefined);
+  const base = useMemo(() => {
+    const b = reconcileGroups(stored, schema, className);
+    if (locales === undefined) return b;
+    const { locales: _old, ...rest } = b;
+    return locales ? { ...rest, locales } : rest;
+  }, [stored, schema, className, locales]);
   const [hist, setHist] = useState(() => ({ past: [], now: formToTables(base, schema, className), future: [] }));
   const tables = hist.now;
   const apply = useCallback((fn) => setHist((h) => {
@@ -652,6 +659,7 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
     else if (cmd === 'undo') undo();
     else if (cmd === 'redo') redo();
     else if (cmd === 'problems') setShowProblems((x) => !x);
+    else if (cmd === 'locales' && value?.name === variation) setLocales(value.locales && typeof value.locales === 'object' ? structuredClone(value.locales) : null);
   };
   useEffect(() => remote?.subscribe((cmd, value) => commands.current(cmd, value)), [remote]);
   useEffect(() => {
