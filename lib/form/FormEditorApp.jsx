@@ -1585,14 +1585,15 @@ function FieldEditor({ f, row, value, onChange, menus, select, startPick, onEdit
     return inline(<span className="fe-locked" title="A question is a field of the table: set in Schema Builder.">{String(value ?? '') || '(none)'}</span>);
   }
   if (f.html) {
-    return (
-      <div className="fe-field">
-        {label}
-        <div className="fe-html" role="button" tabIndex={0} onClick={onEditHtml} onKeyDown={(e) => (e.key === 'Enter' ? onEditHtml() : null)} title="Click to edit">
-          {value ? <Html text={value} /> : <span className="muted">(none)</span>}
-        </div>
+    const box = (
+      <div className="fe-html" role="button" tabIndex={0} onClick={onEditHtml} onKeyDown={(e) => (e.key === 'Enter' ? onEditHtml() : null)} title="Click to edit">
+        {value ? <Html text={value} /> : <span className="muted">(none)</span>}
       </div>
     );
+    // A message's text is its main content and gets the panel's width; other html (a hint, a
+    // description) sits on its name's line, like the other settings.
+    if (f.name === 'content') return <div className="fe-field">{label}{box}</div>;
+    return inline(box);
   }
   if (f.range === 'boolean') {
     return inline(<input type="checkbox" aria-label={title} checked={value === true || value === 'true'} disabled={f.readonly} onChange={(e) => onChange(e.target.checked)} />);

@@ -693,6 +693,10 @@ describe('the form editor page', () => {
     const labels = () => [...inspector().querySelectorAll('.fe-label')].map((l) => l.textContent);
     expect(labels()).not.toContain('Ordered scale');
     expect(labels()).toContain('Omit');
+    // The Hint box sits on its name's line.
+    const hint = [...inspector().querySelectorAll('.fe-field')].find((f) => f.querySelector(':scope > .fe-label')?.textContent === 'Hint');
+    expect(hint.classList.contains('fe-inline')).toBe(true);
+    expect(hint.querySelector(':scope > .fe-control > .fe-html')).toBeTruthy();
     // Selected at start shows (and switches) the question's own start-up pick of this value.
     const field = (name) => [...inspector().querySelectorAll('.fe-field')].find((f) => f.querySelector('.fe-label')?.textContent === name);
     expect(field('Selected at start').textContent).toContain('No');
