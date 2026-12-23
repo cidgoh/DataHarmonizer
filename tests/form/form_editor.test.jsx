@@ -669,6 +669,25 @@ describe('the form editor page', () => {
     expect(date).not.toContain('Rows');
   });
 
+  test('an embedded question\'s panel says where it sits in one read-only line; others say nothing', () => {
+    mount();
+    const qs = () => host.querySelector('.fe-canvas');
+    const labels = () => [...inspector().querySelectorAll('.fe-label')].map((l) => l.textContent);
+    click(qs().querySelector('[data-element="IDAQ14HD"]'));
+    expect(labels()).not.toContain('Embedded in');
+    expect(labels()).not.toContain('Embedded in question');
+    // One that follows IDA5J0HE=yes.
+    const name = Object.entries(form.slots).find(([, v]) => v.follows === 'IDA5J0HE=yes')[0];
+    click(qs().querySelector(`[data-element="${name}"]`));
+    expect(labels()).toContain('Embedded in');
+    expect(labels()).not.toContain('Embedded after choice');
+    const line = inspector().querySelector('.fe-embedded-in');
+    expect(line.textContent).toMatch(/^IDA5J0HE: .*, after the choice yes$/);
+    expect(line.closest('.fe-field').querySelector('select, input')).toBeNull();
+    click(line.querySelector('button.link'));
+    expect(inspector().querySelector('.fe-head-id').textContent).toContain('IDA5J0HE');
+  });
+
   test('a question\'s help messages are linked in one place: the Messages section', () => {
     mount();
     click(host.querySelector('.fe-canvas [data-element="IDAQ14HD"]'));

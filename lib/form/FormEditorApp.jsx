@@ -1161,6 +1161,9 @@ function Inspector({ tables, schema, className, variation, loc, menus, apply, se
   const canLink = loc.table === 'items' && kind !== 'reference' && kind !== 'button' || loc.table === 'values';
   // Help messages are linked, made and unlinked in the Messages section below, so not here too.
   if (canLink) fields = fields.filter((f) => f.name !== 'help');
+  // Embedding is done by drag and drop on the form: the panel only says where a question sits,
+  // in one read-only line (in place of the two columns, which the tables still keep), and only when embedded.
+  fields = fields.filter((f) => f.name !== 'follows_value' && (f.name !== 'follows' || row.follows));
   const msgs = kind === 'message' ? [] : messagesFor(tables, loc);
 
   const newRule = () => {
@@ -1202,6 +1205,7 @@ function Inspector({ tables, schema, className, variation, loc, menus, apply, se
             startPick={startPick}
             onEditHtml={() => editHtml(loc.table, loc.index, f.name, `${f.title} of ${loc.id}`, f.name === (loc.table === 'values' ? 'label' : 'content') ? loc.id : null)}
             locked={kind === 'question' && f.name === 'section'}
+            embedded={f.name === 'follows'}
           />
         ))}
       </section>
@@ -1387,6 +1391,12 @@ function InspectorHead({ loc, row, kind, canTitle, canRename, onTitle, onRename,
 
 // The sidebar's own names for some of the Form tab's columns.
 const SIDEBAR_TITLE = { help: 'Link to info/advice/alert/document' };
+const EMBEDDED_IN = {
+  title: 'Embedded in',
+  description: 'The question and choice this question sits after, shown only while that choice is picked. '
+    + 'To move it, drag it by its handle onto another question\'s choice, or onto its section to take it out. '
+    + 'The Tables view keeps these as Embedded in question and Embedded after choice.',
+};
 
 /**
  * A "?" beside a field: its help from the Form tab's own LinkML schema
@@ -1411,13 +1421,24 @@ function FieldHelp({ f }) {
   );
 }
 
-function FieldEditor({ f, row, value, onChange, menus, select, startPick, onEditHtml, locked = false }) {
-  const title = SIDEBAR_TITLE[f.name] ?? f.title;
-  const help = <FieldHelp f={f} />;
+function FieldEditor({ f, row, value, onChange, menus, select, startPick, onEditHtml, locked = false, embedded = false }) {
+  const title = embedded ? 'Embedded in' : SIDEBAR_TITLE[f.name] ?? f.title;
+  const help = <FieldHelp f={embedded ? EMBEDDED_IN : f} />;
   // A stacked field's name line: the name, then its "?" at the far right.
   const label = <div className="fe-label-row"><span className="fe-label">{title}</span>{help}</div>;
   // One line: the name, the control and, at the far right, the "?". Lists and html stack under the name.
   const inline = (control) => <div className="fe-field fe-inline"><span className="fe-label">{title}</span><div className="fe-control">{control}</div>{help}</div>;
+  if (embedded) {
+    const q = String(value);
+    const words = menus.questions.find((o) => o.id === q)?.label ?? q;
+    const choice = String(row.follows_value ?? '');
+    return inline(
+      <span className="fe-embedded-in">
+        <button className="link" onClick={() => select(q)} title="Select it">{words}</button>
+        {choice ? <>, after the choice <strong>{choice}</strong></> : <span className="muted">, after no choice</span>}
+      </span>,
+    );
+  }
   if (locked) {
     return inline(<span className="fe-locked" title="A question is a field of the table: set in Schema Builder.">{String(value ?? '') || '(none)'}</span>);
   }
