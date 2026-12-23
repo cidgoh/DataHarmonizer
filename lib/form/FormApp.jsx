@@ -660,7 +660,7 @@ function QuestionView({ q, ctx, number }) {
         : ctx.editTools && <div className="hint fe-hint-empty">Add a description</div>}
       <div className="answer">
         <Control q={q} ctx={ctx} disabled={!enabled} value={value} labelledBy={promptId} />
-        {constraintHint(q) && <div className="field-hint">{constraintHint(q)}</div>}
+        {constraintHint(q, ctx.model) && <div className="field-hint">{constraintHint(q, ctx.model)}</div>}
         {showProblem && <div className="field-problem" role="alert"><Icon name="alert" /> {problem}</div>}
         {attentionWhy && !showProblem && <div className="field-problem" role="alert"><Icon name="alert" /> {attentionWhy}</div>}
         {q.finishButton && (
@@ -705,7 +705,7 @@ function viewFromHash(model) {
   return model.kindOf(id) === 'section' ? { kind: 'section', id } : null;
 }
 
-function constraintHint(q) {
+function constraintHint(q, model = null) {
   const has = (v) => v !== undefined && v !== null && v !== '';
   if (q.kind === 'integer' || q.kind === 'decimal') {
     const what = q.kind === 'integer' ? 'A whole number' : 'A number';
@@ -717,7 +717,7 @@ function constraintHint(q) {
     return [has(q.minimum) && `From ${q.minimum}`, has(q.maximum) && `up to ${q.maximum}`].filter(Boolean).join(' ') + '.';
   }
   // A menu-only question needs no format hint; a typed answer does.
-  if (q.slot.structured_pattern?.syntax && q.kind !== 'enum') return describeStructuredPattern(q.slot);
+  if (q.slot.structured_pattern?.syntax && q.kind !== 'enum') return describeStructuredPattern(q.slot, model?.locale || model?.schema?.in_language);
   if (q.multivalued && q.kind !== 'enum') return 'Type a value and press Enter to add it; add as many as you need.';
   return '';
 }

@@ -682,5 +682,9 @@
   "load-data-schema-mismatch": {
     "en": "The data schema template file \"{{schema}}\" needs to be loaded first before this data file can be loaded.\n\nSelect the template via the \"File > Load template ...\" options.",
     "fr": "Le fichier de modèle de schéma de données « {{schema}} » doit être chargé avant ce fichier de données.\n\nSélectionnez le modèle via les options « Fichier > Charger le modèle... »."
-  }
+  },
+  "form-use-upper-case": {"en": "Use upper case.", "fr": "Utilisez des majuscules."},
+  "form-use-lower-case": {"en": "Use lower case.", "fr": "Utilisez des minuscules."},
+  "form-use-title-case": {"en": "Use Title Case (each word starts with a capital).", "fr": "Commencez chaque mot par une majuscule."},
+  "form-pattern-not-fit": {"en": "This doesn't fit: {{rule}}", "fr": "Ce n'est pas conforme : {{rule}}"}
 }
