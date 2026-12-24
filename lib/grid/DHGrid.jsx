@@ -725,7 +725,13 @@ export default function DHGrid({ hot }) {
                       (col?.editor && !['text', 'longtext', 'checkbox'].includes(col.editor) ? ' dhg-has-menu' : '') +
                       (model.isSearchHit(row, c) ? ' htSearchResult' : '') +
                       (hot.settings.cellClassName ? ' ' + (hot.settings.cellClassName(row, c) || '') : '');
-                    const Editor = isEditing ? EDITORS[info.meta?.editor ?? col.editor] : null;
+                    // A cell's own editor (from cells() or setCellMeta) wins. The cell
+                    // meta also carries the column's raw settings, where DataHarmonizer
+                    // gives a multivalued menu column editor 'text'; that one is not a
+                    // cell's own, so the column's resolved editor (multi) is used.
+                    const metaEditor = info.meta?.editor;
+                    const ownEditor = metaEditor && metaEditor !== hot.settings.columns?.[c]?.editor ? metaEditor : null;
+                    const Editor = isEditing ? EDITORS[ownEditor ?? col.editor] : null;
                     return (
                       <td
                         key={c}

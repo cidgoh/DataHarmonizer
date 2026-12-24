@@ -278,10 +278,29 @@ describe('Form tab', () => {
   });
 
 
-  test('a new form starts from the table\'s slot groups', () => {
+  // New form… asks in a dialog; here the dialog's fields are filled as a person would.
+  const answerNewForm = async (fill) => {
+    const { dhConfirm } = await import('@/lib/utils/dialog');
+    dhConfirm.mockImplementationOnce(async (html) => {
+      const box = document.createElement('div');
+      box.id = 'test-dialog';
+      box.innerHTML = html;
+      document.body.appendChild(box);
+      // The person answers after the dialog is up.
+      await new Promise((r) => setTimeout(r, 0));
+      fill?.(box);
+      return true;
+    });
+  };
+
+  test('a new form starts from the table\'s slot groups', async () => {
     const { tab, store } = makeTab();
-    vi.spyOn(window, 'prompt').mockReturnValue('short');
-    act(() => tab.newForm());
+    await answerNewForm(() => { document.getElementById('form-new-name').value = 'short'; });
+    await act(async () => { await tab.newForm(); });
+    // One table: the dialog names it and offers no choice.
+    expect(document.getElementById('form-new-class')).toBeNull();
+    expect(document.getElementById('test-dialog').textContent).toMatch(/Clinic visit/);
+    document.getElementById('test-dialog').remove();
     const f = store.get('form_test').short;
     expect(f.class).toBe('Visit');
     expect(f.sections.map((s) => s.title)).toEqual(['Who you are', 'Measurements', 'Other']);
@@ -289,6 +308,41 @@ describe('Form tab', () => {
     // New forms start with Menus beside text boxes on.
     expect(f.menu_beside_input).toBe(true);
     expect(document.getElementById('form-tab-menu-beside').checked).toBe(true);
+  });
+
+  test('with several tables, New form asks which one; the form\'s table then shows read-only', async () => {
+    const { tab, se, store } = makeTab();
+    const schema = YAML.parse(yamlText);
+    schema.classes.Followup = { name: 'Followup', title: 'Follow-up call', slots: ['person', 'notes'] };
+    const twoTables = YAML.stringify(schema);
+    se._buildSchemaYaml = () => ({ schema_name: 'form_test', yaml_string: twoTables });
+    act(() => tab.refresh());
+    await answerNewForm((box) => {
+      const sel = box.querySelector('#form-new-class');
+      expect([...sel.options].map((o) => o.value)).toEqual(['Visit', 'Followup']);
+      // The suggested name follows the picked table.
+      sel.value = 'Followup';
+      sel.dispatchEvent(new Event('change'));
+    });
+    await act(async () => { await tab.newForm(); });
+    expect(document.getElementById('form-new-name').value).toBe('Followup_form');
+    document.getElementById('test-dialog').remove();
+    const f = store.get('form_test').Followup_form;
+    expect(f.class).toBe('Followup');
+    expect(f.title).toBe('Follow-up call');
+    // Form details shows the table, and it can't be changed.
+    const cls = document.getElementById('form-tab-class');
+    expect(cls.value).toBe('Followup');
+    expect(cls.disabled).toBe(true);
+  });
+
+  test('a cancelled New form makes nothing', async () => {
+    const { tab, store } = makeTab();
+    const before = Object.keys(store.get('form_test'));
+    const { dhConfirm } = await import('@/lib/utils/dialog');
+    dhConfirm.mockImplementationOnce(async () => false);
+    await act(async () => { await tab.newForm(); });
+    expect(Object.keys(store.get('form_test'))).toEqual(before);
   });
 });
 

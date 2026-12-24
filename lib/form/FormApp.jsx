@@ -4,6 +4,7 @@
 // checked with DataHarmonizer's Validator.
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 // The visual form editor's Edit mode, or null: { pick(questionId, value)
 // selects a pulldown's value for editing instead of answering it;
@@ -45,9 +46,11 @@ const CHOOSE = '\u0000choose'; // pick.variation while a menu of forms waits for
  * controls the visual form editor draws on a question: where 'start' at the
  * far left of its header (before its number), 'end' at the right of its
  * line (after its help icons). With editTools, the red * marks what
- * the schema requires; without, what the form requires.
+ * the schema requires; without, what the form requires. inEditor: the
+ * form is drawn in the visual form editor, which leaves out the respondent's
+ * menu parts (Answers, Form and its help, the drawer's close button).
  */
-export default function FormPage({ schema, initial = {}, onOpenSchema, onSavePage, notice: outerNotice, reveal = false, initialView = null, editTools = null, editPick = null, editPlaceholder = null }) {
+export default function FormPage({ schema, initial = {}, onOpenSchema, onSavePage, notice: outerNotice, reveal = false, initialView = null, editTools = null, editPick = null, editPlaceholder = null, inEditor = false }) {
   const editing = useMemo(() => (editPick || editPlaceholder ? { pick: editPick, placeholder: editPlaceholder } : null), [editPick, editPlaceholder]);
   const allVariations = useMemo(() => formVariations(schema), [schema]);
   const menu = useMemo(() => (Array.isArray(initial.menu) && initial.menu.length ? initial.menu.map(String) : null), [initial.menu]);
@@ -118,12 +121,13 @@ export default function FormPage({ schema, initial = {}, onOpenSchema, onSavePag
       reveal={reveal}
       initialView={initialView}
       editTools={editTools}
+      inEditor={inEditor}
     />
     </EditPickContext.Provider>
   );
 }
 
-function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice, reveal = false, initialView = null, editTools = null }) {
+function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice, reveal = false, initialView = null, editTools = null, inEditor = false }) {
   const { form } = model;
   const [responses, setResponses] = useState(() => emptyResponses(model));
   const [notes, setNotes] = useState([]); // messages shown in the side panel
@@ -251,6 +255,23 @@ function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice, reveal
   // The menu and the Back/Next order: top-level sections, each followed by
   // its parts when it shows them as pages.
   const nav = shownTop.flatMap((s) => [{ s, depth: 0 }, ...partsOf(s).map((k) => ({ s: k, depth: 1 }))]);
+  // Printing (the Print button, or the browser's own print) shows the whole
+  // form, all in one, and goes back to the page that was showing after.
+  const [printing, setPrinting] = useState(false);
+  useEffect(() => {
+    const before = () => flushSync(() => setPrinting(true));
+    const after = () => setPrinting(false);
+    window.addEventListener('beforeprint', before);
+    window.addEventListener('afterprint', after);
+    return () => {
+      window.removeEventListener('beforeprint', before);
+      window.removeEventListener('afterprint', after);
+    };
+  }, []);
+  const printAll = () => {
+    flushSync(() => setPrinting(true));
+    window.print(); // afterprint puts the page back
+  };
   const go = (v, { push = true } = {}) => {
     if (push && (v.kind !== view.kind || v.id !== view.id)) pushView(model, v);
     setView(v);
@@ -355,7 +376,7 @@ function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice, reveal
   const invalid = model.questions.filter((q) => state.shown(q.id) && check(q, responses.values?.[q.id]));
 
   let main;
-  if (view.kind === 'all') {
+  if (view.kind === 'all' || printing) {
     main = shownTop.map((s) => <SectionView key={s.id} section={s} ctx={ctx} depth={0} allParts />);
   } else {
     const s = model.row(view.id);
@@ -393,13 +414,13 @@ function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice, reveal
             ))}
           </div>
         )}
-        <button className="icon-btn help-btn" aria-label="Form Engine Help" title="Form Engine Help" onClick={() => setHelpOpen(true)}><Icon name="help" /></button>
+        {!inEditor && <button className="icon-btn help-btn" aria-label="Form Engine Help" title="Form Engine Help" onClick={() => setHelpOpen(true)}><Icon name="help" /></button>}
       </header>
 
       {/* On a narrow window the menu is a drawer over the page; a click beside it closes it. */}
       {navOpen && <div className="nav-scrim" onClick={() => setNavOpen(false)} aria-hidden="true" />}
       <aside className="sidenav" onKeyDown={(e) => { if (e.key === 'Escape') setNavOpen(false); }}>
-        <button className="icon-btn nav-close" aria-label="Close menu" onClick={() => setNavOpen(false)}><Icon name="close" /></button>
+        {!inEditor && <button className="icon-btn nav-close" aria-label="Close menu" onClick={() => setNavOpen(false)}><Icon name="close" /></button>}
         {((locked ? variations.length > 1 : variations.length > 0) || (!locked && classes.length > 1) || locales.length > 0) && (
           <div className="form-pickers">
             {(locked ? variations.length > 1 : variations.length > 0) && (
@@ -444,11 +465,13 @@ function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice, reveal
             <button className={view.kind === 'all' ? 'active' : ''} onClick={() => go({ kind: 'all' })}><Icon name="all" /> All in one</button>
           </li>
         </ul>
+        {/* For someone filling the form in; the visual form editor leaves it out. */}
+        {!inEditor && <>
         <div className="nav-heading">Answers</div>
         <div className="nav-tools">
           <button className="btn text" onClick={saveAnswers}><Icon name="save" /> Save answers</button>
           <FileButton className="btn text" label={<><Icon name="open" /> Open answers</>} accept=".json,.yaml,.yml,application/json" onFile={openAnswers} />
-          <button className="btn text" onClick={() => window.print()}><Icon name="print" /> Print</button>
+          <button className="btn text" onClick={printAll}><Icon name="print" /> Print</button>
           <button className="btn text danger" onClick={() => setConfirmReset(true)}><Icon name="reset" /> Start over</button>
           <label className="switch">
             <input type="checkbox" checked={autoAdvance} onChange={(e) => setAutoAdvance(e.target.checked)} />
@@ -468,6 +491,7 @@ function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice, reveal
             <button className="btn text warn" onClick={() => setShowProblems(true)}><Icon name="alert" /> {problems.length} form {problems.length === 1 ? 'problem' : 'problems'}</button>
           )}
         </div>
+        </>}
       </aside>
 
       <main className="content" ref={mainRef}>

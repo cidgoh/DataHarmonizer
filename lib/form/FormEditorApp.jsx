@@ -814,6 +814,7 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
                 editPick={mode === 'edit' ? editPick : null}
                 editPlaceholder={mode === 'edit' ? editPlaceholder : null}
                 initialView={{ kind: 'all' }}
+                inEditor
               />
             )}
         </main>
@@ -1104,14 +1105,14 @@ function OutlineTree({ tables, title, menus, sel, onSelect, apply, loc, onSelect
   return (
     <>
       <div className="fe-outline-tools">
-        <button className="btn small" onClick={() => add('text')} title="Add a text block after the selection">+ Text</button>
-        <button className="btn small" onClick={() => add('reference')} title="Add a reference after the selection">+ Reference</button>
         <button className="btn small" onClick={() => {
           // After the selected section (or the section of the selected item), at its level; after the form, first.
           const r = addSection(tables, { after: sel === FORM_ID ? FORM_ID : isSection ? loc.id : isItem ? section || null : null });
           apply(r.tables);
           onSelectAfter(r.name);
         }} title="Add a section after the selected one, at the same level">+ Section</button>
+        <button className="btn small" onClick={() => add('text')} title="Add a text block after the selection">+ Text</button>
+        <button className="btn small" onClick={() => add('reference')} title="Add a reference after the selection">+ Reference</button>
       </div>
       <ul className="fe-tree">
         <li>
@@ -1155,11 +1156,14 @@ function Inspector({ tables, schema, className, variation, loc, menus, apply, se
           </div>
           <div className="fe-head-id">
             <span className="fe-paren">(</span><code>{formName}</code><span className="fe-paren">)</span>
-            <span className="muted" title="The table whose records the form fills (set on the Form tab)">for table <code>{className}</code></span>
           </div>
         </div>
         <section className="fe-panel">
           <h3>Settings</h3>
+          <div className="fe-field fe-inline fe-form-table" title="The table whose records the form fills. It is chosen when the form is made and can't be changed.">
+            <span className="fe-label">Table</span>
+            <div className="fe-control">{schema?.classes?.[className]?.title || className} (<code>{className}</code>)</div>
+          </div>
           {fields.map((f) => (
             <FieldEditor
               key={f.name}
@@ -1173,7 +1177,7 @@ function Inspector({ tables, schema, className, variation, loc, menus, apply, se
               onEditHtml={() => editHtml('details', 0, f.name, `${f.title} of the form`)}
             />
           ))}
-          <p className="muted">The form's name, its table, and renaming or deleting it are on the Form tab's bar.</p>
+          <p className="muted">A form's table is chosen when the form is made and can't be changed. Its name, and renaming or deleting it, are on the Form tab's bar.</p>
         </section>
       </aside>
     );

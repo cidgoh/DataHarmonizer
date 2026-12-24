@@ -330,6 +330,30 @@ describe('the form editor page', () => {
     return c ? c.textContent : inspector().querySelector('.fe-head-id .fe-id-input')?.value ?? null;
   };
 
+  test('leaves the respondent\'s menu parts out of the form: Answers, Form and its help, the close X', () => {
+    mount();
+    const canvas = host.querySelector('.fe-canvas');
+    expect(canvas.textContent).toContain('Preliminary Logic');
+    for (const label of ['Save answers', 'Print', 'Start over']) expect(button(label, canvas)).toBeUndefined();
+    expect(canvas.textContent).not.toContain('Open answers');
+    expect(canvas.textContent).not.toContain('Move to the next question');
+    // Nor the Form block with its Form Engine Help, the top bar's help, or the drawer's close X.
+    expect(button('Form Engine Help', canvas)).toBeUndefined();
+    expect(canvas.querySelector('[aria-label="Form Engine Help"], [aria-label="Close menu"]')).toBeNull();
+    expect([...canvas.querySelectorAll('.nav-heading')].map((h) => h.textContent)).toEqual(['Sections']);
+    const tryIt = button('Try it');
+    if (tryIt) {
+      click(tryIt);
+      expect(button('Save answers', host.querySelector('.fe-canvas'))).toBeUndefined();
+    }
+  });
+
+  test('the outline\'s buttons start with + Section', () => {
+    mount();
+    const labels = [...host.querySelectorAll('.fe-outline-tools button')].map((b) => b.textContent.trim());
+    expect(labels.slice(0, 3)).toEqual(['+ Section', '+ Text', '+ Reference']);
+  });
+
   test('shows the outline, the form and, on a click, what was clicked', () => {
     mount();
     expect(host.querySelector('.fe-outline').textContent).toContain('Preliminary Logic');
