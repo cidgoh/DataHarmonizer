@@ -7,10 +7,10 @@
   transition-timing-function: ease;
   border:0;
   /*border-left: 1px solid #ddd;*/
-  /* Sit above HOT clone overlays (~210) so the sidebar background isn't obscured
-     by e.g. .ht_clone_top at the top of the pane. z-index on the shell is safe
-     here: the toggler inside gets hoisted with the sidebar stacking context and
-     remains clickable. */
+  /* Sit above grid headers (z-index 3–6) and the validation bar (250) so the
+     sidebar background isn't obscured. z-index on the shell is safe here: the
+     toggler inside gets hoisted with the sidebar stacking context and remains
+     clickable. */
   z-index: 350;
 }
 

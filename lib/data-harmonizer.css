@@ -2,7 +2,7 @@
 #validation-status-bar {
   display: none;
   position: fixed;
-  z-index: 250; /* above HOT clone overlays (~210 max); below HOT editors/dropdowns (1059+) */
+  z-index: 250; /* above grid headers (z-index 3–6); below grid floated overlays (dropdowns, menus: 99999) */
   max-width: 420px;
   padding: 4px 10px;
   font-size: 0.82rem;
