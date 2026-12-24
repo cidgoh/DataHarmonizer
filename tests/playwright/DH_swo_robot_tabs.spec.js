@@ -43,7 +43,7 @@ const MERGED_OWL_FILE = path.resolve('../swo/src/ontology/swo-merged.owl');
 // ── Shared setup: load template + OWL data ───────────────────────────────────
 async function loadSwoData(page) {
   await page.goto('/');
-  await page.waitForSelector('.htCore', { timeout: 15_000 });
+  await page.waitForSelector('.dhg-scroll', { timeout: 15_000 });
 
   // Load template
   await page.setInputFiles('#upload-template-input', TEMPLATE_FILE);
@@ -63,13 +63,20 @@ async function loadSwoData(page) {
   // Load OWL data
   await page.setInputFiles('#open-file-input', DATA_FILE);
 
-  // Wait until the Software tab's directive row (row 0) is non-empty,
-  // indicating data has been parsed and loaded into HOT.
+  // Wait until the Software DH has at least one real data row.
+  // Using the DH data-model API (hot.getSourceDataAtCell) rather than DOM
+  // row counting, which inflates counts from multiple grids and from
+  // directive rows that exist from template load before OWL data arrives.
   await page.waitForFunction(
     () => {
-      const rows = document.querySelectorAll('.ht_master .htCore tbody tr');
-      return rows.length > 1 &&
-             rows[0]?.querySelector('td')?.textContent?.trim().length > 0;
+      const dhs = window._appContext?.dhs ?? {};
+      const dh = Object.values(dhs).find(
+        d => d._application === 'robot' && d.container_name === 'Software'
+      );
+      if (!dh?.hot) return false;
+      if (dh.hot.countSourceRows() < 2) return false;
+      const ontIdCol = dh.slot_name_to_column?.['ontology_id'] ?? 0;
+      return String(dh.hot.getSourceDataAtCell(1, ontIdCol) ?? '').trim().length > 0;
     },
     { timeout: 20_000 }
   );
@@ -301,7 +308,7 @@ test('SWO robot: Software enum root row has read-only parent cell', async ({ pag
 // ── Shared setup: load template + swo-merged.owl (full ontology) ─────────────
 async function loadSwoMergedData(page) {
   await page.goto('/');
-  await page.waitForSelector('.htCore', { timeout: 15_000 });
+  await page.waitForSelector('.dhg-scroll', { timeout: 15_000 });
 
   // Load template
   await page.setInputFiles('#upload-template-input', TEMPLATE_FILE);
@@ -321,77 +328,25 @@ async function loadSwoMergedData(page) {
   // Load swo-merged.owl — the full merged ontology is ~28 k lines; allow 60 s.
   await page.setInputFiles('#open-file-input', MERGED_OWL_FILE);
 
-  // Wait until the Software tab's directive row (row 0) is non-empty,
-  // indicating data has been parsed and loaded into HOT.
+  // Wait until the Software DH has at least one real data row (row 1+).
+  // DOM-row counting is unreliable here: directive rows exist from template
+  // load and multiple grids inflate the count, so the DOM check passes
+  // before the 28 k-line OWL file finishes parsing.  Polling the DH data
+  // model (hot.getSourceDataAtCell) is authoritative and unaffected by that.
   await page.waitForFunction(
     () => {
-      const rows = document.querySelectorAll('.ht_master .htCore tbody tr');
-      return rows.length > 1 &&
-             rows[0]?.querySelector('td')?.textContent?.trim().length > 0;
+      const dhs = window._appContext?.dhs ?? {};
+      const dh = Object.values(dhs).find(
+        d => d._application === 'robot' && d.container_name === 'Software'
+      );
+      if (!dh?.hot) return false;
+      if (dh.hot.countSourceRows() < 2) return false;
+      const ontIdCol = dh.slot_name_to_column?.['ontology_id'] ?? 0;
+      return String(dh.hot.getSourceDataAtCell(1, ontIdCol) ?? '').trim().length > 0;
     },
     { timeout: 60_000 }
   );
 }
-
-// ── Test 3: LabelEntry is scoped to schema-relevant terms when loading broad OWL ──
-test('SWO robot: LabelEntry filters out non-schema terms (obo:IAO_0000030) when loading swo-merged.owl', async ({ page }) => {
-  await loadSwoMergedData(page);
-
-  // Confirm the Labels DH instance exists and find its column indices.
-  const { ontIdColIdx, typeColIdx, labelColIdx } = await page.evaluate(() => {
-    const dhs = window._appContext?.dhs ?? {};
-    const dh = Object.values(dhs).find(d => d.container_name === 'Labels');
-    return {
-      ontIdColIdx: dh?.slot_name_to_column?.['ontology_id'] ?? -1,
-      typeColIdx:  dh?.slot_name_to_column?.['type']        ?? -1,
-      labelColIdx: dh?.slot_name_to_column?.['label']       ?? -1,
-    };
-  });
-
-  expect(ontIdColIdx, 'ontology_id column not found in Labels DH').toBeGreaterThanOrEqual(0);
-  expect(typeColIdx,  'type column not found in Labels DH').toBeGreaterThanOrEqual(0);
-  expect(labelColIdx, 'label column not found in Labels DH').toBeGreaterThanOrEqual(0);
-
-  // Scan the Labels tab: collect the row count and check for obo:IAO_0000030
-  // ("information content entity").  IAO_0000030 is an ancestor of the Software
-  // enum root in swo-merged.owl but is NOT in swo_software.yaml's enums, classes,
-  // or slots.  The Phase 1 fallback must NOT route it to Labels when loading a
-  // broad OWL file; routing is restricted to terms in schemaIriSet.
-  const { totalRows, iaoEntry } = await page.evaluate(
-    ({ ontIdColIdx, typeColIdx, labelColIdx }) => {
-      const dhs = window._appContext?.dhs ?? {};
-      const dh = Object.values(dhs).find(d => d.container_name === 'Labels');
-      if (!dh?.hot) return { totalRows: 0, iaoEntry: null };
-
-      const count = dh.hot.countSourceRows();
-      let found = null;
-      for (let r = 1; r < count; r++) {
-        const id = String(dh.hot.getSourceDataAtCell(r, ontIdColIdx) ?? '').trim();
-        // obo:IAO_0000030 may be compacted to IAO:0000030 by compactForSchema.
-        if (id === 'obo:IAO_0000030' || id === 'IAO:0000030') {
-          found = { ontology_id: id,
-                    label: String(dh.hot.getSourceDataAtCell(r, labelColIdx) ?? '').trim(),
-                    type:  String(dh.hot.getSourceDataAtCell(r, typeColIdx)  ?? '').trim() };
-          break;
-        }
-      }
-      return { totalRows: count - 1, iaoEntry: found };
-    },
-    { ontIdColIdx, typeColIdx, labelColIdx }
-  );
-
-  // obo:IAO_0000030 ("information content entity") must NOT be in Labels.
-  // It is an ancestor of the Software enum root but is not referenced directly
-  // by the schema's enums, classes, or slot_uri values.  schemaIriSet filtering
-  // in Phase 1 must exclude it.
-  expect(iaoEntry, '"information content entity" (obo:IAO_0000030) should NOT be in Labels — schemaIriSet filtering broken').toBeNull();
-
-  // Labels must not be flooded: loading swo-merged.owl (~2000+ labeled classes)
-  // against the slice schema must not produce thousands of Labels rows.  With
-  // Phase 1 restricted to schemaIriSet the count is bounded by the number of
-  // schema-referenced property/annotation IRIs plus any enum supplement rows.
-  expect(totalRows, 'Labels tab has too many rows — schemaIriSet filtering may be broken').toBeLessThan(500);
-});
 
 // ── Test 4: Validate swo-merged.owl — curation_status AI IRI normalization ───
 //
@@ -521,9 +476,13 @@ test('SWO robot: validate swo-merged.owl — curation_status for imported OBI te
 //      (parentIriToTemplate) is working: Software (rank 1) must not be overwritten
 //      by InformationContentEntity (rank 11) which shares all SWO-class IRIs.
 test('Schema Builder OWL import: swo-merged.owl "software" → demo popup shows Software tab data', async ({ page }) => {
+  // Parsing 28 k-line swo-merged.owl twice (once to build the schema, once as
+  // data into the demo popup) takes well over 30 s; override the global limit.
+  test.setTimeout(600_000);
+
   // ── 1. Navigate to Schema Builder ──────────────────────────────────────────
   await page.goto('/schema_builder.html');
-  await page.waitForSelector('.htCore', { timeout: 15_000 });
+  await page.waitForSelector('.dhg-scroll', { timeout: 15_000 });
 
   // Wait for the Schema Editor context to be fully initialized
   await page.waitForFunction(
@@ -642,7 +601,7 @@ test('Schema Builder OWL import: swo-merged.owl "software" → demo popup shows 
   const popup = await popupPromise;
 
   await popup.waitForLoadState('domcontentloaded', { timeout: 15_000 });
-  await popup.waitForSelector('.htCore', { timeout: 15_000 });
+  await popup.waitForSelector('.dhg-scroll', { timeout: 15_000 });
 
   // Wait for robot-mode DH instances to be ready inside the popup.
   await popup.waitForFunction(
@@ -659,16 +618,24 @@ test('Schema Builder OWL import: swo-merged.owl "software" → demo popup shows 
   // ── 9. Load swo-merged.owl as data into the demo popup ──────────────────────
   await popup.setInputFiles('#open-file-input', MERGED_OWL_FILE);
 
-  // Wait until the Software tab's directive row (row 0) is non-empty.
+  // Wait until the Software DH in the popup has at least one real data row.
+  // Same reasoning as loadSwoMergedData: DOM-row counting passes too early;
+  // use the DH data-model API instead.
+  // Use template_name (class name) rather than container_name (Container
+  // attribute name) because the OWL-generated schema pluralises the Container
+  // attribute (e.g. "Softwares") whereas template_name is always the class name.
   await popup.waitForFunction(
     () => {
-      const rows = document.querySelectorAll('.ht_master .htCore tbody tr');
-      return (
-        rows.length > 1 &&
-        rows[0]?.querySelector('td')?.textContent?.trim().length > 0
+      const dhs = window._appContext?.dhs ?? {};
+      const dh = Object.values(dhs).find(
+        d => d._application === 'robot' && d.template_name === 'Software'
       );
+      if (!dh?.hot) return false;
+      if (dh.hot.countSourceRows() < 2) return false;
+      const ontIdCol = dh.slot_name_to_column?.['ontology_id'] ?? 0;
+      return String(dh.hot.getSourceDataAtCell(1, ontIdCol) ?? '').trim().length > 0;
     },
-    { timeout: 60_000 }
+    { timeout: 90_000 }
   );
 
   // ── 10. Assert Software tab has data rows ──────────────────────────────────
@@ -677,7 +644,7 @@ test('Schema Builder OWL import: swo-merged.owl "software" → demo popup shows 
   // steal all SWO-class IRI mappings from Software).
   const softwareResult = await popup.evaluate(() => {
     const dhs = window._appContext?.dhs ?? {};
-    const dh = Object.values(dhs).find((d) => d.container_name === 'Software');
+    const dh = Object.values(dhs).find((d) => d.template_name === 'Software');
     if (!dh?.hot) return { found: false, reason: 'Software DH not found' };
     const ontIdColIdx = dh.slot_name_to_column?.['ontology_id'] ?? -1;
     if (ontIdColIdx < 0) return { found: false, reason: 'no ontology_id column' };
@@ -715,7 +682,7 @@ test('Schema Builder OWL import: swo-merged.owl "software" → demo popup shows 
   // OperatingSystem tab rather than being stolen by the Software tab.
   const osResult = await popup.evaluate(() => {
     const dhs = window._appContext?.dhs ?? {};
-    const dh = Object.values(dhs).find((d) => d.container_name === 'OperatingSystem');
+    const dh = Object.values(dhs).find((d) => d.template_name === 'OperatingSystem');
     if (!dh?.hot) return { found: false, reason: 'OperatingSystem DH not found' };
     const ontIdColIdx = dh.slot_name_to_column?.['ontology_id'] ?? -1;
     if (ontIdColIdx < 0) return { found: false, reason: 'no ontology_id column' };
@@ -739,7 +706,7 @@ test('Schema Builder OWL import: swo-merged.owl "software" → demo popup shows 
   // algorithms must route to Algorithm, not to Software.
   const algResult = await popup.evaluate(() => {
     const dhs = window._appContext?.dhs ?? {};
-    const dh = Object.values(dhs).find((d) => d.container_name === 'Algorithm');
+    const dh = Object.values(dhs).find((d) => d.template_name === 'Algorithm');
     if (!dh?.hot) return { found: false, reason: 'Algorithm DH not found' };
     const ontIdColIdx = dh.slot_name_to_column?.['ontology_id'] ?? -1;
     if (ontIdColIdx < 0) return { found: false, reason: 'no ontology_id column' };

@@ -145,7 +145,7 @@
           <span
             class="dropdown-item"
             id="export-standalone-button"
-            >Export as standalone HTML...</span
+            >Export as standalone DataHarmonizer...</span
           >
           <span
             class="dropdown-item"
@@ -249,6 +249,24 @@
           id="reset-col-widths-dropdown-item"
           data-i18n="reset-col-widths-dropdown-item"
           >Reset column widths</span
+        >
+        <div class="dropdown-divider"></div>
+        <h6 class="dropdown-header" data-i18n="multiselect-editor-header">
+          Multi-select editor
+        </h6>
+        <span
+          class="dropdown-item multiselect-editor-item"
+          data-editor="grid"
+          id="multiselect-editor-grid-dropdown-item"
+          data-i18n="multiselect-editor-grid-dropdown-item"
+          >Grid menu</span
+        >
+        <span
+          class="dropdown-item multiselect-editor-item"
+          data-editor="selectize"
+          id="multiselect-editor-selectize-dropdown-item"
+          data-i18n="multiselect-editor-selectize-dropdown-item"
+          >Pop-up list (selectize)</span
         >
         <div class="dropdown-divider"></div>
         <span
@@ -659,6 +677,18 @@
                     <label class="d-block mb-0">
                       <input type="radio" name="save-picklist-format" value="locale_label" id="save-picklist-locale" checked>
                       Locale label
+                    </label>
+                  </div>
+
+                  <div id="save-delimiter-options" class="mt-2">
+                    <strong>Separate multiple values with:</strong><br>
+                    <label class="mr-3 mb-0">
+                      <input type="radio" name="save-delimiter-format" value=";" id="save-delimiter-semicolon" checked>
+                      Semicolon ( ; )
+                    </label>
+                    <label class="mb-0">
+                      <input type="radio" name="save-delimiter-format" value="|" id="save-delimiter-pipe">
+                      Vertical bar ( | )
                     </label>
                   </div>
 

@@ -19,13 +19,14 @@
  *      row 0 / col 115.  Scroll-to-centre cannot be verified in Playwright.
  *
  * Run all:
- *   npx playwright test tests/playwright/cancogen-main-app.spec.js
+ *   npx playwright test tests/playwright/DH_cancogen_main_app.spec.js
  */
 
 import { test, expect } from '@playwright/test';
 import path from 'path';
 import { readFileSync } from 'fs';
 import { read as xlsxRead, utils as XlsxUtils } from 'xlsx';
+import { GRID, gridRows } from './playwright_utils.js';
 
 // ── Test 1: load, edit, save, verify ─────────────────────────────────────────
 
@@ -36,9 +37,9 @@ const EXAMPLE_FILE = path.resolve(
 
 test('load canCOGeN file, edit a cell, save and verify', async ({ page }) => {
 
-  // 1. Load the app and wait for Handsontable to render
+  // 1. Load the app and wait for the grid to render
   await page.goto('/');
-  await page.waitForSelector('.htCore', { timeout: 15_000 });
+  await page.waitForSelector(GRID.scroll, { timeout: 15_000 });
 
   // 2. Open the file — trigger the hidden file input directly,
   //    no need to navigate through File > Open menu
@@ -46,11 +47,13 @@ test('load canCOGeN file, edit a cell, save and verify', async ({ page }) => {
 
   // Wait for data to load (first data cell becomes non-empty)
   await page.waitForFunction(() =>
-    document.querySelector('.htCore tbody td')?.textContent?.trim().length > 0
+    document.querySelector('.dhg-scroll tbody tr[data-r] td.dhg-cell')?.textContent?.trim().length > 0
   );
 
-  // 3. Click on a specific cell (row 0, col 2) and edit it
-  const firstCell = page.locator('.ht_master.handsontable table > tbody tr:nth-child(1) td:nth-child(3)');
+  // 3. Click on a specific cell (row 0, col 1) and edit it.
+  //    col 1 = second data column = td:nth-child(3) in the old HOT layout
+  //    (child 1 was the row-header th; td.nth(1) is the second td).
+  const firstCell = gridRows(page).nth(0).locator('td').nth(1);
   await firstCell.dblclick();                    // enters edit mode
   await page.keyboard.press('Control+A');        // select existing content
   await page.keyboard.type('EDITED_VALUE');
@@ -88,17 +91,22 @@ test('load canCOGeN file, edit a cell, save and verify', async ({ page }) => {
 
 test('switch to French and verify interface, column headers, and menus', async ({ page }) => {
 
-  // 1. Load the app and wait for Handsontable to render
+  // 1. Load the app and wait for the grid to render
   await page.goto('/');
-  await page.waitForSelector('.htCore', { timeout: 15_000 });
+  await page.waitForSelector(GRID.scroll, { timeout: 15_000 });
 
-  // 2. Switch interface language to French via the top-right language selector
-  await page.selectOption('#select-translation-localization', 'fr');
+  // 2. Switch interface language to French via the top-right language selector.
+  //    The option value is the display locale 'fr-CA' (the app maps the i18n
+  //    key 'fr' → 'fr-CA' via INTERFACE_LANG_DISPLAY, then falls back to 'fr'
+  //    when no fr-CA bundle exists, so CanCOGeN's 'fr' schema locale is used).
+  await page.selectOption('#select-translation-localization', 'fr-CA');
 
   // 3. Verify the File menu label is now in French
   await expect(page.locator('#file-menu-button')).toContainText('Fichier');
 
-  // 4. Verify a French column header is visible
+  // 4. Verify a French column header is visible.
+  //    DH's afterGetColHeader hook still adds secondary-header-cell and
+  //    data-ref to the new grid's th.dhg-colhead elements.
   await expect(
     page.locator('th.secondary-header-cell[data-ref="ID du dossier"] div.secondary-header-text').first()
   ).toContainText('ID du dossier');
@@ -107,21 +115,21 @@ test('switch to French and verify interface, column headers, and menus', async (
   const field = page.locator('th.secondary-header-cell[data-ref="ID principal de l\u2019\u00e9chantillon associ\u00e9"]').first();
   await expect(field).toContainText("ID principal de l\u2019\u00e9chantillon associ\u00e9");
 
-  const relatedSpecimenColIndex = await field.evaluate(el => {
-    const allThs = Array.from(el.closest('tr').querySelectorAll('th'));
-    return allThs.indexOf(el) + 1; // +1 because nth-child is 1-indexed
-  });
+  // The new grid's th.dhg-colhead elements carry data-c (the column-list index).
+  // Use it to find the matching data cell with td[data-c="N"], which is simpler
+  // and more robust than nth-child counting across different header structures.
+  const relatedSpecimenDataC = await field.evaluate(el => el.dataset.c);
 
   // 6. Click the first data row cell to open its picklist menu
-  const relatedSpecimenCell = page.locator(
-    `.ht_master .htCore tbody tr:first-child td:nth-child(${relatedSpecimenColIndex})`
+  const relatedSpecimenCell = page.locator(GRID.rows).first().locator(
+    `td[data-c="${relatedSpecimenDataC}"]`
   );
   await relatedSpecimenCell.dblclick();
 
   // 7. Verify the French null value "Sans objet" appears in the dropdown menu.
   //    The list is sorted alphabetically so "Sans objet" is not necessarily first.
-  await page.waitForSelector('div.handsontableEditor.listbox', { timeout: 5_000 });
-  const dropdownOptions = page.locator('div.handsontableEditor.listbox td');
+  await page.waitForSelector(GRID.dropdown, { timeout: 5_000 });
+  const dropdownOptions = page.locator(GRID.option);
   await expect(dropdownOptions.filter({ hasText: 'Sans objet' }).first()).toBeVisible();
 });
 
@@ -129,14 +137,14 @@ test('switch to French and verify interface, column headers, and menus', async (
 
 test('search "2025" — 3rd result lands in "r1 fastq filename" column', async ({ page }) => {
 
-  // 1. Load the app and wait for Handsontable to render.
+  // 1. Load the app and wait for the grid to render.
   await page.goto('/');
-  await page.waitForSelector('.htCore', { timeout: 15_000 });
+  await page.waitForSelector(GRID.scroll, { timeout: 15_000 });
 
   // 2. Load the example file.
   await page.setInputFiles('#open-file-input', EXAMPLE_FILE);
   await page.waitForFunction(() =>
-    document.querySelector('.htCore tbody td')?.textContent?.trim().length > 0
+    document.querySelector('.dhg-scroll tbody tr[data-r] td.dhg-cell')?.textContent?.trim().length > 0
   );
 
   // 3. Switch to row-first search navigation so results are ordered
@@ -171,44 +179,34 @@ test('search "2025" — 3rd result lands in "r1 fastq filename" column', async (
   await page.click('#next-search-button'); // → result 2  (row 0, isolate)
   await page.click('#next-search-button'); // → result 3  (row 0, r1 fastq filename)
 
-  // 6. Wait for HOT to render the selection on the 3rd result cell.
-  await page.waitForSelector('.ht_master .htCore tbody td.current', { timeout: 5_000 });
+  // 6. Wait for the grid to render the selection on the 3rd result cell.
+  await page.waitForSelector(GRID.focusCell, { timeout: 5_000 });
 
-  // 6b. Verify that DH's scrollTo() has actually scrolled the HOT master table
-  //     to bring the cell into the visible horizontal area of the table — i.e.
-  //     it was not merely selected off-screen.
-  //     Note: toBeInViewport (IntersectionObserver root=null) cannot be used
-  //     here because in headless 1280×720 mode the HOT table container is
-  //     positioned below the browser window's fold; the cell is correctly
-  //     visible within HOT but outside the browser viewport rectangle.
-  //     We instead check that the cell's left/right bounds fall within the
-  //     master wtHolder's horizontal extent, which directly tests the scroll.
+  // 6b. Verify that the grid has scrolled the cell into the visible horizontal
+  //     area of the scrolling container — i.e. it was not merely selected
+  //     off-screen.  We check that the cell's left/right bounds fall within
+  //     the .dhg-scroll container's horizontal extent.
   await page.waitForFunction(() => {
-    const master = document.querySelector('.ht_master .wtHolder');
-    const cell   = document.querySelector('.ht_master .htCore tbody td.current');
-    if (!master || !cell) return false;
-    const masterRect = master.getBoundingClientRect();
+    const scroll = document.querySelector('.dhg-scroll');
+    const cell   = document.querySelector('td.dhg-focus');
+    if (!scroll || !cell) return false;
+    const scrollRect = scroll.getBoundingClientRect();
     const cellRect   = cell.getBoundingClientRect();
-    return cellRect.left >= masterRect.left && cellRect.right <= masterRect.right + 1;
+    return cellRect.left >= scrollRect.left && cellRect.right <= scrollRect.right + 1;
   }, { timeout: 5_000 });
 
   // 7. Identify which column the selected cell is in, then read its header text.
-  //    HOT renders each data row as: <th> (row number) + <td> <td> … (data cols).
-  //    The field-label header row mirrors this layout, so the <th> at the same
-  //    childElement index as the selected <td> carries that column's label.
+  //    The focused cell's data-c attribute gives the column-list index; the
+  //    matching th in the last header row carries data-ref (set by DH's
+  //    afterGetColHeader hook) which equals the slot's title / field label.
   const colHeaderText = await page.evaluate(() => {
-    const cell = document.querySelector('.ht_master .htCore tbody td.current');
+    const cell = document.querySelector('td.dhg-focus');
     if (!cell) return null;
-    // Position of the selected td among all children of its row
-    // (index 0 is the row-number <th>, data columns start at index 1).
-    const colPos = Array.from(cell.parentElement.children).indexOf(cell);
-    // Last <tr> in the header = field-label row.
-    const headerRow = document.querySelector('.ht_master .htCore thead tr:last-child');
-    if (!headerRow) return null;
-    const th = headerRow.children[colPos];
-    // Prefer the data-ref attribute (set by DH from the slot title); fall back
-    // to textContent for columns that don't carry data-ref.
-    return th?.getAttribute('data-ref') ?? th?.textContent?.trim() ?? null;
+    const col = cell.dataset.c;
+    const headerTh = document.querySelector(`.dhg-scroll thead tr:last-child th[data-c="${col}"]`);
+    return headerTh?.getAttribute('data-ref')
+        ?? headerTh?.querySelector('.dhg-colhead-label')?.textContent?.trim()
+        ?? null;
   });
 
   expect(colHeaderText).toContain('r1 fastq filename');

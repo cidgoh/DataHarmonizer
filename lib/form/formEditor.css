@@ -1,0 +1,252 @@
+/* The visual form editor (form_editor.html): outline | form | inspector. */
+:root { --fe-accent: #e0761a; --fe-pick: #7b3fd3; }
+
+.fe-app { display: flex; flex-direction: column; height: 100vh; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: var(--text); background: var(--bg); }
+.fe-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.fe-title { font-size: 1.05rem; margin-right: 8px; }
+.fe-spacer { flex: 1; }
+.fe-field-inline { display: inline-flex; align-items: center; gap: 4px; font-size: 0.9rem; }
+.fe-modes { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.fe-modes .btn { border: 0; border-radius: 0; }
+.fe-modes .btn.on { background: var(--primary); color: #fff; }
+.fe-problems { color: #2e7d32; }
+.fe-problems:disabled { opacity: 1; cursor: default; background: #f4f8f4; border-color: #b7d7b9; }
+.fe-problems.has { color: var(--alert); border-color: var(--alert); }
+.fe-dirty { font-size: 0.8rem; color: var(--advice); }
+.fe-note { font-size: 0.85rem; color: var(--ok); }
+.fe-problem-list { margin: 0; padding: 8px 12px 8px 32px; max-height: 30vh; overflow: auto; background: var(--alert-soft); border-bottom: 1px solid var(--line); font-size: 0.9rem; }
+.fe-problem-list li.warning { color: var(--advice); }
+.fe-picking { padding: 6px 12px; background: var(--fe-pick); color: #fff; font-size: 0.9rem; }
+.fe-picking .btn { margin-left: 8px; }
+
+.fe-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 260px minmax(0, 1fr) 380px; }
+.fe-outline, .fe-inspector { overflow: auto; background: var(--surface); }
+.fe-outline { border-right: 1px solid var(--line); padding: 8px; font-size: 0.85rem; }
+.fe-inspector { border-left: 1px solid var(--line); padding: 10px 12px 40px; font-size: 0.9rem; }
+
+/* The form, drawn by the form page. A transform makes its fixed parts (the
+   message panel) sit inside the canvas rather than over the side panels. */
+/* The form itself, boxed so it is clear what the form takes in. */
+.fe-canvas { position: relative; overflow: auto; transform: translateZ(0); margin: 8px; border: 2px solid #8f9cbc; border-radius: 8px; box-sizing: border-box; }
+.fe-canvas .app { min-height: 100%; grid-template-columns: 200px minmax(0, 1fr); }
+.fe-canvas .sidenav { height: auto; max-height: calc(100vh - 140px); }
+.fe-canvas.mode-edit [data-element], .fe-canvas.mode-edit section[id^="section-"],
+.fe-canvas.mode-edit .choice, .fe-canvas.mode-edit .option-hit, .fe-canvas.mode-edit [data-edit-id] { cursor: pointer; }
+.fe-canvas.mode-edit [data-element]:hover { outline: 1px dashed var(--fe-accent); outline-offset: 2px; }
+.is-picking .fe-canvas [data-element]:hover, .is-picking .fe-canvas .choice:hover, .is-picking .fe-canvas section[id^="section-"]:hover { outline: 2px dashed var(--fe-pick); }
+
+/* Outline */
+.fe-outline-tools { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; position: sticky; top: -8px; background: var(--surface); padding: 4px 0; }
+.fe-tree, .fe-tree ul { list-style: none; margin: 0; padding: 0; }
+.fe-tree ul { padding-left: 12px; }
+.fe-node { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 3px 6px; border-radius: 6px; cursor: pointer; color: inherit; font: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fe-node:hover { background: var(--bg); }
+.fe-node.on { background: var(--primary-soft); color: var(--primary-ink); font-weight: 600; }
+.fe-node.kind-section { font-weight: 600; }
+.fe-node.is-follow { padding-left: 18px; }
+.fe-node.is-omitted { text-decoration: line-through; color: var(--muted); }
+.fe-loose { color: var(--muted); cursor: default; }
+.fe-kind { display: inline-block; width: 16px; margin-right: 4px; color: var(--muted); font-size: 0.75rem; text-align: center; }
+
+/* Inspector */
+.fe-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.fe-badge { display: inline-block; padding: 1px 8px; border-radius: 10px; background: var(--primary-soft); color: var(--primary-ink); font-size: 0.75rem; font-weight: 600; }
+.fe-panel { border-top: 1px solid var(--line); padding: 8px 0; }
+.fe-panel h3 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin: 4px 0 8px; }
+.fe-panel h4 { font-size: 0.8rem; margin: 8px 0 4px; }
+.fe-field { display: block; margin-bottom: 8px; }
+.fe-field > .fe-label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 2px; }
+.fe-field input[type="text"], .fe-field select, .fe-rule input[type="text"], .fe-rule select { width: 100%; box-sizing: border-box; font: inherit; padding: 3px 6px; border: 1px solid var(--field-line, #7d8db3); border-radius: 6px; background: var(--surface); }
+.fe-check { display: flex; align-items: center; gap: 6px; }
+.fe-check > .fe-label { display: inline; margin: 0; color: var(--text); font-size: 0.9rem; }
+.fe-html { border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; max-height: 160px; overflow: auto; cursor: text; background: var(--bg); }
+.fe-html p { margin: 0 0 4px; }
+.fe-row { display: flex; gap: 4px; align-items: center; }
+.fe-row select { flex: 1; min-width: 0; }
+.fe-idlist { display: flex; flex-direction: column; gap: 4px; }
+.fe-chip { display: inline-flex; align-items: center; gap: 2px; margin: 0 4px 2px 0; padding: 0 2px 0 8px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); font-size: 0.82rem; max-width: 100%; }
+.fe-chip.is-unknown { border-color: var(--alert); color: var(--alert); }
+.fe-idlist > .fe-chip { align-self: flex-start; }
+.fe-x { border: 0; background: none; cursor: pointer; color: var(--muted); font-size: 1rem; line-height: 1; padding: 0 4px; }
+.fe-x:hover { color: var(--alert); }
+.link { border: 0; background: none; padding: 0; color: var(--primary); cursor: pointer; font: inherit; text-align: left; }
+.link:hover { text-decoration: underline; }
+.btn.small { padding: 2px 8px; font-size: 0.8rem; }
+.btn.danger { color: var(--alert); }
+
+.fe-rule { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; margin-bottom: 8px; background: var(--bg); }
+.fe-rule > input[type="text"] { margin-bottom: 6px; }
+.fe-rule-head { display: flex; gap: 4px; align-items: center; margin-bottom: 4px; }
+.fe-rule-role { font-size: 0.78rem; color: var(--muted); margin: -2px 0 4px 22px; }
+/* A panel's heading with its button on the same line, at the right. */
+.fe-panel-head { display: flex; align-items: center; gap: 8px; margin: 4px 0 8px; }
+.fe-panel-head h3 { margin: 0; }
+.fe-panel-head .btn { margin-left: auto; }
+.fe-toggle { border: 0; background: none; cursor: pointer; }
+.fe-cond { display: grid; grid-template-columns: 38px 1fr; gap: 3px 6px; align-items: start; margin-bottom: 6px; position: relative; padding-right: 18px; }
+.fe-cond > :not(.fe-cond-word) { grid-column: 2; }
+.fe-cond > .fe-x { position: absolute; right: 0; top: 0; }
+.fe-cond-word { font-size: 0.75rem; font-weight: 700; color: var(--muted); text-transform: uppercase; padding-top: 4px; }
+.fe-then { border-top: 1px dashed var(--line); padding-top: 6px; margin-top: 4px; }
+/* A Then line: action, target, Pick, help, remove — all on one line. */
+.fe-action { display: flex; gap: 6px; margin: 4px 0; align-items: center; }
+.fe-action > select:first-child { flex: none; width: auto; }
+.fe-action > select + select { flex: 1 1 auto; min-width: 0; width: 0; }
+.fe-action > .fe-x { margin-left: -2px; }
+.fe-add-action { margin-top: 2px; }
+
+.fe-message { border-left: 4px solid var(--info); background: var(--info-soft); border-radius: 6px; padding: 6px 8px; margin-bottom: 8px; }
+.fe-message.style-advice { border-color: var(--advice); background: var(--advice-soft); }
+.fe-message.style-alert { border-color: var(--alert); background: var(--alert-soft); }
+.fe-message.style-document { border-color: var(--muted); background: var(--bg); }
+.fe-message-head { display: flex; gap: 6px; align-items: center; margin-bottom: 4px; font-size: 0.85rem; }
+.fe-message-text { max-height: 120px; overflow: auto; font-size: 0.85rem; }
+.fe-message-text p { margin: 0 0 4px; }
+.fe-link-message { flex-wrap: wrap; }
+.fe-uses { margin: 0 0 8px; padding-left: 18px; }
+
+.fe-empty { max-width: 640px; margin: 10vh auto; padding: 24px; background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); }
+.fe-empty ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.fe-locked { display: block; padding: 3px 6px; color: var(--muted); }
+
+/* The html editor (as on Schema Builder's Form tab): in a dialog, or on the form. */
+.dh-html-editor-overlay { position: fixed; inset: 0; z-index: 100000; background: rgb(0 0 0 / 35%); display: flex; align-items: center; justify-content: center; }
+.dh-html-editor { width: min(820px, 94vw); max-height: 90vh; display: flex; flex-direction: column; background: #fff; border-radius: 8px; box-shadow: 0 10px 40px rgb(0 0 0 / 30%); }
+.dh-html-editor-head { padding: 10px 14px; border-bottom: 1px solid #dee2e6; }
+.dh-html-editor-tools { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 10px; border-bottom: 1px solid #dee2e6; align-items: center; }
+.dh-html-editor-tools .btn { padding: 2px 8px; font-size: 0.85rem; }
+.dh-html-editor-source { margin: 0 0 0 auto; font-size: 0.85rem; display: flex; gap: 4px; align-items: center; }
+.dh-html-editor-body, .dh-html-editor-code { min-height: 260px; max-height: 60vh; overflow: auto; padding: 10px 14px; outline: none; }
+.dh-html-editor-code { font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace; border: 0; resize: vertical; }
+.dh-html-editor-body p { margin: 0 0 8px; }
+.dh-html-editor-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 14px; border-top: 1px solid #dee2e6; }
+.fe-inline-editor { position: absolute; z-index: 50; }
+.fe-inline-editor .dh-html-editor { width: 100%; max-height: none; border: 2px solid var(--fe-accent); }
+.fe-inline-editor .dh-html-editor-head { padding: 6px 12px; font-size: 0.85rem; }
+.fe-inline-editor .dh-html-editor-body, .fe-inline-editor .dh-html-editor-code { min-height: 160px; max-height: 50vh; }
+
+/* Edit mode's controls on the form: the Required toggle at the right of a question's wording. */
+.fe-q-tools { display: inline-flex; gap: 4px; align-self: flex-start; }
+.fe-req { border: 1px solid #c9ccd4; background: #eceef2; color: #6b6f7b; border-radius: 10px; padding: 0 8px; font-size: 0.72rem; font-weight: 600; line-height: 18px; cursor: pointer; }
+.fe-req.on { background: #ffd54a; border-color: #e0b200; color: #5a4400; }
+.fe-req:hover { border-color: var(--fe-accent); }
+.fe-q-tools { margin-left: auto; }
+.prompt > .help-icons + .fe-q-tools { margin-left: 4px; }
+.fe-req { min-width: 22px; padding: 0 6px; text-align: center; }
+/* Omit: a small "no entry" sign, grey when off, red when the question is omitted. */
+.fe-omit { width: 20px; height: 20px; padding: 0; border: 0; background: none; cursor: pointer; color: #b9bdc8; line-height: 0; }
+.fe-omit svg { width: 20px; height: 20px; fill: #fff; stroke: currentColor; stroke-width: 2.4; }
+.fe-omit:hover { color: #d9534f; }
+.fe-omit.on { color: #c62828; }
+.fe-omit.on svg { fill: #fde8e8; }
+
+/* Dragging a question to embed it after another question's choice. */
+/* The drag handle: a round button around the grip, easy to find and grab. */
+.fe-grip { cursor: grab; display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; margin-top: -3px; border: 1.5px solid #9aa6c4; border-radius: 50%; background: #f3f5fb; color: #4d5b80; font-size: 1.05rem; line-height: 1; user-select: none; }
+.fe-grip:hover { border-color: var(--fe-pick); color: var(--fe-pick); background: #f1eafc; }
+/* Where a dragged question would go: a bold bar (before / after), or a box (into an answer or section), with a label. */
+.fe-drop-line { position: absolute; z-index: 60; height: 6px; border-radius: 3px; background: var(--fe-pick); box-shadow: 0 0 0 3px rgb(123 63 211 / 25%); pointer-events: none; }
+.fe-drop-line::before, .fe-drop-line::after { content: ''; position: absolute; top: -4px; width: 14px; height: 14px; border-radius: 50%; background: var(--fe-pick); }
+.fe-drop-line::before { left: -7px; }
+.fe-drop-line::after { right: -7px; }
+.fe-drop-box { position: absolute; z-index: 60; border: 3px solid var(--fe-pick); border-radius: 8px; background: rgb(123 63 211 / 10%); pointer-events: none; }
+.fe-placeholder-box::placeholder { color: #8a8f9c; font-style: italic; }
+.fe-drop-label { position: absolute; z-index: 61; padding: 3px 8px; border-radius: 6px; background: var(--fe-pick); color: #fff; font-size: 0.8rem; font-weight: 600; white-space: nowrap; pointer-events: none; }
+.fe-grip:active { cursor: grabbing; }
+.fe-chooser { position: absolute; z-index: 60; min-width: 220px; max-width: 360px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgb(20 24 40 / 18%); padding: 8px; display: flex; flex-direction: column; gap: 4px; }
+.fe-chooser-head { font-size: 0.85rem; margin-bottom: 4px; }
+.fe-chooser-item { text-align: left; border: 1px solid var(--line); background: var(--bg); border-radius: 6px; padding: 3px 8px; cursor: pointer; }
+.fe-chooser-item:hover { background: var(--primary-soft); }
+
+/* The authors' guide, from the editor's Help button. */
+.fe-help-overlay { position: fixed; inset: 0; z-index: 100000; background: rgb(0 0 0 / 35%); display: flex; align-items: center; justify-content: center; }
+.fe-help { width: min(860px, 94vw); max-height: 90vh; display: flex; flex-direction: column; background: var(--surface); border-radius: 10px; box-shadow: 0 10px 40px rgb(0 0 0 / 30%); }
+.fe-help-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.fe-help-body { overflow: auto; padding: 4px 18px 18px; }
+
+/* Side panel header: what is selected (title or wording), then its id. */
+.fe-head { display: block; margin-bottom: 10px; }
+/* The side panel's heading: "Question: its wording", then "(its id)" below. */
+.fe-head-line { display: flex; align-items: baseline; gap: 6px; margin-bottom: 4px; font-size: 1.05rem; line-height: 1.3; }
+.fe-head-kind { font-weight: 800; white-space: nowrap; }
+.fe-head-title { display: block; flex: 1; min-width: 0; box-sizing: border-box; font-size: 1.05rem; font-weight: 500; line-height: 1.3; }
+.fe-head-id .fe-paren { color: var(--muted); font: 0.82rem ui-monospace, Menlo, Consolas, monospace; }
+.fe-head-id { gap: 0 !important; }
+.fe-head-id .fe-id-input { width: 16ch; max-width: calc(100% - 2ch); box-sizing: content-box; }
+.fe-head-id .btn { margin-left: 8px; }
+input.fe-head-title { border: 1px solid transparent; border-radius: 6px; padding: 2px 6px; margin-left: -6px; background: transparent; font-family: inherit; }
+input.fe-head-title:hover, input.fe-head-title:focus { border-color: var(--line); background: var(--surface); }
+.fe-head-id { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.fe-head-id code, .fe-id-input { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; color: var(--muted); }
+.fe-id-input { border: 1px solid transparent; border-radius: 6px; padding: 1px 4px; background: transparent; min-width: 0; width: 14em; }
+.fe-id-input:hover, .fe-id-input:focus { border-color: var(--line); background: var(--surface); color: var(--text); }
+
+/* Fields on one line: name and "?" on the left, the control on the right. */
+.fe-field.fe-inline { display: grid; grid-template-columns: minmax(110px, 40%) 1fr 16px; gap: 6px; align-items: center; }
+.fe-field.fe-inline > .fe-label { margin: 0; }
+.fe-control { min-width: 0; }
+.fe-control input[type="checkbox"] { margin: 0; }
+.fe-label { position: relative; }
+.fe-help-q { position: relative; display: inline-block; }
+/* The "?" sits at the far right of its line, so its box opens leftward. */
+.fe-label-row { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; }
+.fe-label-row > .fe-label { font-size: 0.78rem; color: var(--muted); }
+.fe-label-row > .fe-help-q { margin-left: auto; }
+.fe-cond-help { position: absolute; right: 0; top: 2px; }
+.fe-q { width: 16px; height: 16px; border-radius: 50%; border: 1px solid #b9bdc8; background: var(--surface); color: var(--muted); font-size: 0.68rem; font-weight: 700; line-height: 14px; padding: 0; cursor: help; vertical-align: middle; }
+.fe-q:hover, .fe-q[aria-expanded="true"] { border-color: var(--primary); color: var(--primary); }
+.fe-help-pop { position: absolute; z-index: 40; top: 20px; right: -4px; width: 260px; padding: 8px 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 20px rgb(20 24 40 / 16%); color: var(--text); font-size: 0.8rem; font-weight: 400; text-transform: none; letter-spacing: 0; white-space: normal; }
+.fe-help-pop dl { margin: 6px 0 0; }
+.fe-help-pop dt { font-weight: 600; }
+.fe-help-pop dd { margin: 0 0 4px 8px; color: var(--muted); }
+
+/* As the Form tab's Visual view, in a frame: fill it. */
+html.fe-embedded-page, html.fe-embedded-page body, html.fe-embedded-page #form-root { height: 100%; margin: 0; }
+.fe-app.fe-embedded { height: 100%; }
+.fe-app.fe-embedded .fe-bar { padding: 4px 8px; }
+
+/* The left panel's lists: Outline, Rules, Messages. */
+.fe-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--fe-line, #ddd); margin-bottom: 4px; }
+.fe-tab { border: 0; background: none; padding: 4px 8px; font: inherit; font-size: 0.85rem; cursor: pointer; border-bottom: 2px solid transparent; color: inherit; }
+.fe-tab.on { border-bottom-color: var(--fe-accent); font-weight: 600; }
+.fe-list-group { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.7; margin: 8px 0 2px; list-style: none; }
+.fe-list-empty { padding: 4px 8px; }
+.fe-node.kind-choice { font-size: 0.85em; }
+.fe-node.kind-rule strong { font-weight: 600; }
+.fe-node.kind-form { font-weight: 600; }
+
+/* A section's title, edited in place (plain text). */
+.fe-title-editor { position: absolute; z-index: 50; box-sizing: border-box; padding: 2px 6px; font-family: inherit; line-height: 1.25; border: 2px solid var(--fe-accent); border-radius: 6px; background: var(--surface, #fff); color: var(--text); }
+
+/* A question with no description shows where one would go, in Edit mode only. */
+.fe-hint-empty { color: #8a8f9c; font-style: italic; border: 1px dashed #c3c8d4; border-radius: 6px; padding: 1px 6px; display: inline-block; cursor: text; }
+
+/* A whole-number setting (rows, columns): three digits wide. */
+.fe-number { width: calc(3ch + 28px); }
+
+/* Messages: the link pulldown on a line of its own, "or make a new …" under it. */
+.fe-link-message { display: flex; flex-direction: column; gap: 6px; }
+.fe-link-message > select { width: 100%; }
+
+
+
+/* Outline: where a dragged question would go, before or after a question. */
+.fe-tree li.drop-before > .fe-node { box-shadow: 0 -3px 0 0 #2f6fdd; }
+.fe-tree li.drop-after > .fe-node { box-shadow: 0 3px 0 0 #2f6fdd; }
+
+.fe-yesno { margin-left: 6px; font-size: 0.85rem; }
+
+/* An html setting (a hint, a description) on its name's line: name at the top of a tall box. */
+.fe-field.fe-inline:has(> .fe-control > .fe-html) { align-items: start; }
+.fe-field.fe-inline:has(> .fe-control > .fe-html) > .fe-label { padding-top: 5px; }
+.fe-field.fe-inline:has(> .fe-control > .fe-html) > .fe-help-q { padding-top: 4px; }
+
+/* Reset question order: its "?" at the far right, as on the settings' lines. */
+.fe-reset-order > .fe-help-q { margin-left: auto; }
+
+/* Outline: a text block or reference dropped onto a section goes first in it. */
+.fe-tree li.drop-into > .fe-node { outline: 2px solid #2f6fdd; outline-offset: -2px; }
+/* Remove, in the side panel of a text block, reference or section. */
+.fe-remove-row { margin-bottom: 6px; }
+.btn.danger { color: #b3261e; border-color: #e3a29d; }
+.btn.danger:not(:disabled):hover { background: #fde8e8; }
