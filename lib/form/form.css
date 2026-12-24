@@ -309,8 +309,12 @@ textarea.field { max-width: none; resize: vertical; }
 @media print {
   .topbar, .sidenav, .message-panel, .pager, .banner, .help-icons, .question-buttons, .parts { display: none !important; }
   .app { display: block; }
-  /* About 600px wide, so the form reads as it does on screen. */
-  .content { max-width: 600px; padding: 0; margin: 0; }
+  /* About as wide as the form in the visual form editor, centred on the page. */
+  .content { max-width: 800px; padding: 0; margin: 0 auto; }
+  /* A missing-value pulldown stays on its box's line; the box narrows to make room. */
+  .with-menu.inline { flex-wrap: nowrap; }
+  .with-menu.inline > .field, .with-menu.inline > .editor-field { min-width: 0; }
+  .with-menu.inline > .or-choose { flex: 0 0 auto; }
   .page, .section.depth-0 { box-shadow: none; padding: 0; border-radius: 0; }
   .option { border: 0; }
   .option-hit { padding: 2px 0; }
