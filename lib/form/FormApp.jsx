@@ -4,6 +4,7 @@
 // checked with DataHarmonizer's Validator.
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 // The visual form editor's Edit mode, or null: { pick(questionId, value)
 // selects a pulldown's value for editing instead of answering it;
@@ -251,6 +252,23 @@ function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice, reveal
   // The menu and the Back/Next order: top-level sections, each followed by
   // its parts when it shows them as pages.
   const nav = shownTop.flatMap((s) => [{ s, depth: 0 }, ...partsOf(s).map((k) => ({ s: k, depth: 1 }))]);
+  // Printing (the Print button, or the browser's own print) shows the whole
+  // form, all in one, and goes back to the page that was showing after.
+  const [printing, setPrinting] = useState(false);
+  useEffect(() => {
+    const before = () => flushSync(() => setPrinting(true));
+    const after = () => setPrinting(false);
+    window.addEventListener('beforeprint', before);
+    window.addEventListener('afterprint', after);
+    return () => {
+      window.removeEventListener('beforeprint', before);
+      window.removeEventListener('afterprint', after);
+    };
+  }, []);
+  const printAll = () => {
+    flushSync(() => setPrinting(true));
+    window.print(); // afterprint puts the page back
+  };
   const go = (v, { push = true } = {}) => {
     if (push && (v.kind !== view.kind || v.id !== view.id)) pushView(model, v);
     setView(v);
@@ -355,7 +373,7 @@ function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice, reveal
   const invalid = model.questions.filter((q) => state.shown(q.id) && check(q, responses.values?.[q.id]));
 
   let main;
-  if (view.kind === 'all') {
+  if (view.kind === 'all' || printing) {
     main = shownTop.map((s) => <SectionView key={s.id} section={s} ctx={ctx} depth={0} allParts />);
   } else {
     const s = model.row(view.id);
@@ -448,7 +466,7 @@ function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice, reveal
         <div className="nav-tools">
           <button className="btn text" onClick={saveAnswers}><Icon name="save" /> Save answers</button>
           <FileButton className="btn text" label={<><Icon name="open" /> Open answers</>} accept=".json,.yaml,.yml,application/json" onFile={openAnswers} />
-          <button className="btn text" onClick={() => window.print()}><Icon name="print" /> Print</button>
+          <button className="btn text" onClick={printAll}><Icon name="print" /> Print</button>
           <button className="btn text danger" onClick={() => setConfirmReset(true)}><Icon name="reset" /> Start over</button>
           <label className="switch">
             <input type="checkbox" checked={autoAdvance} onChange={(e) => setAutoAdvance(e.target.checked)} />

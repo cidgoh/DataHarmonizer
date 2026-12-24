@@ -1,0 +1,60 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import React, { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import FormPage from '@/lib/form/FormApp.jsx';
+import { schemaFromText } from '@/lib/form/load.js';
+
+// Print shows the whole form (all in one), then the page that was showing.
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const schema = schemaFromText(fs.readFileSync(path.join(here, 'fixture.yaml'), 'utf8'), 'fixture.yaml');
+
+beforeAll(() => {
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  HTMLDialogElement.prototype.showModal ??= function () { this.open = true; };
+  HTMLDialogElement.prototype.close ??= function () { this.open = false; };
+  Element.prototype.scrollIntoView ??= function () {};
+  window.scrollTo = () => {};
+});
+
+let root;
+let host;
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+  vi.restoreAllMocks();
+});
+function mount() {
+  host = document.createElement('div');
+  document.body.appendChild(host);
+  root = createRoot(host);
+  act(() => root.render(<FormPage schema={schema} />));
+}
+const sectionsShown = () => host.querySelectorAll('main h1, main h2').length;
+const button = (text) => [...host.querySelectorAll('button')].find((b) => b.textContent.includes(text));
+
+describe('printing a form', () => {
+  test('the Print button prints all sections, then shows the same page again', () => {
+    mount();
+    const onePage = sectionsShown();
+    let shownWhilePrinting = 0;
+    vi.spyOn(window, 'print').mockImplementation(() => { shownWhilePrinting = sectionsShown(); });
+    act(() => button('Print').click());
+    expect(shownWhilePrinting).toBeGreaterThan(onePage);
+    expect(host.querySelector('.pager')).toBeNull();
+    act(() => window.dispatchEvent(new Event('afterprint')));
+    expect(sectionsShown()).toBe(onePage);
+    expect(host.querySelector('.pager')).toBeTruthy();
+  });
+
+  test('the browser\'s own print (Ctrl+P) does the same', () => {
+    mount();
+    const onePage = sectionsShown();
+    act(() => window.dispatchEvent(new Event('beforeprint')));
+    expect(sectionsShown()).toBeGreaterThan(onePage);
+    act(() => window.dispatchEvent(new Event('afterprint')));
+    expect(sectionsShown()).toBe(onePage);
+  });
+});
