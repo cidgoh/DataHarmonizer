@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { formTextEntries, applyFormLocale, setFormTranslation, getAtPath, renameInLocales } from '@/lib/form/formLocale.js';
+import { formTextEntries, applyFormLocale, setFormTranslation, getAtPath, renameInLocales, pivotColumnsFor, formPivotColumn } from '@/lib/form/formLocale.js';
 import { buildFormModel } from '@/lib/form/model.js';
 import { schemaFromText } from '@/lib/form/load.js';
 import { renameId, tablesToForm, formToTables } from '@/lib/form/formEdit.js';
@@ -108,18 +108,66 @@ test('the Translations tab lists a form\'s text under Forms, and writes into the
   const rows = P._buildFormTranslationRows.call(se, 'my_schema', [['fr', {}], ['de', {}]]);
   const intro = rows.find((r) => r.sub_key === 'intro' && r.field === 'title');
   expect(intro).toMatchObject({ type: 'section', key: 'intake', base: 'Introduction', fr: 'Présentation', de: '', _category: 'forms' });
-  expect(rows.find((r) => r.sub_key === 'colour (button)' && r.field === 'finish_button').base).toBe('Done');
+  // A question's finish button is one of its own texts, under the question.
+  expect(rows.find((r) => r.sub_key === 'colour' && r.field === 'finish_button').base).toBe('Done');
+  expect(rows.some((r) => / \(button\)$/.test(r.sub_key))).toBe(false);
   P._writeFormTranslation.call(se, 'my_schema', 'intake', 'de', intro._formPath, 'Einleitung');
   expect(forms.intake.locales.de.parts.intro.title).toBe('Einleitung');
-  // Pivot by language: the wording shows as Title, a text block's text as Description.
-  const pivot = P._buildTranslationDataPivot.call(se, rows, [['fr', {}]], {}, 'English');
-  const q = pivot.filter((r) => r.sub_key === 'colour' && !r._isBase)[0];
-  expect(q.title).toBe('');
-  expect(q._formPath_title).toEqual(['slots', 'colour', 'prompt']);
-  expect(q._formHtml_title).toBe(true);
-  const hello = pivot.find((r) => r.sub_key === 'hello' && r._isBase);
-  expect(hello.title).toBe('Hi');
-  expect(hello.description).toBe('<p>Hello</p>');
+});
+
+test('Pivot by language: a form\'s text shows in Title, Wording, Description, Placeholder and Button', async () => {
+  const { default: SchemaEditor } = await import('@/lib/SchemaEditor.js');
+  const P = SchemaEditor.prototype;
+  const forms = { intake: form() };
+  forms.intake.locales = { fr: { slots: { colour: { prompt: '<p>Quelle couleur?</p>', placeholder: 'ex. rouge', finish_button: 'Fini' } } } };
+  const se = { getSchemaForms: () => forms };
+  const rows = P._buildFormTranslationRows.call(se, 'my_schema', [['fr', {}]]);
+  const fields = pivotColumnsFor(rows, 'forms');
+  expect(fields).toEqual(['title', 'wording', 'description', 'placeholder', 'button']);
+  const pivot = P._buildTranslationDataPivot.call(se, rows, [['fr', {}]], {}, 'English', fields);
+  const fr = (key) => pivot.find((r) => r.sub_key === key && r._locale === 'fr');
+  const base = (key) => pivot.find((r) => r.sub_key === key && r._isBase);
+
+  // A question: its wording, its placeholder and its finish button, in one row per language.
+  const q = fr('colour');
+  expect(q).toMatchObject({ wording: '<p>Quelle couleur?</p>', placeholder: 'ex. rouge', button: 'Fini', title: '' });
+  expect(q._formPath_wording).toEqual(['slots', 'colour', 'prompt']);
+  expect(q._formHtml_wording).toBe(true);
+  expect(q._formPath_placeholder).toEqual(['slots', 'colour', 'placeholder']);
+  expect(q._formHtml_placeholder).toBe(false);
+  expect(q._formPath_button).toEqual(['slots', 'colour', 'finish_button']);
+  expect(q._pathTpl_title).toBeNull(); // a question has no title of its own here: the column is dimmed
+  // A text block: its title and its text (as wording).
+  expect(base('hello')).toMatchObject({ title: 'Hi', wording: '<p>Hello</p>', description: '' });
+  // A section: title, description and submit button.
+  expect(base('intro')).toMatchObject({ title: 'Introduction', description: '<p>Read me</p>', button: 'Send it' });
+  // A reference: its name as title.
+  expect(base('ref1')).toMatchObject({ title: 'Code s. 1', description: '<p>Law</p>' });
+  // A menu choice: its label as wording; a message: title and description.
+  expect(base('colour=red')).toMatchObject({ wording: '<p>Red!</p>' });
+  expect(base('ColourMenu.blue')).toMatchObject({ description: '<p>Like the sky</p>' });
+  expect(base('m1')).toMatchObject({ title: 'About colours', description: '<p>Pick one</p>' });
+  // No slot columns in the Forms view.
+  expect('comments' in q || 'examples' in q).toBe(false);
+
+  const { colHeaders } = P._buildPivotColDefs.call(se, 'my_schema', se, fields);
+  expect(colHeaders.slice(5)).toEqual(['Title', 'Wording', 'Description', 'Placeholder', 'Button']);
+});
+
+test('Pivot by language: the schema keeps its four columns, and All shows both sets', () => {
+  const slotRow = { schema_part: 'slots', type: 'schema slot' };
+  const formRow = { schema_part: 'forms', type: 'question' };
+  expect(pivotColumnsFor([slotRow], 'schema_slots')).toEqual(['title', 'description', 'comments', 'examples']);
+  expect(pivotColumnsFor([], 'classes')).toEqual(['title', 'description', 'comments', 'examples']);
+  expect(pivotColumnsFor([], 'forms')).toEqual(['title', 'wording', 'description', 'placeholder', 'button']);
+  expect(pivotColumnsFor([slotRow, formRow], 'all'))
+    .toEqual(['title', 'wording', 'description', 'comments', 'examples', 'placeholder', 'button']);
+  expect(pivotColumnsFor([slotRow], 'all')).toEqual(['title', 'description', 'comments', 'examples']);
+  expect(formPivotColumn('prompt')).toBe('wording');
+  expect(formPivotColumn('label')).toBe('wording');
+  expect(formPivotColumn('text')).toBe('wording');
+  expect(formPivotColumn('name')).toBe('title');
+  expect(formPivotColumn('submit_button')).toBe('button');
 });
 
 test('each form text names the section it sits in (shown in the slot group column)', () => {
