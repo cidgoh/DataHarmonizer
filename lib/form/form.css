@@ -309,11 +309,14 @@ textarea.field { max-width: none; resize: vertical; }
 @media print {
   .topbar, .sidenav, .message-panel, .pager, .banner, .help-icons, .question-buttons, .parts { display: none !important; }
   .app { display: block; }
-  .content { max-width: none; padding: 0; }
+  /* About 600px wide, so the form reads as it does on screen. */
+  .content { max-width: 600px; padding: 0; margin: 0; }
   .page, .section.depth-0 { box-shadow: none; padding: 0; border-radius: 0; }
   .option { border: 0; }
   .option-hit { padding: 2px 0; }
-  .section.depth-0 + .section.depth-0 { break-before: page; }
+  /* Sections run on with no page break; only a printable_form section starts a new page. */
+  .section.depth-0 + .section.depth-0.type-printable_form { break-before: page; }
+  .question { break-inside: avoid; }
 }
 
 /* DataHarmonizer schema forms --------------------------------------------- */

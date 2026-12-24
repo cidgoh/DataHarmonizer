@@ -58,3 +58,16 @@ describe('printing a form', () => {
     expect(sectionsShown()).toBe(onePage);
   });
 });
+
+describe('print layout', () => {
+  const css = fs.readFileSync(path.join(here, '../../lib/form/form.css'), 'utf8');
+  const start = css.indexOf('/* Print: just the form content');
+  const block = css.slice(start, css.indexOf('\n}\n', start));
+  test('the printed form is about 600px wide', () => {
+    expect(block).toMatch(/\.content\s*\{[^}]*max-width:\s*600px/);
+  });
+  test('sections get no page break unless the section is a printable form', () => {
+    const breaks = [...block.matchAll(/([^{}]+)\{[^}]*break-before:\s*page/g)].map((m) => m[1].trim());
+    expect(breaks.every((sel) => sel.includes('type-printable_form'))).toBe(true);
+  });
+});
