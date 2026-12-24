@@ -814,6 +814,7 @@ function VariationEditor({ schema, variation, variations, onSwitch, onForm, bar,
                 editPick={mode === 'edit' ? editPick : null}
                 editPlaceholder={mode === 'edit' ? editPlaceholder : null}
                 initialView={{ kind: 'all' }}
+                inEditor
               />
             )}
         </main>

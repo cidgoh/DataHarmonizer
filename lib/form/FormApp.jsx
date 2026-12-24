@@ -46,9 +46,11 @@ const CHOOSE = '\u0000choose'; // pick.variation while a menu of forms waits for
  * controls the visual form editor draws on a question: where 'start' at the
  * far left of its header (before its number), 'end' at the right of its
  * line (after its help icons). With editTools, the red * marks what
- * the schema requires; without, what the form requires.
+ * the schema requires; without, what the form requires. inEditor: the
+ * form is drawn in the visual form editor, which leaves out the respondent's
+ * menu parts (Answers, Form and its help, the drawer's close button).
  */
-export default function FormPage({ schema, initial = {}, onOpenSchema, onSavePage, notice: outerNotice, reveal = false, initialView = null, editTools = null, editPick = null, editPlaceholder = null }) {
+export default function FormPage({ schema, initial = {}, onOpenSchema, onSavePage, notice: outerNotice, reveal = false, initialView = null, editTools = null, editPick = null, editPlaceholder = null, inEditor = false }) {
   const editing = useMemo(() => (editPick || editPlaceholder ? { pick: editPick, placeholder: editPlaceholder } : null), [editPick, editPlaceholder]);
   const allVariations = useMemo(() => formVariations(schema), [schema]);
   const menu = useMemo(() => (Array.isArray(initial.menu) && initial.menu.length ? initial.menu.map(String) : null), [initial.menu]);
@@ -119,12 +121,13 @@ export default function FormPage({ schema, initial = {}, onOpenSchema, onSavePag
       reveal={reveal}
       initialView={initialView}
       editTools={editTools}
+      inEditor={inEditor}
     />
     </EditPickContext.Provider>
   );
 }
 
-function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice, reveal = false, initialView = null, editTools = null }) {
+function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice, reveal = false, initialView = null, editTools = null, inEditor = false }) {
   const { form } = model;
   const [responses, setResponses] = useState(() => emptyResponses(model));
   const [notes, setNotes] = useState([]); // messages shown in the side panel
@@ -411,13 +414,13 @@ function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice, reveal
             ))}
           </div>
         )}
-        <button className="icon-btn help-btn" aria-label="Form Engine Help" title="Form Engine Help" onClick={() => setHelpOpen(true)}><Icon name="help" /></button>
+        {!inEditor && <button className="icon-btn help-btn" aria-label="Form Engine Help" title="Form Engine Help" onClick={() => setHelpOpen(true)}><Icon name="help" /></button>}
       </header>
 
       {/* On a narrow window the menu is a drawer over the page; a click beside it closes it. */}
       {navOpen && <div className="nav-scrim" onClick={() => setNavOpen(false)} aria-hidden="true" />}
       <aside className="sidenav" onKeyDown={(e) => { if (e.key === 'Escape') setNavOpen(false); }}>
-        <button className="icon-btn nav-close" aria-label="Close menu" onClick={() => setNavOpen(false)}><Icon name="close" /></button>
+        {!inEditor && <button className="icon-btn nav-close" aria-label="Close menu" onClick={() => setNavOpen(false)}><Icon name="close" /></button>}
         {((locked ? variations.length > 1 : variations.length > 0) || (!locked && classes.length > 1) || locales.length > 0) && (
           <div className="form-pickers">
             {(locked ? variations.length > 1 : variations.length > 0) && (
@@ -462,6 +465,8 @@ function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice, reveal
             <button className={view.kind === 'all' ? 'active' : ''} onClick={() => go({ kind: 'all' })}><Icon name="all" /> All in one</button>
           </li>
         </ul>
+        {/* For someone filling the form in; the visual form editor leaves it out. */}
+        {!inEditor && <>
         <div className="nav-heading">Answers</div>
         <div className="nav-tools">
           <button className="btn text" onClick={saveAnswers}><Icon name="save" /> Save answers</button>
@@ -486,6 +491,7 @@ function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice, reveal
             <button className="btn text warn" onClick={() => setShowProblems(true)}><Icon name="alert" /> {problems.length} form {problems.length === 1 ? 'problem' : 'problems'}</button>
           )}
         </div>
+        </>}
       </aside>
 
       <main className="content" ref={mainRef}>

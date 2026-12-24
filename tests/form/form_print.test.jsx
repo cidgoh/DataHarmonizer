@@ -59,6 +59,16 @@ describe('printing a form', () => {
   });
 });
 
+describe('the Answers menu', () => {
+  test('a form shows it: save, open, print, start over', () => {
+    mount();
+    for (const label of ['Save answers', 'Print', 'Start over']) expect(button(label)).toBeTruthy();
+    expect(host.textContent).toContain('Open answers');
+    expect(button('Form Engine Help')).toBeTruthy();
+    expect(host.querySelector('[aria-label="Close menu"]')).toBeTruthy();
+  });
+});
+
 describe('print layout', () => {
   const css = fs.readFileSync(path.join(here, '../../lib/form/form.css'), 'utf8');
   const start = css.indexOf('/* Print: just the form content');
