@@ -104,10 +104,8 @@ classes:
       class_key:
         description: A table (class) is uniquely identified by the schema it appears in as well as its name.
         unique_key_slots:
-          - schema_id
           - name
     slots:
-      - schema_id
       - name
       - title
       - description
@@ -117,12 +115,6 @@ classes:
       - is_a
       - tree_root
     slot_usage:
-      schema_id:
-        name: schema_id
-        rank: 1
-        slot_group: key
-        range: Schema
-        description: The script-compatible name of the {{schema}} this {{class}} is contained in.
       name:
         name: name
         rank: 2
@@ -185,12 +177,10 @@ classes:
       slot_key:
         description: A slot is uniquely identified by the schema it appears in as well as its name and any class that it may appear in.
         unique_key_slots:
-          - schema_id
           - slot_type
           - class_id
           - name
     slots:
-      - schema_id
       - slot_type
       - class_id
       - slot_group
@@ -224,14 +214,6 @@ classes:
       - notes
       - version
     slot_usage:
-      schema_id:
-        name: schema_id
-        rank: 1
-        slot_group: key
-        range: SchemaMenu
-        description: The script-compatible name of the {{schema}} that this {{slot}} is contained in.
-        comments:
-          - A {{schema}} has a list of {{slots}} it defines. (In future the SchemaEditor will enable a {{schema}} to import other schemas' {{slots}}).
       name:
         name: name
         rank: 3
@@ -396,22 +378,14 @@ classes:
       enum_key:
         description: An enumeration is uniquely identified by the schema it appears in as well as its name.
         unique_key_slots:
-          - schema_id
           - name
     slots:
-      - schema_id
       - name
       - title
       - description
       - enum_uri
       - inherits
     slot_usage:
-      schema_id:
-        name: schema_id
-        rank: 1
-        slot_group: key
-        range: Schema
-        description: The script-compatible name of the {{schema}} this {{enumeration}} is contained in.
       name:
         name: name
         rank: 2
@@ -463,11 +437,9 @@ classes:
       permissiblevalue_key:
         description: A permissible value is uniquely identified by the schema it appears in as well as its enumeration name and its text attribute.
         unique_key_slots:
-          - schema_id
           - enum_id
           - text
     slots:
-      - schema_id
       - enum_id
       - text
       - title
@@ -478,12 +450,6 @@ classes:
       - broad_mappings
       - notes
     slot_usage:
-      schema_id:
-        name: schema_id
-        rank: 1
-        slot_group: key
-        range: Schema
-        description: The script-compatible name of the {{schema}} this {{enumeration}} menu choice is contained in.
       enum_id:
         name: enum_id
         rank: 2
@@ -571,20 +537,12 @@ classes:
       class_slot_list_key:
         description: A class slot list entry is uniquely identified by its schema, class, and slot name.
         unique_key_slots:
-          - schema_id
           - class_id
           - name
     slots:
-      - schema_id
       - class_id
       - name
     slot_usage:
-      schema_id:
-        name: schema_id
-        rank: 1
-        slot_group: key
-        range: Schema
-        description: The script-compatible name of the {{schema}} that this entry belongs to.
       class_id:
         name: class_id
         rank: 2
@@ -607,23 +565,15 @@ classes:
       uniquekey_key:
         description: A slot is uniquely identified by the schema it appears in as well as its name
         unique_key_slots:
-          - schema_id
           - class_id
           - name
     slots:
-      - schema_id
       - class_id
       - name
       - unique_key_slots
       - description
       - notes
     slot_usage:
-      schema_id:
-        name: schema_id
-        rank: 1
-        slot_group: key
-        range: Schema
-        description: The script-compatible name of the {{schema}} that this {{UniqueKey}} is in.
       class_id:
         name: class_id
         rank: 3
@@ -663,25 +613,17 @@ classes:
       annotation_key:
         description: An annotation is uniquely identified by the schema it appears in as well as its name, annotation type (schema, class, slot, slot_usage, attribute), class name, and slot name.
         unique_key_slots:
-          - schema_id
           - annotation_type
           - class_name
           - slot_name
           - name
     slots:
-      - schema_id
       - annotation_type
       - class_name
       - slot_name
       - name
       - value
     slot_usage:
-      schema_id:
-        name: schema_id
-        rank: 1
-        slot_group: key
-        range: Schema
-        description: The script-compatible name of the {{schema}} this {{annotation}} is located in.
       annotation_type:
         name: annotation_type
         rank: 2
@@ -718,12 +660,10 @@ classes:
       enum_source_key:
         description: A picklist source consists of the schema, enumeration, inclusion or exclusion flag, and source URI of the ontology.
         unique_key_slots:
-          - schema_id
           - enum_id
           - criteria
           - source_ontology
     slots:
-      - schema_id
       - enum_id
       - criteria
       - source_ontology
@@ -732,12 +672,6 @@ classes:
       - include_self
       - relationship_types
     slot_usage:
-      schema_id:
-        name: schema_id
-        rank: 1
-        slot_group: key
-        range: Schema
-        description: The script-compatible name of the {{schema}} this {{enumeration}} inclusion and exclusion criteria pertain to.
       enum_id:
         name: enum_id
         rank: 2
@@ -776,19 +710,11 @@ classes:
       prefix_key:
         description: A prefix is uniquely identified by the schema it appears in as well as its currie prefix.
         unique_key_slots:
-          - schema_id
           - prefix
     slots:
-      - schema_id
       - prefix
       - reference
     slot_usage:
-      schema_id:
-        name: schema_id
-        rank: 1
-        slot_group: key
-        range: Schema
-        description: The script-compatible name of the {{schema}} this prefix is listed in.
       prefix:
         name: prefix
         rank: 2
@@ -805,20 +731,12 @@ classes:
       settings_key:
         description: A setting is uniquely identified by the name key whose value is a regular expression.
         unique_key_slots:
-          - schema_id
           - name
     slots:
-      - schema_id
       - name
       - value
       - description
     slot_usage:
-      schema_id:
-        name: schema_id
-        rank: 1
-        slot_group: key
-        range: Schema
-        description: The script-compatible name of the {{schema}} this setting is contained in.
       name:
         name: name
         rank: 2
@@ -852,19 +770,12 @@ classes:
       extension_key:
         description: A key which details each schema's extension.
         unique_key_slots:
-          - schema_id
           - name
     slots:
-      - schema_id
       - name
       - value
       - description
     slot_usage:
-      schema_id:
-        name: schema_id
-        rank: 1
-        slot_group: key
-        range: Schema
       name:
         name: name
         rank: 2
@@ -930,14 +841,6 @@ classes:
         multivalued: true
         inlined_as_list: true
 slots:
-  schema_id:
-    name: schema_id
-    title: Schema ID
-    required: true
-    annotations:
-      foreign_key:
-        tag: foreign_key
-        value: Schema.name
   class_id:
     name: class_id
     title: Class ID

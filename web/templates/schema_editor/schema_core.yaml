@@ -31,7 +31,6 @@ classes:
       prefix_key:
         description: A prefix is uniquely identified by the schema it appears in as well as its currie prefix.
         unique_key_slots:
-        - schema_id
         - prefix
 
   Class:
@@ -42,7 +41,6 @@ classes:
       class_key:
         description: A table (class) is uniquely identified by the schema it appears in as well as its name.
         unique_key_slots:
-        - schema_id
         - name
 
   UniqueKey:
@@ -53,7 +51,6 @@ classes:
       uniquekey_key:
         description: A slot is uniquely identified by the schema it appears in as well as its name
         unique_key_slots:
-        - schema_id
         - class_id
         - name
 
@@ -65,7 +62,6 @@ classes:
       slot_key:
         description: A slot is uniquely identified by the schema it appears in as well as its name and any class that it may appear in.
         unique_key_slots:
-        - schema_id
         - slot_type
         - class_id
         - name
@@ -78,7 +74,6 @@ classes:
       annotation_key:
         description: An annotation is uniquely identified by the schema it belongs to, its annotation type (schema, class, slot, slot_usage, attribute), the class and slot it is attached to (if applicable), and its tag name.
         unique_key_slots:
-        - schema_id
         - annotation_type
         - class_name
         - slot_name
@@ -92,7 +87,6 @@ classes:
       enum_key:
         description: An enumeration is uniquely identified by the schema it appears in as well as its name.
         unique_key_slots:
-        - schema_id
         - name
 
   PermissibleValue:
@@ -103,7 +97,6 @@ classes:
       permissiblevalue_key:
         description: A permissible value is uniquely identified by the schema it appears in as well as its enumeration name and its text attribute.
         unique_key_slots:
-        - schema_id
         - enum_id
         - text
 
@@ -115,7 +108,6 @@ classes:
       enum_source_key:
         description: A picklist source consists of the schema, enumeration, inclusion or exclusion flag, and source URI of the ontology.
         unique_key_slots:
-        - schema_id
         - enum_id
         - criteria
         - source_ontology
@@ -128,7 +120,6 @@ classes:
       settings_key:
         description: A setting is uniquely identified by the name key whose value is a regular expression.
         unique_key_slots:
-        - schema_id
         - name
 
   Rule: 
@@ -145,7 +136,6 @@ classes:
       extension_key:
         description: A key which details each schema's extension.
         unique_key_slots:
-        - schema_id
         - name
 
   Container:
@@ -200,17 +190,6 @@ classes:
           inlined_as_list: true        
 
 slots: 
-  schema_id:
-    name: schema_id
-    title: schema ID
-    description: The unique URI for identifying the LinkML schema that this class, slot, enumeration or other LinkML element belongs to.
-    required: true
-    range: SchemaMenu
-    annotations:
-      foreign_key:
-        tag: foreign_key
-        value: Schema.name
-
   class_id:
     name: class_id
     title: Class
