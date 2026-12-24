@@ -122,16 +122,16 @@ const SLOT_GROUP_COLLECT = 'Sample collection and processing';
 async function loadGrdi1m(page) {
   await page.goto('/schema_builder.html');
   await page.waitForSelector('#loading-screen', { state: 'hidden', timeout: 20_000 });
-  await page.waitForSelector('.htCore', { timeout: 15_000 });
+  await page.waitForSelector('.dhg-scroll', { timeout: 15_000 });
   await page.waitForFunction(
-    () => Array.from(document.querySelectorAll('.htCore th span'))
+    () => Array.from(document.querySelectorAll('.dhg-scroll .dhg-colhead-label'))
            .some(s => s.textContent.trim() === 'Schema ID'),
     null, { timeout: 15_000 }
   );
   await page.setInputFiles('#schema_upload', path.resolve(SCHEMA_FILE));
   await page.waitForFunction(
     () => Array.from(document.querySelectorAll(
-            '.tab-pane.show .ht_clone_left.handsontable tbody td'))
+            '.tab-pane.show .dhg-scroll tbody tr[data-r] td'))
            .some(td => td.textContent.replace(/\u25bc/g, '').trim() === 'GRDI'),
     null, { timeout: 30_000 }
   );
@@ -145,7 +145,7 @@ async function goToSlotTab(page) {
   );
   await page.waitForFunction(
     () => document.querySelectorAll(
-            '.tab-pane.show .ht_master.handsontable tbody tr').length > 0,
+            '.tab-pane.show .dhg-scroll tbody tr[data-r]').length > 0,
     null, { timeout: 15_000 }
   );
   await page.waitForTimeout(400);
@@ -265,15 +265,38 @@ async function openEditFkm(page, slotTypeTitle, slotName) {
     }, [slotName, slotTypeMap[slotTypeTitle] || slotTypeTitle]);
     if (!result.ok) throw new Error(`Could not open FKM for ClassSlot: ${slotTypeTitle} / ${slotName}: ${result.reason}`);
   } else {
-    const rowIdx = await scrollToSlotRow(page, slotName, slotTypeTitle, 15_000);
-    if (rowIdx === -1) throw new Error(`Row not found: ${slotTypeTitle} / ${slotName}`);
-    const cell = slotNameCellLocator(page, rowIdx);
-    await cell.scrollIntoViewIfNeeded();
-    // HOT uses a two-click-to-edit pattern: first click selects the cell,
-    // second click on the already-selected cell opens the FKM modal.
-    await cell.click({ force: true });
-    await page.waitForTimeout(150);
-    await cell.click({ force: true });
+    // Schema slot rows in the Slot DH — open the FKM via JS to avoid
+    // DOM-index staleness caused by virtual grid re-renders on click.
+    const slotTypeMap = {
+      'Schema field':              'slot',
+      'Table field (from schema)': 'slot_usage',
+      'Table field (stand-alone)': 'attribute',
+    };
+    const result = await page.evaluate(([slotName, slotTypeValue]) => {
+      const slotDH = window._appContext?.dhs?.Slot;
+      const se = window._appContext?.schemaEditor;
+      if (!slotDH) return { ok: false, reason: 'no slotDH' };
+      if (!se) return { ok: false, reason: 'no schemaEditor' };
+      const hot = slotDH.hot;
+      for (let physRow = 0; physRow < hot.countSourceRows(); physRow++) {
+        const name = hot.getSourceDataAtCell(physRow, slotDH.slot_name_column);
+        const type = hot.getSourceDataAtCell(physRow, slotDH.slot_type_column);
+        if (name === slotName && type === slotTypeValue) {
+          const visualRow = hot.toVisualRow(physRow);
+          if (visualRow !== null && visualRow >= 0) {
+            try {
+              se.showFieldKeyModal(slotDH, visualRow);
+              return { ok: true };
+            } catch (e) {
+              return { ok: false, reason: 'showFieldKeyModal threw: ' + String(e.message) };
+            }
+          }
+          return { ok: false, reason: `visualRow invalid: physRow=${physRow} visualRow=${visualRow}` };
+        }
+      }
+      return { ok: false, reason: `no visible row for: name=${slotName} type=${slotTypeValue}` };
+    }, [slotName, slotTypeMap[slotTypeTitle] || slotTypeTitle]);
+    if (!result.ok) throw new Error(`Could not open FKM for Slot: ${slotTypeTitle} / ${slotName}: ${result.reason}`);
   }
   await page.waitForFunction(
     () => document.querySelector('#field-key-modal')?.classList.contains('show'),
@@ -1765,7 +1788,7 @@ test.describe('Add/Edit Field Modal — grdi_1m', () => {
 
     // The orphan slot_usage row is in the ClassSlot lower panel (#slot-lower-panel).
     const hasClass = await page
-      .locator('#slot-lower-panel .ht_master .htCore tbody tr')
+      .locator('#slot-lower-panel .dhg-scroll tbody tr[data-r]')
       .nth(rowIdx)
       .locator('td.field-id-bold')
       .evaluate(el => el.classList.contains('invalid-cell'));

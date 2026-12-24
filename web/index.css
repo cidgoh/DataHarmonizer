@@ -3,6 +3,21 @@ body.schema-editor #data-harmonizer-tabs {
   background-color: #faf7f1;
 }
 
+/* Schema Builder tables: clearly drawn cell and header edges (the grid's
+   own lines are faint). */
+body.schema-editor .dhg-table th,
+body.schema-editor .dhg-table td {
+  border-right-color: #c3c8cf;
+  border-bottom-color: #c3c8cf;
+}
+body.schema-editor .dhg-table thead th {
+  border-right-color: #aab1ba;
+  border-bottom-color: #aab1ba;
+}
+body.schema-editor .dhg-scroll {
+  border-color: #9aa2ad;
+}
+
 
 #data-harmonizer-tabs {
   border-bottom: none;
@@ -16,12 +31,6 @@ body.schema-editor #data-harmonizer-tabs {
 #data-harmonizer-tabs .nav-link.active {
   background-color: #ffffff;
   border-bottom-color: transparent;
-}
-
-.htCore thead tr:first-child th,
-.htCore thead tr:first-child td {
-  background-color: #ffffff;
-  border-top: 0;
 }
 
 html,
@@ -102,6 +111,10 @@ body {
 
 .dh-hot-root {
   height: 100%;
+  /* Schema Builder sets width: fit-content on this element. The grid's content
+     width can be wider than the pane, so cap it here: the grid then scrolls
+     sideways instead of running past the pane's edge. */
+  max-width: 100%;
 }
 
 
@@ -243,25 +256,9 @@ body {
   max-width: 60px;
 }
 
-/* Inherited-value indicator: slot_usage cells showing a value inherited from
-   the base schema slot definition get a small grey [i] badge in the top-right
-   corner.  position:relative on the td lets ::after be absolutely positioned
-   inside the cell without disturbing the cell's text content. */
-td.inherited {
-  position: relative;
-}
-td.inherited::after {
-  content: '[i]';
-  position: absolute;
-  top: 1px;
-  right: 3px;
-  font-size: 0.65em;
-  color: #aaa;
-  font-style: italic;
-  line-height: 1;
-  pointer-events: none;
-  z-index: 1;
-}
+/* Inherited-value indicator: the round (i) badge is drawn by
+   td.tabFieldTd.slot_usage.inherited::before in lib/data-harmonizer.css.
+   A second [i] badge here showed both at once, so it was removed. */
 
 /* MAKING BOOTSTRAP tab states more pronounced */
 li.nav-item > a.nav-link.active {

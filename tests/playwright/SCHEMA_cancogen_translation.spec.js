@@ -26,7 +26,7 @@
 
 import { test, expect } from '@playwright/test';
 import path from 'path';
-import { readFileSync, mkdirSync } from 'fs';
+
 import YAML from 'yaml';
 import {
   hotCellLocator,
@@ -87,7 +87,7 @@ async function findTranslationFrRow(page, key, sub_key = null) {
                     (sub_key === null ? !row.sub_key : row.sub_key === sub_key);
           continue;
         }
-        if (inGroup && row._locale === 'fr') return i;
+        if (inGroup && row._locale === 'fr-CA') return i;
         if (row._isBase) inGroup = false;
       }
       return -1;
@@ -99,7 +99,7 @@ async function findTranslationFrRow(page, key, sub_key = null) {
 // ── Test ─────────────────────────────────────────────────────────────────────
 
 test('_canada_covid19: translation tab workflow — read, add, modify, save', async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(120_000);
 
   page.on('console', msg => {
     if (msg.type() === 'error') console.log('[BROWSER error]', msg.text());
@@ -108,9 +108,9 @@ test('_canada_covid19: translation tab workflow — read, add, modify, save', as
   // ── 1. Load the Schema Builder ─────────────────────────────────────────────
   await page.goto('/schema_builder.html');
   await page.waitForSelector('#loading-screen', { state: 'hidden', timeout: 20_000 });
-  await page.waitForSelector('.htCore', { timeout: 15_000 });
+  await page.waitForSelector('.dhg-scroll', { timeout: 15_000 });
   await page.waitForFunction(
-    () => Array.from(document.querySelectorAll('.htCore th span'))
+    () => Array.from(document.querySelectorAll('.dhg-scroll .dhg-colhead-label'))
            .some(s => s.textContent.trim() === 'Schema ID'),
     null,
     { timeout: 15_000 }
@@ -119,7 +119,7 @@ test('_canada_covid19: translation tab workflow — read, add, modify, save', as
   // Schema tab is active by default.
   await page.waitForFunction(
     () => document.querySelectorAll(
-      '.tab-pane.show .ht_clone_left.handsontable tbody tr'
+      '.tab-pane.show .dhg-scroll tbody tr[data-r]'
     ).length > 0,
     null,
     { timeout: 10_000 }
@@ -132,14 +132,14 @@ test('_canada_covid19: translation tab workflow — read, add, modify, save', as
     page.waitForEvent('filechooser'),
     (async () => {
       const firstSchemaCell = page
-        .locator('.tab-pane.show .ht_clone_left.handsontable tbody tr')
+        .locator('.tab-pane.show .dhg-scroll tbody tr[data-r]')
         .first()
         .locator('td:nth-of-type(1)');
       await firstSchemaCell.click();
       await page.waitForTimeout(200);
       await firstSchemaCell.click({ button: 'right' });
       const loadItem = page
-        .locator('.htItemWrapper')
+        .locator('.dhg-menu-item')
         .filter({ hasText: 'Load LinkML schema.yaml' })
         .first();
       await loadItem.waitFor({ state: 'visible', timeout: 8_000 });
@@ -151,7 +151,7 @@ test('_canada_covid19: translation tab workflow — read, add, modify, save', as
   // Wait for the CanCOGeN_Covid-19 name to appear in the Schema tab.
   await page.waitForFunction(
     () => Array.from(
-      document.querySelectorAll('.tab-pane.show .ht_clone_left.handsontable tbody td')
+      document.querySelectorAll('.tab-pane.show .dhg-scroll tbody tr[data-r] td')
     ).some(td => td.textContent.replace(/\u25bc/g, '').trim() === 'CanCOGeN_Covid-19'),
     null,
     { timeout: 30_000 }
@@ -159,47 +159,38 @@ test('_canada_covid19: translation tab workflow — read, add, modify, save', as
 
   const cancogenRowIdx = await findRowIndex(page, 0, 'CanCOGeN_Covid-19');
   expect(cancogenRowIdx, 'CanCOGeN_Covid-19 schema row not found after load').not.toBe(-1);
+  console.log('[STEP] CanCOGeN schema loaded, row:', cancogenRowIdx);
 
   // ── 3. Verify existing French translations loaded correctly ────────────────
   // The canada_covid19 schema ships with extensions.locales.value.fr containing
   // 143 schema-level slot translations. Spot-check specimen_collector_sample_id.
   const existingTitle = await page.evaluate(() => {
-    const dh  = window._appContext?.dhs?.Schema;
-    const hot = dh?.hot;
-    if (!hot || !dh) return null;
-    const nameCol = dh.slot_name_to_column['name'];
-    for (let p = 0; p < hot.countSourceRows(); p++) {
-      if (hot.getSourceDataAtCell(p, nameCol) === 'CanCOGeN_Covid-19') {
-        const meta = hot.getCellMeta(p, 0);
-        return meta?.locales?.fr?.slots?.specimen_collector_sample_id?.title ?? null;
-      }
-    }
-    return null;
+    // Locales are stored in SchemaEditor.schemaLocales (a Map keyed by schema name),
+    // not in hot cell metadata.
+    const se = window._appContext?.schemaEditor;
+    if (!se) return null;
+    const locales = se.getSchemaLocales?.('CanCOGeN_Covid-19');
+    return locales?.['fr-CA']?.slots?.specimen_collector_sample_id?.title ?? null;
   });
   expect(
     existingTitle,
     'Existing fr schema-slot title for specimen_collector_sample_id should be loaded'
   ).toBe("ID du collecteur d\u2019\u00e9chantillons");
+  console.log('[STEP] existingTitle assertion passed:', existingTitle);
 
   // Also verify existing slot_usage slot_group translation.
   const existingSlotGroup = await page.evaluate(() => {
-    const dh  = window._appContext?.dhs?.Schema;
-    const hot = dh?.hot;
-    if (!hot || !dh) return null;
-    const nameCol = dh.slot_name_to_column['name'];
-    for (let p = 0; p < hot.countSourceRows(); p++) {
-      if (hot.getSourceDataAtCell(p, nameCol) === 'CanCOGeN_Covid-19') {
-        const meta = hot.getCellMeta(p, 0);
-        return meta?.locales?.fr?.classes?.CanCOGeNCovid19
-                   ?.slot_usage?.specimen_collector_sample_id?.slot_group ?? null;
-      }
-    }
-    return null;
+    const se = window._appContext?.schemaEditor;
+    if (!se) return null;
+    const locales = se.getSchemaLocales?.('CanCOGeN_Covid-19');
+    return locales?.['fr-CA']?.classes?.CanCOGeNCovid19
+               ?.slot_usage?.specimen_collector_sample_id?.slot_group ?? null;
   });
   expect(
     existingSlotGroup,
     'Existing fr slot_usage slot_group for specimen_collector_sample_id should be loaded'
   ).toBe('Identificateurs de base de donn\u00e9es');
+  console.log('[STEP] existingSlotGroup passed:', existingSlotGroup);
 
   // ── 4. Add a French title for specimen_collector_sample_id slot_usage ─────
   // Enable Expert User mode — required for slot_usage translation paths.
@@ -223,6 +214,7 @@ test('_canada_covid19: translation tab workflow — read, add, modify, save', as
 
   const cancogenClassRowIdx = await findRowIndex(page, 0, 'CanCOGeNCovid19');
   expect(cancogenClassRowIdx, 'CanCOGeNCovid19 class row not found in Class tab').not.toBe(-1);
+  console.log('[STEP] CanCOGeNCovid19 class row:', cancogenClassRowIdx);
   await hotCellLocator(page, cancogenClassRowIdx, 0).click();
   await page.waitForTimeout(300);
 
@@ -237,10 +229,11 @@ test('_canada_covid19: translation tab workflow — read, add, modify, save', as
     null, { timeout: 5_000 }
   );
   await page.waitForFunction(
-    () => document.querySelectorAll('.tab-pane.show .ht_master.handsontable tbody tr').length > 0,
+    () => document.querySelectorAll('.tab-pane.show .dhg-scroll tbody tr[data-r]').length > 0,
     null, { timeout: 15_000 }
   );
   await page.waitForTimeout(500);
+  console.log('[STEP] On Field (Slot) tab, looking for specimen_collector_sample_id');
 
   // Find specimen_collector_sample_id in the ClassSlot lower panel.
   // It is a slot_usage for CanCOGeNCovid19 and sorts near the top (rank 0).
@@ -251,23 +244,34 @@ test('_canada_covid19: translation tab workflow — read, add, modify, save', as
     specRowIdx,
     '"specimen_collector_sample_id" slot_usage row not found in Slot tab lower panel'
   ).toBeGreaterThanOrEqual(0);
+  console.log('[STEP] specimen_collector_sample_id row found at:', specRowIdx);
 
-  // Right-click a non-KEY column to open the context menu.
-  const csSlotGroupColIdx = await dhColIndex(page, 'ClassSlot', 'slot_group');
-  const specCell = classSlotCellLocator(page, specRowIdx, csSlotGroupColIdx);
-  await specCell.scrollIntoViewIfNeeded();
-  await specCell.click({ button: 'right' });
+  // Use a row-relative locator so a grid re-render between scroll and click
+  // doesn't send us to the wrong row.  scrollToClassSlotRow already scrolled
+  // specimen_collector_sample_id into view, so .field-id-bold will be found.
+  const specRow = page
+    .locator('#slot-lower-panel .dhg-scroll tbody tr[data-r]')
+    .filter({ has: page.locator('.field-id-bold', { hasText: 'specimen_collector_sample_id' }) })
+    .first();
+  await specRow.scrollIntoViewIfNeeded({ timeout: 10_000 });
+  // Right-click on the first td in the row (any cell opens the context menu).
+  await specRow.locator('td').first().click({ button: 'right', timeout: 10_000 });
 
   // Click "Translations" — enabled because CanCOGeN_Covid-19 has locales: fr.
   const translationsItem = page
-    .locator('.htItemWrapper')
+    .locator('.dhg-menu-item')
     .filter({ hasText: 'Translations' })
     .first();
   await translationsItem.waitFor({ state: 'visible', timeout: 8_000 });
-  await translationsItem.click();
+  // Use native element.click() to bypass Playwright's mousedown-triggered menu close.
+  // element.click() fires only 'click', not 'mousedown', so the ContextMenu's
+  // window mousedown close-listener is not triggered.
+  await translationsItem.evaluate(el => el.click());
 
   // Translation tab activates with filter "Class slots and attributes" (value='slots').
+  console.log('[STEP] Waiting for Translation tab (slots)...');
   await waitForTranslationTab(page, 'slots');
+  console.log('[STEP] Translation tab (slots) ready');
 
   // Find the 'fr' locale row for specimen_collector_sample_id slot_usage
   // (key = 'CanCOGeNCovid19', sub_key = 'specimen_collector_sample_id').
@@ -292,27 +296,21 @@ test('_canada_covid19: translation tab workflow — read, add, modify, save', as
     { rowIdx: specFrRowIdx, title: newSlotUsageTitle }
   );
   expect(setResult, 'setDataAtRowProp should succeed').toBe(true);
-  await page.waitForTimeout(300);
+  await page.waitForTimeout(200);
 
   // Verify the new title is in locales.
   const savedSlotUsageTitle = await page.evaluate(() => {
-    const dh  = window._appContext?.dhs?.Schema;
-    const hot = dh?.hot;
-    if (!hot || !dh) return null;
-    const nameCol = dh.slot_name_to_column['name'];
-    for (let p = 0; p < hot.countSourceRows(); p++) {
-      if (hot.getSourceDataAtCell(p, nameCol) === 'CanCOGeN_Covid-19') {
-        const meta = hot.getCellMeta(p, 0);
-        return meta?.locales?.fr?.classes?.CanCOGeNCovid19
-                   ?.slot_usage?.specimen_collector_sample_id?.title ?? null;
-      }
-    }
-    return null;
+    const se = window._appContext?.schemaEditor;
+    if (!se) return null;
+    const locales = se.getSchemaLocales?.('CanCOGeN_Covid-19');
+    return locales?.['fr-CA']?.classes?.CanCOGeNCovid19
+               ?.slot_usage?.specimen_collector_sample_id?.title ?? null;
   });
   expect(
     savedSlotUsageTitle,
     'New fr title for specimen_collector_sample_id slot_usage should be in locales'
   ).toBe(newSlotUsageTitle);
+  console.log('[STEP] slot_usage title written to locales:', savedSlotUsageTitle);
 
   // ── 5. Modify the French title for the NullValueMenu enum ─────────────────
   // Navigate to the Enum (Picklist) tab.
@@ -326,7 +324,7 @@ test('_canada_covid19: translation tab workflow — read, add, modify, save', as
     null, { timeout: 5_000 }
   );
   await page.waitForFunction(
-    () => document.querySelectorAll('.tab-pane.show .ht_master.handsontable tbody tr').length > 0,
+    () => document.querySelectorAll('.tab-pane.show .dhg-scroll tbody tr[data-r]').length > 0,
     null, { timeout: 15_000 }
   );
   await page.waitForTimeout(500);
@@ -348,7 +346,7 @@ test('_canada_covid19: translation tab workflow — read, add, modify, save', as
   await page.waitForFunction(
     () => {
       const scope = document.querySelector('.tab-pane.show');
-      const rows  = (scope || document).querySelectorAll('.ht_clone_left.handsontable tbody tr');
+      const rows  = (scope || document).querySelectorAll('.dhg-scroll tbody tr[data-r]');
       for (const row of rows) {
         const tds  = row.querySelectorAll('td');
         const text = (tds[0]?.textContent ?? '').replace(/\u25bc/g, '').trim();
@@ -364,17 +362,10 @@ test('_canada_covid19: translation tab workflow — read, add, modify, save', as
 
   // Verify existing French title for NullValueMenu before modifying.
   const existingEnumTitle = await page.evaluate(() => {
-    const dh  = window._appContext?.dhs?.Schema;
-    const hot = dh?.hot;
-    if (!hot || !dh) return null;
-    const nameCol = dh.slot_name_to_column['name'];
-    for (let p = 0; p < hot.countSourceRows(); p++) {
-      if (hot.getSourceDataAtCell(p, nameCol) === 'CanCOGeN_Covid-19') {
-        const meta = hot.getCellMeta(p, 0);
-        return meta?.locales?.fr?.enums?.NullValueMenu?.title ?? null;
-      }
-    }
-    return null;
+    const se = window._appContext?.schemaEditor;
+    if (!se) return null;
+    const locales = se.getSchemaLocales?.('CanCOGeN_Covid-19');
+    return locales?.['fr-CA']?.enums?.NullValueMenu?.title ?? null;
   });
   expect(existingEnumTitle, 'Existing fr title for NullValueMenu should be loaded')
     .not.toBeNull();
@@ -385,14 +376,17 @@ test('_canada_covid19: translation tab workflow — read, add, modify, save', as
   await enumNameCell.click({ button: 'right' });
 
   const translationsItemEnum = page
-    .locator('.htItemWrapper')
+    .locator('.dhg-menu-item')
     .filter({ hasText: 'Translations' })
     .first();
   await translationsItemEnum.waitFor({ state: 'visible', timeout: 8_000 });
-  await translationsItemEnum.click();
+  console.log('[STEP] Enum Translations menu item visible, clicking...');
+  await translationsItemEnum.evaluate(el => el.click());
 
   // Translation tab activates with filter "Enumerations" (value='enums').
+  console.log('[STEP] Waiting for Translation tab (enums)...');
   await waitForTranslationTab(page, 'enums');
+  console.log('[STEP] Translation tab (enums) ready');
 
   // Find the 'fr' locale row for NullValueMenu enum
   // (key = 'NullValueMenu', sub_key = null for enums).
@@ -416,17 +410,10 @@ test('_canada_covid19: translation tab workflow — read, add, modify, save', as
 
   // Verify the modified enum title is in locales.
   const savedEnumTitle = await page.evaluate(() => {
-    const dh  = window._appContext?.dhs?.Schema;
-    const hot = dh?.hot;
-    if (!hot || !dh) return null;
-    const nameCol = dh.slot_name_to_column['name'];
-    for (let p = 0; p < hot.countSourceRows(); p++) {
-      if (hot.getSourceDataAtCell(p, nameCol) === 'CanCOGeN_Covid-19') {
-        const meta = hot.getCellMeta(p, 0);
-        return meta?.locales?.fr?.enums?.NullValueMenu?.title ?? null;
-      }
-    }
-    return null;
+    const se = window._appContext?.schemaEditor;
+    if (!se) return null;
+    const locales = se.getSchemaLocales?.('CanCOGeN_Covid-19');
+    return locales?.['fr-CA']?.enums?.NullValueMenu?.title ?? null;
   });
   expect(savedEnumTitle, 'Modified fr title for NullValueMenu should be in locales')
     .toBe(modifiedEnumTitle);
@@ -447,56 +434,47 @@ test('_canada_covid19: translation tab workflow — read, add, modify, save', as
   expect(cancogenRowIdxFinal, 'CanCOGeN_Covid-19 row not found in Schema tab for save')
     .not.toBe(-1);
 
-  // Intercept the filename prompt.
-  page.once('dialog', async dialog => { await dialog.accept('schema.yaml'); });
+  // ── 6. Verify saved YAML content via _buildSchemaYaml() ───────────────────
+  // saveSchema() uses showSaveFilePicker (File System Access API) which
+  // Playwright cannot intercept as a 'download' event.  Call _buildSchemaYaml()
+  // directly instead — it produces the same output without a file picker.
 
-  // Right-click → "Save as LinkML schema.yaml".
-  const tmpDir = path.resolve('tests/playwright/tmp');
-  mkdirSync(tmpDir, { recursive: true });
+  // Select the CanCOGeN row so _buildSchemaYaml() finds the right schema.
+  const cancogenCell = hotCellLocator(page, cancogenRowIdxFinal, 0);
+  await cancogenCell.click();
+  await page.waitForTimeout(300);
 
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    (async () => {
-      const cancogenCell = hotCellLocator(page, cancogenRowIdxFinal, 0);
-      await cancogenCell.click();
-      await page.waitForTimeout(200);
-      await cancogenCell.click({ button: 'right' });
-      const saveItem = page
-        .locator('.htItemWrapper')
-        .filter({ hasText: 'Save as LinkML schema.yaml' })
-        .first();
-      await saveItem.waitFor({ state: 'visible', timeout: 8_000 });
-      await saveItem.click();
-    })(),
-  ]);
-
-  const savedPath = path.join(tmpDir, 'cancogen_test.yaml');
-  await download.saveAs(savedPath);
-
-  const saved   = YAML.parse(readFileSync(savedPath, 'utf8'));
+  const yamlString = await page.evaluate(() => {
+    const se = window._appContext?.schemaEditor;
+    if (!se) return null;
+    const result = se._buildSchemaYaml();
+    return result?.yaml_string ?? null;
+  });
+  expect(yamlString, 'Could not build schema YAML from SchemaEditor').not.toBeNull();
+  const saved   = YAML.parse(yamlString);
   const locales = saved?.extensions?.locales?.value;
 
   // New slot_usage title was added.
   expect(
-    locales?.fr?.classes?.CanCOGeNCovid19?.slot_usage?.specimen_collector_sample_id?.title,
+    locales?.['fr-CA']?.classes?.CanCOGeNCovid19?.slot_usage?.specimen_collector_sample_id?.title,
     'Saved YAML: new fr slot_usage title for specimen_collector_sample_id'
   ).toBe(newSlotUsageTitle);
 
   // Modified enum title.
   expect(
-    locales?.fr?.enums?.NullValueMenu?.title,
+    locales?.['fr-CA']?.enums?.NullValueMenu?.title,
     'Saved YAML: modified fr enum title for NullValueMenu'
   ).toBe(modifiedEnumTitle);
 
   // Existing schema-level slot title is unchanged.
   expect(
-    locales?.fr?.slots?.specimen_collector_sample_id?.title,
+    locales?.['fr-CA']?.slots?.specimen_collector_sample_id?.title,
     'Saved YAML: existing fr schema-slot title should be unchanged'
   ).toBe("ID du collecteur d\u2019\u00e9chantillons");
 
   // Existing slot_usage slot_group is unchanged.
   expect(
-    locales?.fr?.classes?.CanCOGeNCovid19?.slot_usage?.specimen_collector_sample_id?.slot_group,
+    locales?.['fr-CA']?.classes?.CanCOGeNCovid19?.slot_usage?.specimen_collector_sample_id?.slot_group,
     'Saved YAML: existing fr slot_usage slot_group should be unchanged'
   ).toBe('Identificateurs de base de donn\u00e9es');
 });

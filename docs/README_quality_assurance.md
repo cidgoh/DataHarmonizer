@@ -18,7 +18,7 @@ Playwright drives a real browser against the running webpack dev server, making 
 | File upload (no OS dialog) | `setInputFiles()` | `.selectFile()` | manual |
 | Download capture + read | `waitForEvent('download')` | intercept + readFile | manual |
 | Browsers | Chrome / Firefox / WebKit | Chrome / Firefox (limited) | Chrome only |
-| Handsontable cell interaction | straightforward | straightforward | low-level |
+| Grid cell interaction | straightforward | straightforward | low-level |
 
 ---
 
@@ -78,7 +78,7 @@ import { test, expect } from '@playwright/test';
 
 test('description of workflow', async ({ page }) => {
   await page.goto('/');
-  await page.waitForSelector('.htCore', { timeout: 15_000 });
+  await page.waitForSelector('.dhg-table', { timeout: 15_000 });
   // ... interactions ...
 });
 ```
@@ -101,11 +101,12 @@ const [fileChooser] = await Promise.all([
 await fileChooser.setFiles('/path/to/file.xlsx');
 ```
 
-### Handsontable cell interaction
+### Grid cell interaction
 
 ```javascript
-// Double-click enters edit mode; Enter commits.
-const cell = page.locator('.htCore tbody tr:first-child td:first-child');
+// Double-click (or click a selected cell again) enters edit mode; Enter commits.
+// Cells are td[data-c="N"], N being the column index: see lib/grid/README.md.
+const cell = page.locator('.tab-pane.show .dhg-scroll tbody tr[data-r]').first().locator('td[data-c="0"]');
 await cell.dblclick();
 await page.keyboard.press('Control+A');
 await page.keyboard.type('NEW_VALUE');
@@ -159,18 +160,18 @@ const EXAMPLE_FILE = path.resolve(
 
 test('load canCOGeN file, edit a cell, save and verify', async ({ page }) => {
 
-  // 1. Load the app and wait for Handsontable to render
+  // 1. Load the app and wait for the grid to render
   await page.goto('/');
-  await page.waitForSelector('.htCore', { timeout: 15_000 });
+  await page.waitForSelector('.dhg-table', { timeout: 15_000 });
 
   // 2. Open the example file
   await page.setInputFiles('#open-file-input', EXAMPLE_FILE);
   await page.waitForFunction(() =>
-    document.querySelector('.htCore tbody td')?.textContent?.trim().length > 0
+    document.querySelector('.dhg-table tbody td.dhg-cell')?.textContent?.trim().length > 0
   );
 
   // 3. Edit the first data cell
-  const firstCell = page.locator('.ht_master.handsontable table > tbody tr:nth-child(1) td:nth-child(3)');
+  const firstCell = page.locator('.tab-pane.show .dhg-scroll tbody tr[data-r]').first().locator('td[data-c="2"]');
   await firstCell.dblclick();
   await page.keyboard.press('Control+A');
   await page.keyboard.type('EDITED_VALUE');
@@ -223,11 +224,11 @@ const ENGLISH_FILE = path.resolve(
 
 test('shows locale hint when loading English file in French mode', async ({ page }) => {
   await page.goto('/');
-  await page.waitForSelector('.htCore');
+  await page.waitForSelector('.dhg-table');
 
   // Switch interface to French
   await page.selectOption('#select-translation-localization', 'fr');
-  await page.waitForSelector('.htCore');
+  await page.waitForSelector('.dhg-table');
 
   // Load the English example file
   await page.setInputFiles('#open-file-input', ENGLISH_FILE);
@@ -289,7 +290,7 @@ browser regardless of the config setting.
 - Use `HEADED=1 npx playwright test --slowmo=500` while writing tests to watch the browser in real time.
 - Use `await page.pause()` to drop into Playwright's interactive inspector mid-test.
 - The `webServer.reuseExistingServer` option means if `yarn dev` is already running, Playwright will use it rather than starting a second instance — useful during active development.
-- Handsontable's grid uses `dblclick()` to enter edit mode for most cell types. Picklist cells may require waiting for the dropdown overlay before interacting.
+- The grid enters edit mode on `dblclick()` (or a second click on the selected cell, Enter or F2). Picklist cells open a `.dhg-dropdown` menu; wait for it before choosing an option. Selectors are in [`lib/grid/README.md`](../lib/grid/README.md#dom-structure).
 - For tsv/csv output comparison, normalise line endings (`\r\n` → `\n`) before comparing strings to avoid platform-specific failures.
 
 ---
@@ -306,7 +307,7 @@ npx playwright test tests/playwright/slot_group_rerank.spec.js --headed
 
 ### What requires manual testing
 
-The `beforeRowMove` / `afterRowMove` validation hooks introduced in `SchemaEditor.js` intercept drag-and-drop gestures before and after HOT applies the move. Playwright can simulate `dragTo()`, but Handsontable's internal row-move plugin is sensitive to precise pointer coordinates and timing, making reliable drag-and-drop automation difficult. The following scenarios must be verified by hand:
+The `beforeRowMove` / `afterRowMove` validation hooks introduced in `SchemaEditor.js` intercept drag-and-drop gestures before and after the grid applies the move. Playwright can simulate `dragTo()`, but row dragging (from the row number cells) is sensitive to precise pointer coordinates and timing, making reliable drag-and-drop automation difficult. The following scenarios must be verified by hand:
 
 **Setup**: `yarn dev`, open SchemaEditor, load `web/templates/grdi_1m/schema.yaml`, go to the Slot (Field) tab.
 

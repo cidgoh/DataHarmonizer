@@ -1,15 +1,22 @@
 # DataHarmonizer — Playwright Test Suite
 
 End-to-end browser tests covering the main DataHarmonizer (DH) data-entry app and the
-Schema Builder.  All tests run against a local webpack dev server (`yarn dev`).
+Schema Builder.  All tests run against the local Vite dev server (`yarn dev`, port 8080), which
+Playwright starts itself, or reuses if one is already running on that port.
 
 ---
 
 ## Running the tests
 
 ```bash
+# One-time setup: download Playwright's browser
+npx playwright install chromium
+
 # All tests (headless)
-npx playwright test tests/playwright
+yarn test:playwright
+
+# Another port, if 8080 is taken by something else
+PW_PORT=8090 yarn test:playwright
 
 # Single spec file (headless)
 npx playwright test tests/playwright/DH_demo_rules.spec.js

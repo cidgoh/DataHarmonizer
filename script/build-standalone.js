@@ -11,9 +11,10 @@
  * Requires a production build already in web/dist/.  Run `yarn build:web` first
  * if the dist directory is missing or stale.
  *
- * The resulting HTML is fully self-contained: open it in any browser with no
- * server required.  The schema is embedded via sessionStorage initialization
- * and loaded through the existing ?demo= path in web/index.js.
+ * web/dist/index.html already has all app JavaScript and CSS inlined, so this
+ * script only adds the schema: it is embedded via sessionStorage initialization
+ * and loaded through the existing ?demo= path in web/index.js, which skips the
+ * schema menu.  The resulting HTML opens in any browser with no server.
  */
 'use strict';
 
@@ -38,15 +39,14 @@ if (!schemaPath) {
   process.exit(1);
 }
 
-const ROOT    = path.resolve(__dirname, '..');
-const SCRIPTS = path.join(ROOT, 'web', 'dist', 'scripts');
+const ROOT      = path.resolve(__dirname, '..');
+const indexPath = path.join(ROOT, 'web', 'dist', 'index.html');
 
 // ── Validate dist exists ──────────────────────────────────────────────────────
 
-const mainJsPath = path.join(SCRIPTS, 'main.js');
-if (!fs.existsSync(mainJsPath)) {
+if (!fs.existsSync(indexPath)) {
   console.error(
-    `Error: web/dist/scripts/main.js not found.\n` +
+    `Error: web/dist/index.html not found.\n` +
     `Run 'yarn build:web' first to produce the production build.`
   );
   process.exit(1);
@@ -75,70 +75,14 @@ if (!schema?.name) {
   process.exit(1);
 }
 
-// ── Inline chunk scripts ──────────────────────────────────────────────────────
-//
-// Webpack chunks push themselves onto self.webpackChunk before main.js runs.
-// Pre-installing them prevents the webpack runtime from making network requests
-// for dynamic imports, making the HTML fully self-contained.
-//
-// Include all numeric chunks (webpack split chunks, e.g. "21.js", "287.js")
-// and the named SQL WASM chunk.  Exclude template_* chunks (schema menu data
-// not needed in standalone/demo mode).
-
-const depChunkFiles = fs.readdirSync(SCRIPTS).filter(f => {
-  if (f === 'main.js') return false;
-  if (f.endsWith('.LICENSE.txt')) return false;
-  // Numeric chunk IDs (webpack split chunks)
-  if (/^\d+\.js$/.test(f)) return true;
-  // Named utility chunks (SQL WASM binary, vendor bundles, etc.)
-  if (/^lib_utils_/.test(f)) return true;
-  if (/^vendors-/.test(f)) return true;
-  return false;
-}).sort();
-
-if (depChunkFiles.length === 0) {
-  console.warn('Warning: no dependency chunks found in web/dist/scripts/.');
-}
-
-// Patch webpack's inlined-script issues:
-//   1. Auto-publicPath: when main.js is inlined there is no document.currentScript.src,
-//      so webpack's runtime throws.  Fall back to location.href instead.
-//   2. Escape </script> inside JS to prevent premature HTML tag termination.
-const escJs = (t) => {
-  t = t.replace(
-    /if\(!e\)throw new Error\("Automatic publicPath is not supported in this browser"\)/g,
-    'if(!e)e=location.href'
-  );
-  t = t.replace(/<\/script>/gi, '<\\/script>');
-  return t;
-};
-
-const depScripts = depChunkFiles
-  .map(name => `<script>${escJs(fs.readFileSync(path.join(SCRIPTS, name), 'utf8'))}</script>`)
-  .join('\n');
-
-const mainJs = escJs(fs.readFileSync(mainJsPath, 'utf8'));
-
 // ── Build HTML ────────────────────────────────────────────────────────────────
 
 const title = (schema.title || schema.name || 'DataHarmonizer')
-  .replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-const html = `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8"/>
-  <meta http-equiv="X-UA-Compatible" content="IE=edge"/>
-  <meta name="viewport" content="width=device-width,initial-scale=1"/>
-  <title>${title}</title>
-  <script>
-// Stub for the webpack 'schemas' external so main.js doesn't throw
-// "schemas is not defined".  The demo path in web/index.js bypasses
-// the real schema menu and loads the schema directly from sessionStorage,
-// so only an empty-but-valid object is required here.
-window.schemas = { menu: {}, getSchema: function() { return Promise.resolve(null); },
-                   getSchemaYaml: function() { return Promise.resolve(null); },
-                   getExportFormats: function() { return Promise.resolve({}); } };
+// Runs before the app's own (module) script, so the schema is in
+// sessionStorage and the URL carries ?demo=standalone when web/index.js starts.
+const initScript = `<script>
 (function () {
   // Schema embedded as a JS object literal (not a quoted string) to halve HTML size.
   // JSON.stringify converts it to the string sessionStorage + web/index.js expect.
@@ -154,27 +98,16 @@ window.schemas = { menu: {}, getSchema: function() { return Promise.resolve(null
     }
   }
 }());
-  </script>
-</head>
-<body>
-  <div class="container-fluid" id="dh-layout">
-    <div class="row mt-3" id="dh-layout-toolbar">
-      <div class="col"><div id="data-harmonizer-toolbar"></div></div>
-    </div>
-    <div class="row mt-3" id="dh-layout-grid">
-      <div class="col">
-        <ul id="data-harmonizer-tabs" class="nav nav-tabs" role="tablist"></ul>
-        <div id="data-harmonizer-grid" class="tab-content"></div>
-      </div>
-    </div>
-    <div class="row mt-2" id="dh-layout-footer">
-      <div class="col"><div id="data-harmonizer-footer"></div></div>
-    </div>
-  </div>
-${depScripts}
-<script>${mainJs}</script>
-</body>
-</html>`;
+</script>`;
+
+let html = fs.readFileSync(indexPath, 'utf8');
+// Function replacements, so "$" in the schema or title is kept as written.
+html = html.replace(/<title>[\s\S]*?<\/title>/i, () => `<title>${title}</title>`);
+// After <meta charset>: browsers look for the charset in the first 1024
+// bytes, so the (large) schema must not come before it.
+html = /<meta charset[^>]*>/i.test(html)
+  ? html.replace(/<meta charset[^>]*>/i, (m) => `${m}\n${initScript}`)
+  : html.replace(/<head([^>]*)>/i, (m) => `${m}\n<meta charset="UTF-8"/>\n${initScript}`);
 
 fs.writeFileSync(path.resolve(outPath), html, 'utf8');
 

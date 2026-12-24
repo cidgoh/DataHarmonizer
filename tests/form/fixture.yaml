@@ -1,0 +1,155 @@
+id: https://example.com/form_test
+name: form_test
+title: Form test
+version: 1.0.0
+imports:
+  - linkml:types
+prefixes:
+  linkml: https://w3id.org/linkml/
+default_range: string
+types:
+  DateRange:
+    name: DateRange
+    typeof: string
+    uri: xsd:string
+    pattern: '^\d{4}-\d{2}-\d{2}/\d{4}-\d{2}-\d{2}$'
+  WhitespaceMinimizedString:
+    name: WhitespaceMinimizedString
+    typeof: string
+    uri: xsd:token
+classes:
+  Visit:
+    name: Visit
+    title: Clinic visit
+    slots: [person, about_you, age, weight, visit_date, stay, smoker, symptoms, other_symptom, notes, code, tags, missing_date, satisfaction]
+    slot_usage:
+      person: {rank: 1, slot_group: identity}
+      about_you: {rank: 2, slot_group: identity}
+      age: {rank: 3, slot_group: identity}
+      weight: {rank: 4, slot_group: measures}
+      visit_date: {rank: 5, slot_group: measures}
+  Container:
+    name: Container
+    tree_root: true
+    attributes:
+      visits: {name: visits, range: Visit, multivalued: true, inlined_as_list: true}
+slots:
+  identity: {name: identity, title: Who you are, is_grouping_slot: true}
+  measures: {name: measures, title: Measurements, is_grouping_slot: true}
+  person: {name: person, title: Name, range: WhitespaceMinimizedString, required: true}
+  about_you: {name: about_you, title: Pronoun, range: PronounMenu}
+  age: {name: age, title: Age, range: integer, minimum_value: 0, maximum_value: 120}
+  weight: {name: weight, title: Weight (kg), range: decimal, minimum_value: 1}
+  visit_date: {name: visit_date, title: Visit date, range: date}
+  stay: {name: stay, title: Stay, range: DateRange}
+  smoker: {name: smoker, title: Do you smoke?, range: YesNoMenu}
+  symptoms: {name: symptoms, title: Symptoms, range: SymptomMenu, multivalued: true}
+  other_symptom: {name: other_symptom, title: Other symptom, range: string}
+  notes: {name: notes, title: Notes, range: string}
+  code: {name: code, title: Code, range: string, pattern: '^[A-Z]{2}\d{3}$'}
+  tags: {name: tags, title: Tags, range: string, multivalued: true}
+  satisfaction: {name: satisfaction, title: How satisfied are you?, range: SatisfactionMenu}
+  missing_date:
+    name: missing_date
+    title: Onset date
+    any_of:
+      - range: date
+      - range: NullMenu
+enums:
+  PronounMenu:
+    name: PronounMenu
+    permissible_values:
+      she: {text: she}
+      he: {text: he}
+      they: {text: they}
+  YesNoMenu:
+    name: YesNoMenu
+    permissible_values:
+      'yes': {text: 'yes', title: Yes}
+      'no': {text: 'no', title: No}
+  SymptomMenu:
+    name: SymptomMenu
+    permissible_values:
+      cough: {text: cough}
+      fever: {text: fever}
+      other: {text: other}
+      none: {text: none, title: None of these}
+  SatisfactionMenu:
+    name: SatisfactionMenu
+    annotations:
+      ordinal: {tag: ordinal, value: true}
+    permissible_values:
+      very_low: {text: very_low, title: Very dissatisfied}
+      low: {text: low, title: Dissatisfied}
+      neutral: {text: neutral, title: Neutral}
+      high: {text: high, title: Satisfied}
+      very_high: {text: very_high, title: Very satisfied}
+  NullMenu:
+    name: NullMenu
+    permissible_values:
+      Not applicable: {text: Not applicable}
+      Missing: {text: Missing}
+extensions:
+  forms:
+    tag: forms
+    value:
+      intake:
+        title: Intake form
+        class: Visit
+        status: [smoker=yes]
+        sections:
+          - name: intro
+            title: Introduction
+            section_type: content
+            items:
+              - text: <p>Welcome.</p>
+                name: welcome
+              - reference: {name: Guide, description: The guide, see_also: 'https://example.com/guide'}
+          - name: about
+            title: About you
+            items:
+              - slot_group: identity
+              - smoker
+              - slot: symptoms
+          - name: smoking
+            title: Smoking
+            initially: hidden
+            submit_button: Send my answers
+            items:
+              - text: <p>Smoking questions.</p>
+        slots:
+          smoker:
+            prompt: <p>Do you <b>smoke</b>?</p>
+            help: [m_smoke]
+          symptoms:
+            finish_button: true
+          other_symptom:
+            follows: symptoms=other
+          stay:
+            omit: true
+        enums:
+          SymptomMenu:
+            permissible_values:
+              none: {exclusive: true}
+        messages:
+          m_smoke: {type: help, title: Smoking, description: <p>Any tobacco.</p>}
+          m_quit: {type: help, title: Quitting, description: <p>Ask about quitting.</p>}
+          m_doc: {type: document, title: Guide, description: <p>The guide.</p>}
+        rules:
+          - name: r_smoker
+            when: [smoker=yes]
+            then:
+              - show: [smoking]
+              - advice: [m_quit]
+          - name: r_cough_fever
+            match: all
+            when: [symptoms=cough, symptoms=fever]
+            triggers: [finished:symptoms]
+            then:
+              - alert: [m_doc]
+          - name: r_minor
+            when:
+              - {subject: age, operator: less_than, value: 18}
+            then:
+              - set: [smoker=no]
+              - disable: [smoker]

@@ -131,7 +131,7 @@ Developing either the library components in `lib` or the interface in `web` can 
 yarn dev
 ```
 
-This will start a [webpack development server](https://webpack.js.org/configuration/dev-server/) running locally on `localhost:8080`. You can connect to `localhost:8080` by inputing it into your browser URL bar while `yarn dev` is running. Changes to either `lib` or `web` should be loaded automatically in your browser. This serves as interface for testing and debugging the core library components (in the lib directory) and that interface itself (the web directory).
+This will start a [Vite development server](https://vite.dev/guide/) running locally on `localhost:8080` (the Schema Builder is at `localhost:8080/schema_builder.html`). You can connect to `localhost:8080` by inputing it into your browser URL bar while `yarn dev` is running. Changes to either `lib` or `web` should be loaded automatically in your browser. This serves as interface for testing and debugging the core library components (in the lib directory) and that interface itself (the web directory).
 
 ## Publishing and Releasing
 
@@ -142,10 +142,41 @@ yarn build:web
 ```
 You can open `web/dist/index.html` in your browser to test the distributable bundle and verify it runs in "offline".
 
+`web/dist/index.html` and `web/dist/schema_builder.html` each have all of the app's JavaScript and CSS inside them, so they open straight from disk with no web server. Each template's `schema.json`, `schema.yaml` and `export.js` is built into a small script in `web/dist/dist-schemas/`, loaded when that template is picked.
+
+To build `web/dist` with only some schemas, or one HTML file that carries a single schema:
+
+```shell
+yarn build:websolo path/to/schema.yaml [path/to/other_schema.yaml ...]
+yarn build:web && yarn build:standalone --schema path/to/schema.yaml --out my_schema.html
+```
+
+Tests run with [Vitest](https://vitest.dev/):
+
+```shell
+yarn test
+```
+
 To bundle the library components into lib/dist for downstream clients to use via API instead of the canonical interface, run:
 
 ```shell
 yarn build:lib
+```
+
+## The grid
+
+The spreadsheet grid is DataHarmonizer's own React component, in `lib/grid`. Its reference, with the settings, calls, hooks and DOM structure it supports, is [`lib/grid/README.md`](lib/grid/README.md); `grid-prototype/README.md` describes the grid's demo page. It answers the same calls and events that DataHarmonizer used with Handsontable, through an adapter (`lib/grid/HotShim.jsx`).
+
+- **Multi-select editor:** Settings > Multi-select editor switches multivalued menu columns between the grid's own menu and the selectize pop-up list. The choice is kept in the browser. Free-text multivalued columns always use the pop-up list.
+- **Column filter:** a slot with the annotation `filter: true` gets a filter button in its column header, with filtering by condition and by value. Columns have no filter button otherwise.
+
+```
+slots:
+  host_age_unit:
+    annotations:
+      filter:
+        tag: filter
+        value: true
 ```
 
 ## Making templates
@@ -243,7 +274,7 @@ For more information about the DataHarmonizer, it's templates, and how to use th
 
 ## Acknowledgement
 
-- [Handsontable](https://handsontable.com/) was used to build the grid.  DataHarmonizer is configured to reference the "non-commercial-and-evaluation" handsontable license "for purposes not intended toward monetary compensation such as, but not limited to, teaching, academic research, evaluation, testing and experimentation"; if this application is used for commercial purposes, this should be revised as per https://handsontable.com/docs/license-key/
+- [React](https://react.dev/) (MIT) and [flatpickr](https://flatpickr.js.org/) (MIT) are used by the grid. Earlier versions of DataHarmonizer used [Handsontable](https://handsontable.com/), which is no longer a dependency.
 - [SheetJS](https://sheetjs.com/) was used to open and save local files. The community edition was used under the [Apache 2.0](https://github.com/SheetJS/sheetjs/blob/master/LICENSE) license.
 
 ## License

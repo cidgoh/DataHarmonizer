@@ -175,7 +175,7 @@ Selecting a template from the dropdown reloads the spreadsheet columns for that 
 
 ## The Spreadsheet Interface
 
-Each template is displayed as a **Handsontable** spreadsheet. Column headers appear in two rows:
+Each template is displayed as a spreadsheet grid. Column headers appear in two rows:
 
 - **Top row (section):** the `slot_group` name that groups related fields — e.g. "Database Identifiers", "Sample collection and processing", "Host information".
 - **Bottom row (field):** the field title. Required fields are highlighted. Hovering over a header shows the field description, examples, and comments from the schema.
@@ -210,7 +210,7 @@ One or more **columns on the left are frozen** (pinned) so they remain visible w
 
 In all filter modes, **frozen columns** (the pinned identifier column(s) on the left) remain visible regardless of which sections or filters are active.
 
-**Filter within a column** — click the dropdown arrow in any column header to filter rows by condition or value. This uses Handsontable's built-in filter panel.
+**Filter within a column** — a column whose slot has the annotation `filter: true` has a filter button in its header, to filter rows by condition or by value.
 
 **Help sidebar** — click the **?** button (or the field name in the header) to open a side panel with the full description, examples, and comments for the focused column.
 

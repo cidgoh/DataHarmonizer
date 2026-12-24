@@ -117,88 +117,6 @@ td.draggable-mapping-item {
   border-color: green;
 }
 
-.handsontable.listbox th,
-.handsontable.listbox td {
-  white-space: pre;
-}
-
-/* Styling for current open user picklist editor */
-div.handsontableEditor div .wtSpreader {
-  width:auto;
-}
-
-/* Make the filter TEXTAREA semi-transparent so the cell's existing label text
-   remains visible through the overlay when the dropdown is open.
-   max-width caps width on clipped cells; height constraints are set per cell
-   type in afterBeginEditing so they can vary between clipped and multi-line. */
-textarea[data-hot-input].handsontableInput {
-  background: rgba(255,255,255,0.85);
-  max-width: 380px !important;
-}
-
-div.handsontableEditor {}
-div.handsontableEditor.menu-above {
-  background-color:lightgray; 
-  position:absolute; 
-}
-
-/* TESTING FOR WIDER DROPDOWN MENU WIDTH */
-.handsontable.listbox .ht_master table {
-  width: auto;
-}
-
-.handsontable.listbox {
-  white-space: pre !important;
-}
-.handsontable.listbox td {
-  border-radius: 3px;
-  border: 1px solid silver;
-  background-color: #ddd;
-}
-.handsontable.listbox td:hover {
-  background-color: lightblue !important;
-}
-.handsontable.listbox td.current.highlight {
-  background-color: lightblue !important;
-}
-
-
-.handsontable span.colHeader.columnSorting::before {
-/* SVG up down icon, convert to URL encoded for background-images below.
-<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <path d="M6 9.65685L7.41421 11.0711L11.6569 6.82843L15.8995 11.0711L17.3137 9.65685L11.6569 4L6 9.65685Z"
-    fill="currentColor"/>
-  <path
-    d="M6 14.4433L7.41421 13.0291L11.6569 17.2717L15.8995 13.0291L17.3137 14.4433L11.6569 20.1001L6 14.4433Z"
-    fill="currentColor"/>
-</svg>
-*/
-
-background-image: url("data:image/svg+xml,%3Csvg%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%0A%20%20%3Cpath%20d%3D%22M6%209.65685L7.41421%2011.0711L11.6569%206.82843L15.8995%2011.0711L17.3137%209.65685L11.6569%204L6%209.65685Z%22%0A%20%20%20%20fill%3D%22currentColor%22%2F%3E%0A%20%20%3Cpath%0A%20%20%20%20d%3D%22M6%2014.4433L7.41421%2013.0291L11.6569%2017.2717L15.8995%2013.0291L17.3137%2014.4433L11.6569%2020.1001L6%2014.4433Z%22%0A%20%20%20%20fill%3D%22currentColor%22%2F%3E%0A%20%20%3C%2Fsvg%3E");
-  background-size:1.1rem;
-  right:-10px;
-  padding-right:10px;
-  padding-bottom:15px;
-
-}
-
-.handsontable span.colHeader.columnSorting.ascending::before {
-  /* arrow up */
-  background-image: url("data:image/svg+xml,%3Csvg%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%0A%20%20%3Cpath%20d%3D%22M6%209.65685L7.41421%2011.0711L11.6569%206.82843L15.8995%2011.0711L17.3137%209.65685L11.6569%204L6%209.65685Z%22%0A%20%20%20%20fill%3D%22currentColor%22%2F%3E%0A%20%20%3C%2Fsvg%3E");
-  top:6px;
-}
-
-.handsontable span.colHeader.columnSorting.descending::before {
-  background-image: url("data:image/svg+xml,%3Csvg%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%0A%20%20%3Cpath%0A%20%20%20%20d%3D%22M6%2014.4433L7.41421%2013.0291L11.6569%2017.2717L15.8995%2013.0291L17.3137%2014.4433L11.6569%2020.1001L6%2014.4433Z%22%0A%20%20%20%20fill%3D%22currentColor%22%2F%3E%0A%3C%2Fsvg%3E");
-  top:13px;
-}
-
-/* Removes arrows from section header row as well as any disabled sort columns */
-.handsontable span.colHeader.columnSorting.indicatorDisabled::before {
-  background-size:0 !important;
-}
-
-
 .secondary-header-text {
   cursor:pointer !important;
   z-index: 10; 
@@ -225,13 +143,12 @@ background-image: url("data:image/svg+xml,%3Csvg%20width%3D%2224%22%20height%3D%
   color: #777 !important;
 }
 .data-harmonizer-grid td.invalid-cell {
-  background-color: #ffcccb !important;
+  background-color: #ffadb5 !important;
 }
+/* A required field left empty is the lighter red; a value in the wrong form,
+   or not on the slot's menu, is the darker red above. */
 .data-harmonizer-grid td.empty-invalid-cell {
-  background-color: #ff91a4 !important;
-}
-.data-harmonizer-grid .htAutocompleteArrow {
-  color: gray;
+  background-color: #ffdede !important;
 }
 .data-harmonizer-grid th {
   text-align: left;
@@ -244,12 +161,6 @@ background-image: url("data:image/svg+xml,%3Csvg%20width%3D%2224%22%20height%3D%
 }
 
 
-.handsontable .ht__manualRowMove.after-selection--rows tbody th.ht__highlight, .handsontable.ht__manualRowMove.after-selection--rows tbody th.ht__highlight {
-    cursor: move;
-    cursor: -moz-grab;
-    cursor: -webkit-grab;
-    cursor: grab;
-}
 /*.modal.show */
 #translate-modal .modal-dialog {
   width:95%;
@@ -326,7 +237,7 @@ tr.translate_key td {
   font-weight:bold;
 }
 
-.handsontable td.tabFieldTd { /* .htDimmed */
+td.tabFieldTd {
   /* height:20px !important;
   overflow-y:hidden !important; */
   white-space: nowrap; /* Prevent text from wrapping */
@@ -337,7 +248,7 @@ tr.translate_key td {
 
 /* Second-click expand: a read-only cell that the user has second-clicked to read
    its full content gets white-space:normal so text wraps and HOT auto-sizes the row. */
-.handsontable td.tabFieldTd.tabFieldTd-expanded {
+td.tabFieldTd.tabFieldTd-expanded {
   white-space: normal;
   text-overflow: unset;
 }
@@ -347,7 +258,6 @@ td.tabFieldTd.field-id-bold {
   cursor: pointer;
 }
 
-/* Handsontable assigns .htDimmed to any cell with .readOnly = true */
 td.tabFieldTd.slot {
   border-top:2px solid green;
   background-color: #EFE;
@@ -387,46 +297,8 @@ td.tabFieldTd.slot_usage.inherited input{display:none}
 }
 */
 
-/* Pointer cursor on selected Handsontable cells.
-   Targets both the td elements (cell interior) and the .wtBorder overlay divs
-   (the absolutely-positioned selection-border frame that sits on top of cells).
-   Using HOT's own selection classes avoids per-element DOM traversal which is
-   unreliable in HOT's layered clone/overlay architecture. */
-.handsontable td.current,
-.handsontable td.area,
-.handsontable .wtBorder.current,
-.handsontable .wtBorder.area {
-  cursor: pointer;
-}
-
-/* Handsontable class. Marks right side of frozen columns.
-   Applied to .htCore (the <table> element) rather than the clone container
-   so the line only spans actual rows, not the empty space below them. */
-.ht_clone_inline_start.ht_clone_left .htCore {
-  border-right: 2px solid black;
-}
-
-/* Handsontable class.  Enables clipped display of frozen column identifier fields */
-.ht_clone_inline_start td {
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-/* Translation tab (custom HOT, not a DH instance) */
+/* Translation tab (its own grid, not a DH instance) */
 #translation-tab-pane { padding: 0; }
-
-/* Allow all cells in the Translation tab HOT to wrap (fixed and scrollable) */
-#translation-tab-hot-container .ht_clone_inline_start td,
-#translation-tab-hot-container .ht_master td {
-  white-space: normal;
-  text-overflow: unset;
-}
-
-/* Keep the vertical scrollbar permanently on the right so it doesn't
-   shift the layout when rows are shown/hidden by the filter bar. */
-#translation-tab-hot-container .ht_master .wtHolder {
-  overflow-y: scroll !important;
-}
 
 /* Pivot translation dialog + Translation tab: alternate background tint per entity group */
 #translate-pivot-hot-container td.pivot-group-alt,
@@ -489,12 +361,6 @@ td.tabFieldTd.slot_usage.inherited input{display:none}
   color: #583707;
 }
 
-/* Pivot translation dialog: allow fixed columns to wrap (base text can be multi-line) */
-#translate-pivot-hot-container .ht_clone_inline_start td {
-  white-space: normal;
-  text-overflow: unset;
-}
-
 .coding_name {font-size: .8rem} /* Used where slot.name is shown */
 
 td.hide {
@@ -507,15 +373,6 @@ td.hide {
 .selectDepth_3 {padding-left:60px !important}
 .selectDepth_4 {padding-left:80px !important}
 .selectDepth_5 {padding-left:100px !important}
-
-/* Group header rows inside the key-value-list HOT dropdown */
-.dh-group-header {
-  font-weight: bold !important;
-  color: #555 !important;
-  background: #f0f0f0 !important;
-  cursor: default !important;
-  pointer-events: none !important;
-}
 
 /* Group header rows inside the Selectize multiselect dropdown */
 .dh-selectize-group-header {
@@ -562,3 +419,123 @@ td.hide {
 .compare-new.is-created::before { content: "CREATED: "; }
 .compare-old.is-deleted::before { content: "DELETED: "; }
 .compare-summary { font-size: 0.85rem; border-top: 1px solid #dee2e6; padding-top: 6px; }
+
+/* Schema Editor: Form tab (lib/form/FormTab.js) */
+#form-tab-pane { padding: 0; }
+.form-tab { display: flex; flex-direction: column; gap: 4px; height: 100%; min-height: 0; }
+.form-tab-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 8px; border-bottom: 1px solid #dee2e6; background: #fff; font-size: 0.875rem; }
+.form-tab-bar label { display: flex; align-items: center; gap: 4px; margin: 0; }
+.form-tab-bar select, .form-tab-bar input { font-size: 0.875rem; padding: 1px 4px; }
+.form-tab-sep { width: 1px; height: 22px; background: #dee2e6; }
+.form-tab-bar { position: relative; }
+/* The form's problem count: a button, greyed with green words when there are none. */
+.form-tab-problems { color: #2e7d32; background: #fff; border: 1px solid #b7d7b9; border-radius: 0.2rem; padding: 0.25rem 0.5rem; font-size: 0.875rem; line-height: 1.5; cursor: pointer; }
+.form-tab-problems:disabled { cursor: default; opacity: 1; background: #f4f8f4; }
+.form-tab-problems:empty { display: none; }
+.form-tab-problems.has-problems { color: #b8650a; border-color: #e0a95c; background: #fff8ee; }
+.form-tab-problems.has-problems:hover { background: #fdecd3; }
+/* The list of problems under the counter; a click on one goes to its cell. */
+.form-tab-problem-list { position: absolute; right: 8px; top: 100%; z-index: 1060; width: min(560px, 90vw); max-height: 50vh; overflow: auto;
+  background: #fff; border: 1px solid #adb5bd; border-radius: 4px; box-shadow: 0 4px 12px rgba(0,0,0,.18); font-size: 0.85rem; }
+.form-tab-problem-head { padding: 6px 10px; border-bottom: 1px solid #dee2e6; color: #495057; }
+.form-tab-problem-list ol { margin: 0; padding: 4px 0 4px 2.2em; }
+.form-tab-problem-list li { padding: 3px 10px 3px 4px; cursor: pointer; }
+.form-tab-problem-list li:hover, .form-tab-problem-list li:focus { background: #f1f3f5; outline: none; }
+.form-tab-problem-list li.form-tab-problem-unplaced { cursor: default; }
+.form-tab-problem-place { font-weight: 600; margin-right: 4px; }
+.form-tab-problem-place::after { content: ":"; }
+/* The Form tab's Help: the authors' guide in a dialog. */
+.form-tab-help-dialog { width: min(860px, 92vw); max-height: 86vh; padding: 0; border: 1px solid #adb5bd; border-radius: 8px; }
+.form-tab-help-dialog::backdrop { background: rgba(20, 24, 40, 0.35); }
+.form-tab-help-dialog-bar { position: sticky; top: 0; display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; background: #f8f9fa; border-bottom: 1px solid #dee2e6; }
+.form-tab-help-dialog-body { padding: 4px 22px 18px; overflow: auto; max-height: calc(86vh - 50px); font-size: 0.92rem; line-height: 1.5; }
+.form-tab-help-dialog-body h1 { font-size: 1.35rem; margin: 0.8em 0 0.4em; }
+.form-tab-help-dialog-body h2 { font-size: 1.15rem; margin: 1.2em 0 0.4em; }
+.form-tab-help-dialog-body h3 { font-size: 1rem; margin: 1em 0 0.3em; }
+.form-tab-help-dialog-body code { background: #f1f3f5; border-radius: 4px; padding: 1px 4px; font-size: 0.9em; color: inherit; }
+.form-tab-help-dialog-body pre { background: #f1f3f5; border-radius: 6px; padding: 10px 12px; overflow: auto; font-size: 0.82rem; }
+.form-tab-help-dialog-body pre code { background: none; padding: 0; }
+.form-tab-help-dialog-body table { border-collapse: collapse; margin: 8px 0; }
+.form-tab-help-dialog-body th, .form-tab-help-dialog-body td { border: 1px solid #dee2e6; padding: 4px 8px; text-align: left; vertical-align: top; }
+/* Question-only tick boxes (Required, Omit) on text and reference rows. */
+.form-tab-table .dhg-cell.form-tab-no-check .dhg-check { visibility: hidden; }
+/* A Form details field with a problem, after Validate. */
+.form-tab-details .form-tab-invalid { outline: 2px solid #e4606d; outline-offset: 1px; background: #ffadb5; }
+.form-tab-message { padding: 0 8px; color: #6c757d; font-size: 0.875rem; }
+.form-tab-message:empty { display: none; }
+/* The two tiers share the pane's height and each scrolls inside its own
+   bordered body, like the Schema Builder's other lower panels. */
+.form-tab-tiers { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; padding: 0 6px 6px; }
+/* The Visual view: the visual form editor (form_editor.html) in a frame. */
+.form-tab-visual { flex: 1 1 auto; min-height: 0; padding: 0 6px 6px; }
+.form-tab-frame { display: block; width: 100%; border: 1px solid #dee2e6; border-radius: 4px; background: #fff; }
+.form-tab-views .btn.active { color: #fff; }
+/* Form details, a dialog from the Form tab's Menu. */
+.form-tab-details-overlay { position: fixed; inset: 0; z-index: 1050; display: flex; align-items: flex-start; justify-content: center; padding-top: 8vh; background: rgb(0 0 0 / 30%); }
+.form-tab-details-overlay[hidden] { display: none; }
+.form-tab-details-box { width: min(640px, 94vw); max-height: 84vh; overflow: auto; background: #fff; border-radius: 8px; box-shadow: 0 12px 36px rgb(0 0 0 / 25%); padding: 12px 16px; }
+.form-tab-details-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: 1rem; }
+/* The Form tab's Menu: Form details, New form, Delete form. */
+.form-tab-menu { position: relative; display: inline-block; }
+.form-tab-menu-list { position: absolute; z-index: 30; top: 100%; left: 0; margin-top: 2px; min-width: 150px; display: flex; flex-direction: column; padding: 4px 0; background: #fff; border: 1px solid #ced4da; border-radius: 6px; box-shadow: 0 6px 18px rgb(0 0 0 / 12%); }
+.form-tab-menu-list[hidden] { display: none; }
+.form-tab-menu-list button { border: 0; background: none; text-align: left; padding: 4px 12px; font-size: 0.875rem; }
+.form-tab-menu-list button:hover:not(:disabled) { background: #e9ecef; }
+.form-tab-menu-list button.danger { color: #c62828; }
+.form-tab-menu-list button[hidden] { display: none; }
+.form-tab-menu-sep { display: block; height: 1px; margin: 4px 0; background: #dee2e6; }
+/* The view in use: a tick before it. */
+.form-tab-menu-list button[data-view]::before { content: ""; display: inline-block; width: 1.1em; }
+.form-tab-menu-list button[data-view].active::before { content: "✓"; }
+.form-tab-menu-list button:disabled { color: #adb5bd; }
+.form-tab-help-btn { margin-left: auto; }
+.form-tab-editor-tools { display: inline-flex; align-items: center; gap: 6px; padding-left: 8px; border-left: 1px solid #dee2e6; }
+.form-tab-editor-tools .btn-group .btn.active { background: #6c757d; color: #fff; }
+.form-tab-tier { display: flex; flex-direction: column; min-height: 0; }
+.form-tab-tier-top { flex: 55 1 0; }
+.form-tab-tier-detail { flex: 45 1 0; }
+.form-tab-tier[hidden] { display: none; }
+.form-tab-pills { align-items: flex-end; font-size: 0.875rem; }
+.form-tab-pills > .dh-lower-panel-label { cursor: pointer; }
+.form-tab-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; border: 1px solid #888; overflow: hidden; }
+.form-tab-body > .form-tab-table { flex: 1 1 auto; min-height: 0; }
+.form-tab-all { margin: 0 0 0 auto; display: flex; align-items: center; gap: 4px; align-self: center; padding: 0 8px; }
+.form-tab-related { color: #6c757d; align-self: center; padding-right: 8px; }
+.form-tab-details { display: grid; grid-template-columns: max-content auto; gap: 8px 12px; align-items: center; align-content: start; justify-items: start; padding: 10px 16px 16px; font-size: 0.875rem; flex: 1 1 auto; min-height: 0; overflow: auto; box-sizing: border-box; }
+.form-tab-details label { display: contents; }
+.form-tab-details select, .form-tab-details input { font-size: 0.875rem; padding: 2px 4px; }
+.form-tab-description-text { border: 1px solid #dee2e6; border-radius: 4px; padding: 4px 8px; background: #fafafa; max-width: 760px; min-width: 240px; cursor: pointer; }
+.form-tab-description-text:hover, .form-tab-description-text:focus { border-color: #1d3f9c; outline: none; }
+.form-tab-description-text p:last-child, .form-tab-description-text ul:last-child { margin-bottom: 0; }
+.form-tab-none { color: #6c757d; }
+.form-tab-details-checks { grid-column: 2; display: flex; flex-direction: column; gap: 4px; }
+.form-tab-details-checks label { display: flex; align-items: center; gap: 6px; margin: 0; }
+.form-tab-details-buttons { grid-column: 2; display: flex; gap: 8px; }
+.form-tab-table td.form-tab-html { cursor: pointer; color: #1d3f9c; }
+
+/* WYSIWYG dialog for form content (lib/form/htmlEditor.js) */
+.dh-html-editor-overlay { position: fixed; inset: 0; z-index: 100000; background: rgb(0 0 0 / 35%); display: flex; align-items: center; justify-content: center; }
+.dh-html-editor { width: min(820px, 94vw); max-height: 90vh; display: flex; flex-direction: column; background: #fff; border-radius: 8px; box-shadow: 0 10px 40px rgb(0 0 0 / 30%); }
+.dh-html-editor-head { padding: 10px 14px; border-bottom: 1px solid #dee2e6; }
+.dh-html-editor-tools { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 10px; border-bottom: 1px solid #dee2e6; align-items: center; }
+.dh-html-editor-source { margin: 0 0 0 auto; font-size: 0.85rem; display: flex; gap: 4px; align-items: center; }
+.dh-html-editor-body, .dh-html-editor-code { min-height: 260px; max-height: 60vh; overflow: auto; padding: 10px 14px; outline: none; }
+.dh-html-editor-code { font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace; border: 0; resize: vertical; }
+.dh-html-editor-body p { margin: 0 0 8px; }
+.dh-html-editor-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 14px; border-top: 1px solid #dee2e6; }
+.dh-html-editor-note { flex: 1 1 auto; align-self: center; color: #8a4b00; font-size: 0.85rem; }
+.form-tab-details-top { align-self: start; padding-top: 5px; }
+/* Form tab field help (lib/form/editorSchema.js): a click on a column header
+   or a Form details label. */
+.form-tab-table .dhg-colhead { cursor: help; }
+.form-tab-help-label { cursor: help; text-decoration: underline dotted #888; text-underline-offset: 3px; }
+.form-tab-help { position: fixed; z-index: 2000; background: #fff; border: 1px solid #888; border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,0.18); padding: 10px 12px; font-size: 0.85rem; max-height: 60vh; overflow: auto; }
+.form-tab-help-title { font-weight: 600; margin-bottom: 4px; }
+.form-tab-help p { margin: 0 0 6px; }
+.form-tab-help dl { margin: 0; display: grid; grid-template-columns: max-content auto; gap: 2px 10px; }
+.form-tab-help dt { font-weight: 600; }
+.form-tab-help dd { margin: 0; color: #444; }
+
+/* A form's html text (Forms rows): a double click opens the html editor. */
+#translation-tab-hot-container td.translation-html { cursor: pointer; }
+#translation-tab-hot-container td.translation-html::after { content: '✎'; float: right; color: #9aa2ad; font-size: 0.8em; margin-left: 4px; }

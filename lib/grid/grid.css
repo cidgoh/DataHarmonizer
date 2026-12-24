@@ -1,0 +1,160 @@
+/* DataHarmonizer grid prototype */
+.dhg-mount { height: 100%; width: 100%; }
+/* Gives the grid the width of its columns when its element is fit-content; takes no room itself. */
+.dhg-sizer { height: 0; max-width: 100%; visibility: hidden; pointer-events: none; }
+.dhg-root { position: relative; font: 13px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1f2328; }
+.dhg-scroll { position: absolute; inset: 0; overflow: auto; outline: none; background: #fff; border: 1px solid #ccd; }
+.dhg-scroll:focus-visible { box-shadow: inset 0 0 0 2px #7aa7ff; }
+.dhg-table { border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+.dhg-table th, .dhg-table td { border-right: 1px solid #e1e4e8; border-bottom: 1px solid #e1e4e8; padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; }
+.dhg-table thead th { position: sticky; background: #f3f5f8; z-index: 3; font-weight: 600; text-align: left; user-select: none; vertical-align: middle; }
+.dhg-corner { position: sticky; z-index: 6 !important; background: #e9edf2 !important; }
+.dhg-group { border-bottom: 1px solid #ccd !important; }
+/* Section titles: the h5 DataHarmonizer passes in is reset here, so it sits
+   centred in the row with no Bootstrap spacing. */
+.dhg-group h5 { margin: 0; padding: 0; font-size: 15px; font-weight: 700; line-height: 1.2; }
+.dhg-group-label { display: inline-block; white-space: nowrap; }
+/* clip, not hidden: overflow hidden would make each section cell its own scroll box,
+   so the sticky label would sit offset inside it instead of at the cell's left edge */
+.dhg-table thead th.dhg-group { overflow: visible; overflow: clip; text-align: left; }
+.dhg-colhead { cursor: pointer; position: relative; }
+.dhg-colhead .secondary-header-text { display: inline; }
+.dhg-colhead-label { cursor: help; }
+.dhg-colhead { padding-right: 22px !important; }
+.dhg-sort { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); border: 0; background: none; padding: 0 2px; font: 11px/1 system-ui, sans-serif; color: #9aa3ad; cursor: pointer; border-radius: 3px; }
+.dhg-sort:hover { color: #2a62d0; background: #e3e9f3; }
+.dhg-sort.dhg-sorted { color: #2a62d0; }
+.dhg-resize { position: absolute; right: 0; top: 0; bottom: 0; width: 6px; cursor: col-resize; }
+.dhg-resize:hover { background: #7aa7ff; }
+.dhg-rowhead { position: sticky; left: 0; z-index: 2; background: #f3f5f8; text-align: right; font-weight: 400; color: #57606a; cursor: default; user-select: none; }
+.dhg-hl { background: #dde7f7 !important; }
+.dhg-cell { background: #fff; cursor: cell; user-select: none; position: relative; }
+.dhg-frozen { box-shadow: inset -1px 0 0 #b9c0c8; }
+td.dhg-frozen { background: #fbfbfc; }
+.dhg-in-range { background: #e8f0fe !important; }
+/* Same class name as Handsontable's search plugin, so DataHarmonizer's CSS still applies */
+.dhg-cell.htSearchResult { background: #fcedd9; }
+.dhg-focus { outline: 2px solid #2a62d0; outline-offset: -2px; }
+/* Menu arrow: centred on the cell's height. Without a top it sat on the
+   text's baseline, which drew the smaller arrow low in the cell. */
+.dhg-has-menu .dhg-text::after { content: "▾"; position: absolute; right: 4px; top: 50%; transform: translateY(-50%); line-height: 1; color: #9aa3ad; font-size: 10px; }
+.dhg-text { overflow: hidden; text-overflow: ellipsis; padding-right: 10px; }
+.dhg-editor { position: absolute; inset: 0; z-index: 5; }
+.dhg-chipeditor { position: fixed; z-index: 99999; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px 6px; background: #fff; border: 2px solid #2a62d0; box-shadow: 0 6px 18px rgba(0,0,0,.18); font: 13px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.dhg-chip { display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px; background: #e3e9f7; border: 1px solid #aab8d8; border-radius: 3px; white-space: nowrap; }
+.dhg-chip-remove { cursor: pointer; color: #57606a; line-height: 1; padding: 0 1px; font-size: 14px; }
+.dhg-chip-remove:hover { color: #c0392b; }
+.dhg-chip-input { border: none; outline: none; font: inherit; min-width: 140px; flex: 1; }
+.dhg-chip-label { border: none; background: none; padding: 0; font: inherit; cursor: text; color: inherit; line-height: inherit; }
+.dhg-chip-label:focus { outline: 1px dotted #2a62d0; border-radius: 2px; }
+.dhg-chip-editing { background: #d0dcf5; }
+.dhg-chip-edit-input { border: none; outline: none; font: inherit; background: transparent; width: 40ch; resize: none; vertical-align: top; line-height: 1.4; }
+.dhg-longtext { position: fixed; z-index: 99999; box-sizing: border-box; min-width: 250px; padding: 4px 6px; border: 2px solid #2a62d0; outline: none; resize: none; background: #fff; font: 13px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; box-shadow: 0 6px 18px rgba(0,0,0,.18); white-space: pre-wrap; overflow-wrap: anywhere; }
+.dhg-input { width: 100%; height: 100%; border: 2px solid #2a62d0; padding: 0 4px; box-sizing: border-box; font: inherit; outline: none; }
+.dhg-dropdown { position: fixed; z-index: 99999; overflow: auto; background: #fff; border: 1px solid #aab; box-shadow: 0 6px 18px rgba(0,0,0,.18); font: 13px/1.3 system-ui, sans-serif; }
+.dhg-option { height: 24px; line-height: 24px; padding-right: 8px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dhg-option.dhg-optgroup { color: #57606a; font-weight: 600; font-size: 12px; padding-left: 8px; cursor: default; background: #f6f8fa; }
+.dhg-option.dhg-active { background: #e8f0fe; }
+.dhg-option.dhg-selected { font-weight: 600; background: #e3f4e6; }
+.dhg-option.dhg-selected.dhg-active { background: #cdebd3; }
+.dhg-choicebar { display: flex; gap: 14px; height: 24px; line-height: 24px; padding: 0 8px; border-bottom: 1px solid #eaeef2; }
+.dhg-cmd { color: #6e7781; font-style: italic; cursor: pointer; }
+.dhg-cmd:hover { color: #2a62d0; }
+.dhg-cmd.dhg-cmd-off { opacity: .5; cursor: default; }
+.dhg-cmd.dhg-cmd-off:hover { color: #6e7781; }
+.dhg-option.dhg-empty, .dhg-hint { color: #6e7781; padding: 4px 8px; font-size: 12px; cursor: default; }
+.dhg-option.dhg-clear { color: #6e7781; padding-left: 8px; font-style: italic; }
+.dhg-check { display: inline-block; width: 18px; }
+.dhg-picker { display: flex; gap: 6px; padding: 6px 8px; }
+.dhg-picker input { flex: 1; font: inherit; }
+.dhg-menu { position: fixed; z-index: 99999; background: #fff; border: 1px solid #aab; box-shadow: 0 6px 18px rgba(0,0,0,.18); padding: 4px 0; min-width: 180px; }
+.dhg-menu-item { padding: 5px 14px; cursor: pointer; }
+.dhg-menu-item:hover { background: #e8f0fe; }
+/* DataHarmonizer's own validation classes (added through afterRenderer) */
+/* Validation marks (classes set by DataHarmonizer's renderer):
+   a required field left empty is light red; a value in the wrong form is a
+   slightly darker red. */
+.dhg-cell.empty-invalid-cell { background: #ffdede !important; }
+.dhg-cell.invalid-cell { background: #ffadb5 !important; }
+/* Date editor: a compact Flatpickr (its stock size is 308px wide) with OK under
+   it, and the slot's menu (e.g. NullValueMenu) in a column to the right. */
+.dhg-datepanel { display: flex; align-items: stretch; }
+.dhg-datecol { flex: none; width: 252px; padding: 4px 6px; box-sizing: border-box; }
+.dhg-datefoot { display: flex; align-items: center; justify-content: space-between; padding-top: 4px; }
+.dhg-datefoot .dhg-hint { padding: 0; }
+.dhg-datefoot button { font: inherit; padding: 1px 14px; }
+/* the menu column is as tall as the calendar column and scrolls inside it */
+.dhg-datemenu { flex: 1; min-width: 0; position: relative; border-left: 1px solid #e1e4e8; }
+.dhg-datemenu-list { position: absolute; inset: 0; overflow-y: auto; }
+.dhg-calendar .flatpickr-calendar.inline { box-shadow: none; margin: 0; width: 238px; font-size: 12px; line-height: 20px; }
+.dhg-calendar .flatpickr-months .flatpickr-month { height: 30px; }
+.dhg-calendar .flatpickr-current-month { font-size: 13px; padding-top: 4px; height: 26px; }
+.dhg-calendar .flatpickr-months .flatpickr-prev-month, .dhg-calendar .flatpickr-months .flatpickr-next-month { height: 30px; padding: 7px; }
+.dhg-calendar .flatpickr-weekdays { height: 22px; }
+.dhg-calendar span.flatpickr-weekday { font-size: 11px; }
+.dhg-calendar .flatpickr-days, .dhg-calendar .dayContainer { width: 238px; min-width: 238px; max-width: 238px; }
+.dhg-calendar .flatpickr-day { max-width: 34px; height: 28px; line-height: 26px; }
+.dhg-calendar .flatpickr-time { height: 32px; max-height: 32px; line-height: 32px; }
+.dhg-calendar .flatpickr-time input, .dhg-calendar .flatpickr-time .flatpickr-am-pm { font-size: 13px; height: 32px; }
+
+/* Menu separators and items that cannot be picked now */
+.dhg-menu-sep {
+  height: 1px;
+  margin: 4px 0;
+  background: #ddd;
+}
+.dhg-menu-item.dhg-disabled {
+  color: #aaa;
+  cursor: default;
+  background: none;
+}
+
+/* Rows that can be dragged by their header, and where dragged rows will land */
+.dhg-rowhead.dhg-movable {
+  cursor: grab;
+}
+.dhg-rowhead.dhg-drop-before {
+  box-shadow: inset 0 3px 0 #1a73e8;
+}
+.dhg-rowhead.dhg-drop-after {
+  box-shadow: inset 0 -3px 0 #1a73e8;
+}
+
+/* Cells that cannot be edited (Handsontable's class name) */
+.dhg-cell.htDimmed {
+  color: #777;
+}
+
+/* Tick-box cells */
+.dhg-cell.dhg-checkbox .dhg-check {
+  text-align: center;
+  /* A tick box is never cut short, so no "..." and no room for a menu arrow
+     (DataHarmonizer's td.tabFieldTd adds ellipsis to every cell). */
+  text-overflow: clip;
+  padding-right: 0;
+}
+.dhg-cell.dhg-checkbox input {
+  margin: 0;
+  vertical-align: middle;
+  cursor: pointer;
+}
+/* Column filter menu (a column with filter: true) */
+.dhg-colhead.dhg-has-filter { padding-right: 38px !important; }
+.dhg-filter { position: absolute; right: 23px; top: 50%; transform: translateY(-50%); width: 14px; height: 14px; border: 0; padding: 0; border-radius: 3px; cursor: pointer; background: center / 10px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M0 1h10L6 5.5V9L4 10V5.5z' fill='%239aa3ad'/%3E%3C/svg%3E"); }
+.dhg-filter.dhg-filter-only { right: 7px; }
+.dhg-colhead.dhg-has-filter.dhg-sort-off { padding-right: 22px !important; }
+.dhg-filter:hover { background-color: #e3e9f3; }
+.dhg-filter.dhg-filtered { background-color: #2a62d0; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M0 1h10L6 5.5V9L4 10V5.5z' fill='%23fff'/%3E%3C/svg%3E"); }
+.dhg-filter-menu { position: fixed; z-index: 99999; width: 240px; box-sizing: border-box; padding: 8px 10px; background: #fff; border: 1px solid #aab; border-radius: 4px; box-shadow: 0 6px 18px rgba(0,0,0,.18); font: 13px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1f2328; display: flex; flex-direction: column; gap: 6px; }
+.dhg-filter-head { font-size: 12px; color: #57606a; margin-top: 2px; }
+.dhg-filter-op, .dhg-filter-arg, .dhg-filter-search { font: inherit; padding: 3px 5px; border: 1px solid #c4c9d0; border-radius: 3px; box-sizing: border-box; width: 100%; }
+.dhg-filter-links { display: flex; justify-content: flex-end; gap: 12px; font-size: 12px; }
+.dhg-filter-values { max-height: 220px; overflow: auto; border: 1px solid #eaeef2; border-radius: 3px; }
+.dhg-filter-value { display: flex; align-items: center; gap: 6px; padding: 2px 6px; white-space: nowrap; cursor: pointer; }
+.dhg-filter-value:hover { background: #f3f6fb; }
+.dhg-filter-value span:first-of-type { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.dhg-filter-blank { font-style: italic; color: #6e7781; }
+.dhg-filter-count { color: #8c959f; font-size: 11px; }
+.dhg-filter-actions { display: flex; gap: 8px; margin-top: 4px; }
+.dhg-filter-actions button { flex: 1; font: inherit; padding: 4px 0; border-radius: 3px; cursor: pointer; border: 1px solid #c4c9d0; background: #f6f8fa; }
+.dhg-filter-actions .dhg-filter-ok { background: #1a7f37; border-color: #1a7f37; color: #fff; font-weight: 600; }

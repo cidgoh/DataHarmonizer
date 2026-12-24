@@ -27,7 +27,7 @@ test('SWO robot: OBI term parent shows "software" label (not raw CURIE)', async 
 
   // ── 1. Load the main app ───────────────────────────────────────────────────
   await page.goto('/');
-  await page.waitForSelector('.htCore', { timeout: 15_000 });
+  await page.waitForSelector('.dhg-scroll', { timeout: 15_000 });
 
   // ── 2. Load the SWO software schema as the template ───────────────────────
   await page.setInputFiles('#upload-template-input', TEMPLATE_FILE);
@@ -51,7 +51,7 @@ test('SWO robot: OBI term parent shows "software" label (not raw CURIE)', async 
   // directive row) contains a non-empty ontology_id cell.
   await page.waitForFunction(
     () => {
-      const rows = document.querySelectorAll('.ht_master .htCore tbody tr');
+      const rows = document.querySelectorAll('.dhg-scroll tbody tr[data-r]');
       // rows[0] = robot directive row, rows[1] = first real data row
       return rows.length > 1 &&
              rows[1]?.querySelector('td')?.textContent?.trim().length > 0;
@@ -76,15 +76,23 @@ test('SWO robot: OBI term parent shows "software" label (not raw CURIE)', async 
   expect(ontIdColIdx,  'ontology_id column not found').toBeGreaterThanOrEqual(0);
   expect(parentColIdx, 'parent column not found').toBeGreaterThanOrEqual(0);
 
-  // ── 5. Find the visual row index for obo:OBI_0000713 ─────────────────────
-  // HOT tbody row 0 is the robot directive row; data rows start at 1.
-  // toPhysicalRow is not needed here — no sorting is applied on first load.
+  // ── 5. Find the physical row index for obo:OBI_0000713 ───────────────────
+  // Physical row 0 is the robot directive row; data rows start at 1.
+  // Read through the hot API (getSourceDataAtCell) instead of querying the DOM,
+  // so hidden columns — which draw no <td> in the new grid — don't affect the
+  // lookup.  No sorting is applied on first load, so physical == visual order.
   const obiVisualRow = await page.evaluate(({ ontIdColIdx }) => {
-    const rows = [...document.querySelectorAll('.ht_master .htCore tbody tr')];
-    for (let i = 1; i < rows.length; i++) {
-      const tds = rows[i].querySelectorAll('td');
-      const id  = tds[ontIdColIdx]?.textContent?.trim() ?? '';
-      if (id === 'obo:OBI_0000713') return i;
+    const dhs = window._appContext?.dhs ?? {};
+    const dh  = Object.values(dhs).find(
+      d => d._application === 'robot' &&
+           (d.container_name ?? '').toLowerCase() !== 'labels'
+    );
+    const hot = dh?.hot;
+    if (!hot) return -1;
+    const count = hot.countSourceRows();
+    for (let i = 1; i < count; i++) {
+      const val = String(hot.getSourceDataAtCell(i, ontIdColIdx) ?? '').trim();
+      if (val === 'obo:OBI_0000713') return i;
     }
     return -1;
   }, { ontIdColIdx });
@@ -93,11 +101,16 @@ test('SWO robot: OBI term parent shows "software" label (not raw CURIE)', async 
     .toBeGreaterThan(0);
 
   // ── 6. Read the parent cell value and verify it shows the label ────────────
-  // HOT dropdown cells are prefixed with ▼ (U+25BC) — strip it before comparing.
+  // Also read via hot API so hidden columns don't interfere.
   const parentValue = await page.evaluate(({ obiVisualRow, parentColIdx }) => {
-    const rows = [...document.querySelectorAll('.ht_master .htCore tbody tr')];
-    const tds  = rows[obiVisualRow]?.querySelectorAll('td') ?? [];
-    return (tds[parentColIdx]?.textContent ?? '').trim().replace(/^\u25bc\s*/u, '');
+    const dhs = window._appContext?.dhs ?? {};
+    const dh  = Object.values(dhs).find(
+      d => d._application === 'robot' &&
+           (d.container_name ?? '').toLowerCase() !== 'labels'
+    );
+    const hot = dh?.hot;
+    if (!hot) return '';
+    return String(hot.getSourceDataAtCell(obiVisualRow, parentColIdx) ?? '').trim();
   }, { obiVisualRow, parentColIdx });
 
   // The LabelEntry supplement in parseRobotOfn must resolve obo:SWO_0000001

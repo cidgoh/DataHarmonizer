@@ -306,6 +306,18 @@
     "en": "Fill column...",
     "fr": "Remplir la colonne..."
   },
+  "multiselect-editor-header": {
+    "en": "Multi-select editor",
+    "fr": "Éditeur à choix multiples"
+  },
+  "multiselect-editor-grid-dropdown-item": {
+    "en": "Grid menu",
+    "fr": "Menu de la grille"
+  },
+  "multiselect-editor-selectize-dropdown-item": {
+    "en": "Pop-up list (selectize)",
+    "fr": "Liste contextuelle (selectize)"
+  },
   "reset-col-widths-dropdown-item": {
     "en": "Reset column widths",
     "fr": "Réinitialiser les largeurs de colonnes"
@@ -670,5 +682,17 @@
   "load-data-schema-mismatch": {
     "en": "The data schema template file \"{{schema}}\" needs to be loaded first before this data file can be loaded.\n\nSelect the template via the \"File > Load template ...\" options.",
     "fr": "Le fichier de modèle de schéma de données « {{schema}} » doit être chargé avant ce fichier de données.\n\nSélectionnez le modèle via les options « Fichier > Charger le modèle... »."
-  }
+  },
+  "form-use-upper-case": {"en": "Use upper case.", "fr": "Utilisez des majuscules."},
+  "form-use-lower-case": {"en": "Use lower case.", "fr": "Utilisez des minuscules."},
+  "form-use-title-case": {"en": "Use Title Case (each word starts with a capital).", "fr": "Commencez chaque mot par une majuscule."},
+  "form-pattern-not-fit": {"en": "This doesn't fit: {{rule}}", "fr": "Ce n'est pas conforme : {{rule}}"},
+  "picklist-or": {"en": "or", "fr": "ou"},
+  "picklist-missing-value": {"en": "Missing value…", "fr": "Valeur manquante…"},
+  "picklist-choose": {"en": "Choose…", "fr": "Choisir…"},
+  "picklist-add": {"en": "Add…", "fr": "Ajouter…"},
+  "picklist-clear": {"en": "(clear)", "fr": "(effacer)"},
+  "picklist-show-all": {"en": "(show all)", "fr": "(tout afficher)"},
+  "picklist-show-selected-only": {"en": "(show selected only{{count}})", "fr": "(afficher la sélection seulement{{count}})"},
+  "picklist-type-to-filter": {"en": "type to filter", "fr": "tapez pour filtrer"}
 }
