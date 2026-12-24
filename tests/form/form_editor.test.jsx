@@ -348,6 +348,12 @@ describe('the form editor page', () => {
     }
   });
 
+  test('the outline\'s buttons start with + Section', () => {
+    mount();
+    const labels = [...host.querySelectorAll('.fe-outline-tools button')].map((b) => b.textContent.trim());
+    expect(labels.slice(0, 3)).toEqual(['+ Section', '+ Text', '+ Reference']);
+  });
+
   test('shows the outline, the form and, on a click, what was clicked', () => {
     mount();
     expect(host.querySelector('.fe-outline').textContent).toContain('Preliminary Logic');
