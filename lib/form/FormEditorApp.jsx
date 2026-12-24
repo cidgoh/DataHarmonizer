@@ -1155,11 +1155,14 @@ function Inspector({ tables, schema, className, variation, loc, menus, apply, se
           </div>
           <div className="fe-head-id">
             <span className="fe-paren">(</span><code>{formName}</code><span className="fe-paren">)</span>
-            <span className="muted" title="The table whose records the form fills (set on the Form tab)">for table <code>{className}</code></span>
           </div>
         </div>
         <section className="fe-panel">
           <h3>Settings</h3>
+          <div className="fe-field fe-inline fe-form-table" title="The table whose records the form fills. It is chosen when the form is made and can't be changed.">
+            <span className="fe-label">Table</span>
+            <div className="fe-control">{schema?.classes?.[className]?.title || className} (<code>{className}</code>)</div>
+          </div>
           {fields.map((f) => (
             <FieldEditor
               key={f.name}
@@ -1173,7 +1176,7 @@ function Inspector({ tables, schema, className, variation, loc, menus, apply, se
               onEditHtml={() => editHtml('details', 0, f.name, `${f.title} of the form`)}
             />
           ))}
-          <p className="muted">The form's name, its table, and renaming or deleting it are on the Form tab's bar.</p>
+          <p className="muted">A form's table is chosen when the form is made and can't be changed. Its name, and renaming or deleting it, are on the Form tab's bar.</p>
         </section>
       </aside>
     );
