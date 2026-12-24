@@ -674,6 +674,7 @@ export default class HotShim {
     const v = this.model.view();
     if (!v.length) return false;
     this.setSelection({ row: v[0], col: c1 }, { row: v[v.length - 1], col: c2 });
+    this._scrollTo(undefined, c1);
     return true;
   }
   selectRows(r1, r2 = r1) {

@@ -186,6 +186,7 @@ export default function DHGrid({ hot }) {
     }
   };
   hot._scrollCell = scrollCell;
+  hot._resetWidths = () => setWidths({});
   const ensureVisible = (row, col) => scrollCell(row, col);
 
   // Scroll requests from hot.scrollViewportTo() / selectCell(), made again
