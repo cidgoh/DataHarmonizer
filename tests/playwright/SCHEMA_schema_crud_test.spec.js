@@ -50,7 +50,7 @@ async function setupSchemaEditor(page) {
   await page.waitForSelector('#loading-screen', { state: 'hidden', timeout: 20_000 });
   await page.waitForFunction(
     () => {
-      const spans = document.querySelectorAll('.htCore th span');
+      const spans = document.querySelectorAll('.dhg-colhead-label');
       return Array.from(spans).some(s => s.textContent.trim() === 'Schema ID');
     },
     null,
@@ -97,24 +97,19 @@ async function switchSubTab(page, dhName) {
 
 /**
  * Cell locator for a secondary DH inside #schema-lower-panel.
- * Prefix = body index 0, Setting = 1, Extension = 2 (insertion order).
+ * _ensureStatisticsTab() prepends a Statistics body pane before Prefix/Setting/Extension,
+ * so the DOM body indices are: Statistics=0, Prefix=1, Setting=2, Extension=3.
  */
-const DH_BODY_IDX = { Prefix: 0, Setting: 1, Extension: 2 };
+const DH_BODY_IDX = { Prefix: 1, Setting: 2, Extension: 3 };
 
 function schemaSubTabCellLocator(page, dhName, rowIndex, colIdx) {
   const bodyLocator = page
     .locator('#schema-lower-panel .dh-lower-panel-body')
     .nth(DH_BODY_IDX[dhName]);
-  if (colIdx === 0) {
-    return bodyLocator
-      .locator('.ht_clone_left.handsontable tbody tr')
-      .nth(rowIndex)
-      .locator('td:nth-of-type(1)');
-  }
   return bodyLocator
-    .locator('.ht_master.handsontable tbody tr')
+    .locator('.dhg-scroll tbody tr[data-r]')
     .nth(rowIndex)
-    .locator(`td:nth-of-type(${colIdx + 1})`);
+    .locator('td').nth(colIdx);
 }
 
 // ── Diagnostic helper (layout tests only) ───────────────────────────────────
@@ -146,6 +141,7 @@ async function getDiagnostics(page) {
       lowerPanelPosition:   lpCss?.position ?? '(none)',
       lowerPanelTop:        lpCss?.top ?? '(none)',
 
+      statisticsLabelActive: document.getElementById('statistics-lower-label')?.classList.contains('active') ?? false,
       prefixLabelActive:    lbl('Prefix')?.classList.contains('active')    ?? false,
       settingLabelActive:   lbl('Setting')?.classList.contains('active')   ?? false,
       extLabelActive:       lbl('Extension')?.classList.contains('active') ?? false,
@@ -273,11 +269,13 @@ test.describe('Schema tab split layout (Schema Builder)', () => {
     expect(lpTopPx, `lower panel top: "${diag.lowerPanelTop}"`).toBeGreaterThan(gridClientH * 0.30);
     expect(lpTopPx, `lower panel top: "${diag.lowerPanelTop}"`).toBeLessThan(gridClientH * 0.65);
 
-    // Prefix tab label must be visible and active (first tab, index 0)
+    // Prefix tab label must be visible.
+    // Statistics is the default active tab (_ensureStatisticsTab() activates it
+    // at t=110ms, after showSplit's internal t=100ms activates Prefix first).
     await expect(
       page.locator('.dh-lower-panel-label[data-label-template="Prefix"]')
     ).toBeVisible();
-    expect(diag.prefixLabelActive, 'Prefix tab should be active by default').toBe(true);
+    expect(diag.statisticsLabelActive, 'Statistics tab should be active by default').toBe(true);
   });
 
   test('3. switching away from Schema hides the lower panel', async ({ page }) => {
@@ -319,11 +317,13 @@ test.describe('Schema tab split layout (Schema Builder)', () => {
     await enableExpertMode(page);
     await page.waitForTimeout(300);
 
-    // Prefix is active by default (index 0)
+    // Statistics is the default active tab (_ensureStatisticsTab() activates it
+    // at t=110ms, after showSplit's internal activateSecondaryTab at t=100ms).
     const diagInit = await getDiagnostics(page);
-    expect(diagInit.prefixLabelActive,  'Prefix should be active initially' ).toBe(true);
-    expect(diagInit.settingLabelActive, 'Setting should not be active'      ).toBe(false);
-    expect(diagInit.extLabelActive,     'Extension should not be active'    ).toBe(false);
+    expect(diagInit.statisticsLabelActive, 'Statistics should be active initially').toBe(true);
+    expect(diagInit.prefixLabelActive,  'Prefix should not be active initially' ).toBe(false);
+    expect(diagInit.settingLabelActive, 'Setting should not be active'           ).toBe(false);
+    expect(diagInit.extLabelActive,     'Extension should not be active'         ).toBe(false);
 
     // Switch to Setting
     await switchSubTab(page, 'Setting');
@@ -438,12 +438,12 @@ test.describe('Schema CRUD (Schema Builder)', () => {
       () => window._appContext.dhs.Schema.hot.countRows()
     );
 
-    // Right-click on the title column (non-frozen, in ht_master).
+    // Right-click on the title column.
     // This Schema row has no children so removeSelectedRows() deletes directly —
     // no dhConfirm dialog.
     const titleColIdx = await dhColIndex(page, 'Schema', 'title');
     await hotCellLocator(page, rowIdx, titleColIdx).click({ button: 'right' });
-    const removeRowItem = page.locator('.htContextMenu td').filter({ hasText: /Remove row/ });
+    const removeRowItem = page.locator('.dhg-menu .dhg-menu-item').filter({ hasText: /Remove row/ });
     await removeRowItem.first().waitFor({ state: 'visible', timeout: 3_000 });
     await removeRowItem.first().click();
     await page.waitForTimeout(300);
@@ -578,10 +578,13 @@ test.describe('Prefix CRUD (Schema Builder)', () => {
       () => window._appContext.dhs.Prefix.hot.countRows()
     );
 
-    // Right-click on the reference column (non-frozen, in ht_master).
+    // Switch to the Prefix sub-tab (Statistics is active by default after Schema row selection).
+    await switchSubTab(page, 'Prefix');
+
+    // Right-click on the reference column.
     const refColIdx = await dhColIndex(page, 'Prefix', 'reference');
     await schemaSubTabCellLocator(page, 'Prefix', rowIdx, refColIdx).click({ button: 'right' });
-    const removeRowItem = page.locator('.htContextMenu td').filter({ hasText: /Remove row/ });
+    const removeRowItem = page.locator('.dhg-menu .dhg-menu-item').filter({ hasText: /Remove row/ });
     await removeRowItem.first().waitFor({ state: 'visible', timeout: 3_000 });
     await removeRowItem.first().click();
     await page.waitForTimeout(300);
@@ -624,9 +627,11 @@ test.describe('Prefix CRUD (Schema Builder)', () => {
     expect(prefixesAfterCreate, 'ns_gamma should exist').toContain('ns_gamma');
 
     // ── 4. Delete ns_beta (index 1) via right-click — no confirm dialog ──────
+    // Switch to Prefix sub-tab first (Statistics is active by default after Schema row selection).
+    await switchSubTab(page, 'Prefix');
     const refColIdx = await dhColIndex(page, 'Prefix', 'reference');
     await schemaSubTabCellLocator(page, 'Prefix', p2Idx, refColIdx).click({ button: 'right' });
-    const removePrefixItem = page.locator('.htContextMenu td').filter({ hasText: /Remove row/ });
+    const removePrefixItem = page.locator('.dhg-menu .dhg-menu-item').filter({ hasText: /Remove row/ });
     await removePrefixItem.first().waitFor({ state: 'visible', timeout: 3_000 });
     await removePrefixItem.first().click();
     await page.waitForTimeout(300);
@@ -640,7 +645,7 @@ test.describe('Prefix CRUD (Schema Builder)', () => {
     // ── 6. Delete Schema row (triggers cascade-confirm since Prefix rows exist) ─
     const schemaTitleColIdx = await dhColIndex(page, 'Schema', 'title');
     await hotCellLocator(page, schemaRowIdx, schemaTitleColIdx).click({ button: 'right' });
-    const removeSchemaItem = page.locator('.htContextMenu td').filter({ hasText: /Remove row/ });
+    const removeSchemaItem = page.locator('.dhg-menu .dhg-menu-item').filter({ hasText: /Remove row/ });
     await removeSchemaItem.first().waitFor({ state: 'visible', timeout: 3_000 });
     await removeSchemaItem.first().click();
 
@@ -775,7 +780,7 @@ test.describe('Setting CRUD (Schema Builder)', () => {
 
     const descColIdx = await dhColIndex(page, 'Setting', 'description');
     await schemaSubTabCellLocator(page, 'Setting', rowIdx, descColIdx).click({ button: 'right' });
-    const removeRowItem = page.locator('.htContextMenu td').filter({ hasText: /Remove row/ });
+    const removeRowItem = page.locator('.dhg-menu .dhg-menu-item').filter({ hasText: /Remove row/ });
     await removeRowItem.first().waitFor({ state: 'visible', timeout: 3_000 });
     await removeRowItem.first().click();
     await page.waitForTimeout(300);
@@ -905,7 +910,7 @@ test.describe('Extension CRUD (Schema Builder)', () => {
 
     const descColIdx = await dhColIndex(page, 'Extension', 'description');
     await schemaSubTabCellLocator(page, 'Extension', rowIdx, descColIdx).click({ button: 'right' });
-    const removeRowItem = page.locator('.htContextMenu td').filter({ hasText: /Remove row/ });
+    const removeRowItem = page.locator('.dhg-menu .dhg-menu-item').filter({ hasText: /Remove row/ });
     await removeRowItem.first().waitFor({ state: 'visible', timeout: 3_000 });
     await removeRowItem.first().click();
     await page.waitForTimeout(300);

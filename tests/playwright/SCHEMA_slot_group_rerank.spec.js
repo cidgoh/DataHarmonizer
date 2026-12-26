@@ -48,16 +48,16 @@ const TARGET_GROUP = 'Strain and isolation information';
 async function loadGrdi1m(page) {
   await page.goto('/schema_builder.html');
   await page.waitForSelector('#loading-screen', { state: 'hidden', timeout: 20_000 });
-  await page.waitForSelector('.htCore', { timeout: 15_000 });
+  await page.waitForSelector('.dhg-scroll', { timeout: 15_000 });
   await page.waitForFunction(
-    () => Array.from(document.querySelectorAll('.htCore th span'))
+    () => Array.from(document.querySelectorAll('.dhg-colhead-label'))
            .some(s => s.textContent.trim() === 'Schema ID'),
     null, { timeout: 15_000 }
   );
   await page.setInputFiles('#schema_upload', path.resolve(SCHEMA_FILE));
   await page.waitForFunction(
     () => Array.from(document.querySelectorAll(
-            '.tab-pane.show .ht_clone_left.handsontable tbody td'))
+            '.tab-pane.show td.dhg-frozen'))
            .some(td => td.textContent.replace(/\u25bc/g, '').trim() === 'GRDI'),
     null, { timeout: 30_000 }
   );
@@ -71,7 +71,7 @@ async function goToSlotTab(page) {
   );
   await page.waitForFunction(
     () => document.querySelectorAll(
-            '.tab-pane.show .ht_master.handsontable tbody tr').length > 0,
+            '.tab-pane.show .dhg-scroll tbody tr[data-r]').length > 0,
     null, { timeout: 15_000 }
   );
   await page.waitForTimeout(400);

@@ -40,7 +40,7 @@ async function setupSchemaEditor(page) {
   await page.waitForSelector('#loading-screen', { state: 'hidden', timeout: 20_000 });
   await page.waitForFunction(
     () => {
-      const spans = document.querySelectorAll('.htCore th span');
+      const spans = document.querySelectorAll('.dhg-colhead-label');
       return Array.from(spans).some(s => s.textContent.trim() === 'Schema ID');
     },
     null,
@@ -77,21 +77,15 @@ async function goToEnumTab(page) {
 }
 
 /**
- * Cell locator for the PermissibleValue lower-panel HOT.
+ * Cell locator for the PermissibleValue lower-panel grid.
  * Mirrors hotCellLocator but scoped to #enum-pv-lower-panel instead of
  * .tab-pane.show.
  */
 function pvCellLocator(page, rowIndex, colIdx) {
-  if (colIdx === 0) {
-    return page
-      .locator('#enum-pv-lower-panel .ht_clone_left.handsontable tbody tr')
-      .nth(rowIndex)
-      .locator('td:nth-of-type(1)');
-  }
   return page
-    .locator('#enum-pv-lower-panel .ht_master.handsontable tbody tr')
+    .locator('#enum-pv-lower-panel .dhg-scroll tbody tr[data-r]')
     .nth(rowIndex)
-    .locator(`td:nth-of-type(${colIdx + 1})`);
+    .locator('td').nth(colIdx);
 }
 
 // ── Diagnostic helper (layout tests only) ───────────────────────────────────
@@ -380,12 +374,12 @@ test.describe('Enum CRUD (Schema Builder)', () => {
       () => window._appContext.dhs.Enum.hot.countRows()
     );
 
-    // Right-click on the title column (non-frozen, in ht_master).
-    // Multiple .htContextMenu elements exist in the DOM (one per HOT instance);
+    // Right-click on the title column.
+    // Multiple .dhg-menu elements may exist in the DOM (one per grid instance);
     // filter by text so we target the populated, visible one.
     const titleColIdx = await dhColIndex(page, 'Enum', 'title');
     await hotCellLocator(page, rowIdx, titleColIdx).click({ button: 'right' });
-    const removeRowItem = page.locator('.htContextMenu td').filter({ hasText: /Remove row/ });
+    const removeRowItem = page.locator('.dhg-menu .dhg-menu-item').filter({ hasText: /Remove row/ });
     await removeRowItem.first().waitFor({ state: 'visible', timeout: 3_000 });
     await removeRowItem.first().click();
     await page.waitForTimeout(300);
@@ -565,12 +559,12 @@ test.describe('PermissibleValue CRUD (Schema Builder)', () => {
       () => window._appContext.dhs.PermissibleValue.hot.countRows()
     );
 
-    // Right-click on the title column (non-frozen, in ht_master).
-    // Multiple .htContextMenu elements exist (one per HOT instance); filter by
+    // Right-click on the title column.
+    // Multiple .dhg-menu elements may exist (one per grid instance); filter by
     // text to target the populated, visible one.
     const titleColIdx = await dhColIndex(page, 'PermissibleValue', 'title');
     await pvCellLocator(page, pvRowIdx, titleColIdx).click({ button: 'right' });
-    const removeRowItem = page.locator('.htContextMenu td').filter({ hasText: /Remove row/ });
+    const removeRowItem = page.locator('.dhg-menu .dhg-menu-item').filter({ hasText: /Remove row/ });
     await removeRowItem.first().waitFor({ state: 'visible', timeout: 3_000 });
     await removeRowItem.first().click();
     await page.waitForTimeout(300);
@@ -634,7 +628,7 @@ test.describe('PermissibleValue CRUD (Schema Builder)', () => {
     // ── 4. Delete PV_B (index 1) via right-click — no confirm dialog ───────
     const pvTitleColIdx = await dhColIndex(page, 'PermissibleValue', 'title');
     await pvCellLocator(page, pv2Idx, pvTitleColIdx).click({ button: 'right' });
-    const removePvItem = page.locator('.htContextMenu td').filter({ hasText: /Remove row/ });
+    const removePvItem = page.locator('.dhg-menu .dhg-menu-item').filter({ hasText: /Remove row/ });
     await removePvItem.first().waitFor({ state: 'visible', timeout: 3_000 });
     await removePvItem.first().click();
     await page.waitForTimeout(300);
@@ -648,7 +642,7 @@ test.describe('PermissibleValue CRUD (Schema Builder)', () => {
     // ── 6. Delete Enum row via right-click (triggers cascade-confirm dialog) ─
     const enumTitleColIdx = await dhColIndex(page, 'Enum', 'title');
     await hotCellLocator(page, enumRowIdx, enumTitleColIdx).click({ button: 'right' });
-    const removeEnumItem = page.locator('.htContextMenu td').filter({ hasText: /Remove row/ });
+    const removeEnumItem = page.locator('.dhg-menu .dhg-menu-item').filter({ hasText: /Remove row/ });
     await removeEnumItem.first().waitFor({ state: 'visible', timeout: 3_000 });
     await removeEnumItem.first().click();
 

@@ -29,10 +29,10 @@ test('UX_task_2: GRDI template editing', async ({ page }) => {
   // ── 1. Load the Schema Builder ──────────────────────────────────────────────
   await page.goto('/schema_builder.html');
   await page.waitForSelector('#loading-screen', { state: 'hidden', timeout: 20_000 });
-  await page.waitForSelector('.htCore', { timeout: 15_000 });
+  await page.waitForSelector('.dhg-scroll', { timeout: 15_000 });
   await page.waitForFunction(
     () => {
-      const spans = document.querySelectorAll('.htCore th span');
+      const spans = document.querySelectorAll('.dhg-colhead-label');
       return Array.from(spans).some(s => s.textContent.trim() === 'Schema ID');
     },
     null,
@@ -46,7 +46,7 @@ test('UX_task_2: GRDI template editing', async ({ page }) => {
   // Wait for the GRDI schema name to appear in the Schema tab.
   await page.waitForFunction(
     () => Array.from(
-      document.querySelectorAll('.tab-pane.show .ht_clone_left.handsontable tbody td')
+      document.querySelectorAll('.tab-pane.show td.dhg-frozen')
     ).some(td => td.textContent.replace(/\u25bc/g, '').trim() === 'GRDI'),
     null,
     { timeout: 30_000 }
@@ -90,7 +90,7 @@ test('UX_task_2: GRDI template editing', async ({ page }) => {
     null, { timeout: 5_000 }
   );
   await page.waitForFunction(
-    () => document.querySelectorAll('.tab-pane.show .ht_master.handsontable tbody tr').length > 0,
+    () => document.querySelectorAll('.tab-pane.show .dhg-scroll tbody tr[data-r]').length > 0,
     null, { timeout: 15_000 }
   );
   await page.waitForTimeout(500);
@@ -172,7 +172,7 @@ test('UX_task_2: GRDI template editing', async ({ page }) => {
     null, { timeout: 5_000 }
   );
   await page.waitForFunction(
-    () => document.querySelectorAll('.tab-pane.show .ht_master.handsontable tbody tr').length > 0,
+    () => document.querySelectorAll('.tab-pane.show .dhg-scroll tbody tr[data-r]').length > 0,
     null, { timeout: 15_000 }
   );
   await page.waitForTimeout(500);
@@ -312,7 +312,7 @@ test('UX_task_2: GRDI template editing', async ({ page }) => {
     null, { timeout: 5_000 }
   );
   await page.waitForFunction(
-    () => document.querySelectorAll('.tab-pane.show .ht_master.handsontable tbody tr').length > 0,
+    () => document.querySelectorAll('.tab-pane.show .dhg-scroll tbody tr[data-r]').length > 0,
     null, { timeout: 15_000 }
   );
   await page.waitForTimeout(500);
@@ -456,22 +456,34 @@ test('UX_task_2: GRDI template editing', async ({ page }) => {
   expect(schemaRowIdx, 'GRDI schema row not found on Schema tab').not.toBe(-1);
 
   const outputFileName = 'GRDI.yaml';
-  page.once('dialog', async (dialog) => {
-    await dialog.accept(outputFileName);
-  });
 
+  // Remove showSaveFilePicker so saveSchema() falls back to anchor download.
+  await page.evaluate(() => { delete window.showSaveFilePicker; });
+
+  // Left-click to select the schema row.  A single click may open the text
+  // editor; press Escape to close it before right-clicking (the editor's
+  // textarea would otherwise intercept the right-click).
+  const schemaCell = hotCellLocator(page, schemaRowIdx, 0);
+  await schemaCell.click();
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(200);
+  await schemaCell.click({ button: 'right' });
+  const saveItem = page.locator('.dhg-menu-item')
+    .filter({ hasText: 'Save as LinkML schema.yaml' }).first();
+  await saveItem.waitFor({ state: 'visible', timeout: 8_000 });
+  await saveItem.click();
+
+  // saveSchema() uses dhConfirm() (a Bootstrap modal), not window.prompt().
+  // Wait for the confirm modal to appear, then click OK.
+  await page.waitForFunction(
+    () => document.querySelector('#dh-dialog-modal')?.classList.contains('show'),
+    null, { timeout: 8_000 }
+  );
+
+  // Clicking OK triggers the anchor-download fallback (no showSaveFilePicker in Playwright).
   const [download] = await Promise.all([
     page.waitForEvent('download', { timeout: 15_000 }),
-    (async () => {
-      const schemaCell = hotCellLocator(page, schemaRowIdx, 0);
-      await schemaCell.click();
-      await page.waitForTimeout(200);
-      await schemaCell.click({ button: 'right' });
-      const saveItem = page.locator('.htItemWrapper')
-        .filter({ hasText: 'Save as LinkML schema.yaml' }).first();
-      await saveItem.waitFor({ state: 'visible', timeout: 8_000 });
-      await saveItem.click();
-    })(),
+    page.locator('#dh-dialog-ok').first().click(),
   ]);
 
   const outputDir  = path.resolve('test-results');

@@ -23,9 +23,9 @@ import path from 'path';
 
 async function waitForSchemaEditor(page) {
   await page.waitForSelector('#loading-screen', { state: 'hidden', timeout: 20_000 });
-  await page.waitForSelector('.htCore', { timeout: 15_000 });
+  await page.waitForSelector('.dhg-scroll', { timeout: 15_000 });
   await page.waitForFunction(
-    () => Array.from(document.querySelectorAll('.htCore th span'))
+    () => Array.from(document.querySelectorAll('.dhg-colhead-label'))
            .some(s => s.textContent.trim() === 'Schema ID'),
     null, { timeout: 15_000 }
   );
@@ -123,8 +123,9 @@ async function openExamplesModal(page, vRow, slotType = 'slot') {
     const visCol = hot.toVisualColumn(physCol);
     hot.scrollViewportTo({ row: vRow, col: visCol });
     hot.selectCell(vRow, visCol);
-    // Small delay lets HOT prepare the editor before we open it.
-    setTimeout(() => hot.getActiveEditor()?.beginEditing(), 50);
+    // Small delay lets the grid settle before we open the editor.
+    // _getEditorManager().openEditor() calls startEdit() which fires afterBeginEditing.
+    setTimeout(() => hot._getEditorManager().openEditor(), 50);
   }, [vRow, slotType]);
   await page.waitForFunction(
     () => !!document.querySelector('#multiselect-modal.show'),
@@ -204,11 +205,11 @@ test.describe('SchemaEditor GRDI: expert guard and slot cascade', () => {
    *   Attempt 2: Edit GRDISample slot_usage examples → same guard.
    *
    * Phase 2 — Expert mode
-   *   Edit base-slot examples to "foo;bar".
+   *   Edit base-slot examples to "foo|bar".
    *   Expected:
    *     • Informational dialog lists GRDISample as an inheriting class.
-   *     • Base slot examples = 'foo;bar'.
-   *     • GRDISample slot_usage examples = 'foo;bar' (auto-cascaded from the
+   *     • Base slot examples = 'foo|bar'.
+   *     • GRDISample slot_usage examples = 'foo|bar' (auto-cascaded from the
    *       base-slot edit to all slot_usage rows that carried a non-empty value).
    */
   test('GRDI expert guard and multiselect edit of sample_plan_name examples', async ({ page }) => {
@@ -221,9 +222,9 @@ test.describe('SchemaEditor GRDI: expert guard and slot cascade', () => {
     // ── 1. Load the Schema Builder ────────────────────────────────────────────
     await page.goto('/schema_builder.html');
     await page.waitForSelector('#loading-screen', { state: 'hidden', timeout: 20_000 });
-    await page.waitForSelector('.htCore', { timeout: 15_000 });
+    await page.waitForSelector('.dhg-scroll', { timeout: 15_000 });
     await page.waitForFunction(
-      () => Array.from(document.querySelectorAll('.htCore th span'))
+      () => Array.from(document.querySelectorAll('.dhg-colhead-label'))
              .some(s => s.textContent.trim() === 'Schema ID'),
       null, { timeout: 15_000 }
     );
@@ -234,7 +235,7 @@ test.describe('SchemaEditor GRDI: expert guard and slot cascade', () => {
 
     await page.waitForFunction(
       () => Array.from(
-        document.querySelectorAll('.tab-pane.show .ht_clone_left.handsontable tbody td')
+        document.querySelectorAll('.tab-pane.show td.dhg-frozen')
       ).some(td => td.textContent.replace(/\u25bc/g, '').trim() === 'GRDI'),
       null, { timeout: 30_000 }
     );
@@ -257,21 +258,21 @@ test.describe('SchemaEditor GRDI: expert guard and slot cascade', () => {
       null, { timeout: 5_000 }
     );
 
-    // Click the GRDISample row (col 0, frozen in .ht_clone_left).
+    // Click the GRDISample row (col 0).
     const classRowIdx = await page.evaluate(() => {
       function ht(td) { return (td?.textContent ?? '').replace(/\u25bc/g, '').trim(); }
       const rows = document.querySelectorAll(
-        '.tab-pane.show .ht_clone_left.handsontable tbody tr'
+        '.tab-pane.show .dhg-scroll tbody tr[data-r]'
       );
       for (let i = 0; i < rows.length; i++) {
-        if (ht(rows[i].querySelector('td')) === 'GRDISample') return i;
+        if (ht(rows[i].querySelectorAll('td')[0]) === 'GRDISample') return i;
       }
       return -1;
     });
     expect(classRowIdx, 'GRDISample class row not found in Class tab').not.toBe(-1);
 
-    await page.locator('.tab-pane.show .ht_clone_left.handsontable tbody tr')
-      .nth(classRowIdx).locator('td:nth-of-type(1)').click();
+    await page.locator('.tab-pane.show .dhg-scroll tbody tr[data-r]')
+      .nth(classRowIdx).locator('td').nth(0).click();
     await page.waitForTimeout(300);
 
     // ── 5. Navigate to Slot (Field) tab ──────────────────────────────────────
@@ -285,7 +286,7 @@ test.describe('SchemaEditor GRDI: expert guard and slot cascade', () => {
       null, { timeout: 5_000 }
     );
     await page.waitForFunction(
-      () => document.querySelectorAll('.tab-pane.show .ht_master.handsontable tbody tr').length > 0,
+      () => document.querySelectorAll('.tab-pane.show .dhg-scroll tbody tr[data-r]').length > 0,
       null, { timeout: 15_000 }
     );
     await page.waitForTimeout(500);
@@ -392,7 +393,7 @@ test.describe('SchemaEditor GRDI: expert guard and slot cascade', () => {
     });
     await page.waitForTimeout(200);
 
-    // ── 12. Expert mode: edit base-slot examples to "foo;bar" ────────────────
+    // ── 12. Expert mode: edit base-slot examples to "foo|bar" ────────────────
     await openExamplesModal(page, baseSlotVRow);
 
     // Clear the seeded 'preset_example' value, then enter 'foo' and 'bar'.
@@ -411,22 +412,22 @@ test.describe('SchemaEditor GRDI: expert guard and slot cascade', () => {
     // non-empty value (cascade_confirm source, expert mode only).
     const infoText = await waitForDhDialog(page);
     expect(infoText, 'Informational dialog should mention the new value')
-      .toContain('foo;bar');
+      .toContain('foo|bar');
     expect(infoText, 'Informational dialog should list GRDISample')
       .toContain('GRDISample');
     await dismissDhDialog(page);
 
     // ── 14. Verify HOT source data reflects the expert edit ──────────────────
     const baseAfterExpert = await getExamplesValue(page, 'sample_plan_name', 'slot');
-    expect(baseAfterExpert, 'Base slot examples should be "foo;bar" after expert edit')
-      .toBe('foo;bar');
+    expect(baseAfterExpert, 'Base slot examples should be "foo|bar" after expert edit')
+      .toBe('foo|bar');
 
     // The GRDISample slot_usage is auto-cascaded: it carried a non-empty value so
-    // afterChange propagated the new base-slot value 'foo;bar' to it.
+    // afterChange propagated the new base-slot value 'foo|bar' to it.
     await page.waitForTimeout(300); // allow setTimeout cascade to commit
     const suAfterExpert = await getExamplesValue(page, 'sample_plan_name', 'slot_usage');
-    expect(suAfterExpert, 'Slot_usage examples should be "foo;bar" (auto-cascaded from base slot)')
-      .toBe('foo;bar');
+    expect(suAfterExpert, 'Slot_usage examples should be "foo|bar" (auto-cascaded from base slot)')
+      .toBe('foo|bar');
   });
 });
 
@@ -460,7 +461,7 @@ test.describe('SchemaEditor GRDI: unique_key_slots multiselect', () => {
 
     await page.waitForFunction(
       () => Array.from(
-        document.querySelectorAll('.tab-pane.show .ht_clone_left.handsontable tbody td')
+        document.querySelectorAll('.tab-pane.show td.dhg-frozen')
       ).some(td => td.textContent.replace(/\u25bc/g, '').trim() === 'GRDI'),
       null, { timeout: 30_000 }
     );
@@ -479,21 +480,21 @@ test.describe('SchemaEditor GRDI: unique_key_slots multiselect', () => {
     await goToTab(page, '#tab-bar-Class');
     await page.waitForFunction(
       () => document.querySelectorAll(
-        '.tab-pane.show .ht_master.handsontable tbody tr'
+        '.tab-pane.show .dhg-scroll tbody tr[data-r]'
       ).length > 0,
       null, { timeout: 10_000 }
     );
 
     const firstClassName = await page.evaluate(() => {
-      const td = document.querySelector(
-        '.tab-pane.show .ht_clone_left.handsontable tbody tr:first-child td'
+      const row = document.querySelector(
+        '.tab-pane.show .dhg-scroll tbody tr[data-r]'
       );
-      return (td?.textContent ?? '').replace(/\u25bc/g, '').trim();
+      return (row?.querySelectorAll('td')[0]?.textContent ?? '').replace(/\u25bc/g, '').trim();
     });
     expect(firstClassName, 'First class row should be GRDISample').toBe('GRDISample');
 
-    await page.locator('.tab-pane.show .ht_clone_left.handsontable tbody tr')
-      .first().locator('td:nth-of-type(1)').click();
+    await page.locator('.tab-pane.show .dhg-scroll tbody tr[data-r]')
+      .first().locator('td').nth(0).click();
     await page.waitForTimeout(300);
 
     // ── 4. Wait for UniqueKey lower panel rows ───────────────────────────────
@@ -547,7 +548,8 @@ test.describe('SchemaEditor GRDI: unique_key_slots multiselect', () => {
       if (firstVRow < 0) return 'no visible rows';
       hot.scrollViewportTo({ row: firstVRow, col: visCol });
       hot.selectCell(firstVRow, visCol);
-      setTimeout(() => hot.getActiveEditor()?.beginEditing(), 100);
+      // _getEditorManager().openEditor() calls startEdit() which fires afterBeginEditing.
+      setTimeout(() => hot._getEditorManager().openEditor(), 100);
       return 'ok';
     });
     expect(editStarted, 'beginEditing setup').toBe('ok');

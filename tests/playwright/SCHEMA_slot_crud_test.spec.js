@@ -55,7 +55,7 @@ async function setupSchemaEditor(page) {
   await page.waitForSelector('#loading-screen', { state: 'hidden', timeout: 20_000 });
   await page.waitForFunction(
     () => {
-      const spans = document.querySelectorAll('.htCore th span');
+      const spans = document.querySelectorAll('.dhg-colhead-label');
       return Array.from(spans).some(s => s.textContent.trim() === 'Schema ID');
     },
     null,
@@ -409,12 +409,12 @@ test.describe('Slot CRUD (Schema Builder)', () => {
       () => window._appContext.dhs.Slot.hot.countRows()
     );
 
-    // Right-click on the title column (non-frozen, in ht_master).
-    // Multiple .htContextMenu elements exist in the DOM (one per HOT instance);
+    // Right-click on the title column.
+    // Multiple .dhg-menu elements may exist in the DOM (one per grid instance);
     // filter by text so we target the populated, visible one.
     const titleColIdx = await dhColIndex(page, 'Slot', 'title');
     await hotCellLocator(page, rowIdx, titleColIdx).click({ button: 'right' });
-    const removeRowItem = page.locator('.htContextMenu td').filter({ hasText: /Remove row/ });
+    const removeRowItem = page.locator('.dhg-menu .dhg-menu-item').filter({ hasText: /Remove row/ });
     await removeRowItem.first().waitFor({ state: 'visible', timeout: 3_000 });
     await removeRowItem.first().click();
     // The Slot DH's remove_row callback calls removeSelectedFieldsWithConfirmation(),
@@ -669,13 +669,13 @@ test.describe('ClassSlot CRUD (Schema Builder)', () => {
       () => window._appContext.dhs.ClassSlot.hot.countRows()
     );
 
-    // Right-click on the description column in the lower-panel HOT.
-    // classSlotCellLocator scopes to #slot-lower-panel .ht_master.
-    // Multiple .htContextMenu elements exist (one per HOT instance); filter by
+    // Right-click on the description column in the lower-panel grid.
+    // classSlotCellLocator scopes to #slot-lower-panel .dhg-scroll.
+    // Multiple .dhg-menu elements may exist (one per grid instance); filter by
     // text to target the populated, visible one.
     const descColIdx = await dhColIndex(page, 'ClassSlot', 'description');
     await classSlotCellLocator(page, csRowIdx, descColIdx).click({ button: 'right' });
-    const removeRowItem = page.locator('.htContextMenu td').filter({ hasText: /Remove row/ });
+    const removeRowItem = page.locator('.dhg-menu .dhg-menu-item').filter({ hasText: /Remove row/ });
     await removeRowItem.first().waitFor({ state: 'visible', timeout: 3_000 });
     await removeRowItem.first().click();
     // ClassSlot DH's remove_row callback (set by initSlotTab) calls
@@ -716,7 +716,7 @@ test.describe('ClassSlot CRUD (Schema Builder)', () => {
     // ── 4. Delete cs_beta (visual row 1) via right-click ────────────────────
     const descColIdx = await dhColIndex(page, 'ClassSlot', 'description');
     await classSlotCellLocator(page, cs2Idx, descColIdx).click({ button: 'right' });
-    const removeCsItem = page.locator('.htContextMenu td').filter({ hasText: /Remove row/ });
+    const removeCsItem = page.locator('.dhg-menu .dhg-menu-item').filter({ hasText: /Remove row/ });
     await removeCsItem.first().waitFor({ state: 'visible', timeout: 3_000 });
     await removeCsItem.first().click();
     // ClassSlot DH uses removeSelectedFieldsWithConfirmation() — click "Delete".
@@ -736,7 +736,7 @@ test.describe('ClassSlot CRUD (Schema Builder)', () => {
     await goToClassTab(page);
     const classTitleColIdx = await dhColIndex(page, 'Class', 'title');
     await hotCellLocator(page, classRowIdx, classTitleColIdx).click({ button: 'right' });
-    const removeClassItem = page.locator('.htContextMenu td').filter({ hasText: /Remove row/ });
+    const removeClassItem = page.locator('.dhg-menu .dhg-menu-item').filter({ hasText: /Remove row/ });
     await removeClassItem.first().waitFor({ state: 'visible', timeout: 3_000 });
     await removeClassItem.first().click();
 

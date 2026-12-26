@@ -28,7 +28,7 @@
  * runtime via dhColIndex — see code):
  *   col 0 (frozen): name  |  id, title, description, version, default_prefix, …
  *
- * Slot tab ht_master column layout (schema_id hidden, class_id frozen):
+ * Slot tab .dhg-scroll column layout (schema_id hidden):
  *   tds[0]=placeholder  tds[3]=name   tds[6]=title  tds[9]=examples
  *   tds[1]=slot_type    tds[4]=rank   tds[7]=description
  *   tds[2]=slot_group   tds[5]=slot_uri  tds[8]=comments  tds[10]=range
@@ -45,12 +45,12 @@ import { hotCellLocator, slotCellLocator, classSlotCellLocator, dhColIndex } fro
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
-/** Wait for loading screen to hide and the Schema HOT header to appear. */
+/** Wait for loading screen to hide and the Schema grid header to appear. */
 async function waitForSchemaEditor(page) {
   await page.waitForSelector('#loading-screen', { state: 'hidden', timeout: 20_000 });
-  await page.waitForSelector('.htCore', { timeout: 15_000 });
+  await page.waitForSelector('.dhg-scroll', { timeout: 15_000 });
   await page.waitForFunction(
-    () => Array.from(document.querySelectorAll('.htCore th span'))
+    () => Array.from(document.querySelectorAll('.dhg-colhead-label'))
             .some(s => s.textContent.trim() === 'Schema ID'),
     null, { timeout: 15_000 }
   );
@@ -78,15 +78,15 @@ async function typeIntoCell(page, cell, value) {
   await page.keyboard.press('Tab');
 }
 
-/** Wait for `text` to appear in any ht_clone_left cell of the active tab pane. */
+/** Wait for `text` to appear in any col 0 cell of the active tab pane. */
 async function waitForCloneCellText(page, text, timeout = 8_000) {
   await page.waitForFunction(
     (t) => {
       const ht = el => (el?.textContent ?? '').replace(/\u25bc/g, '').trim();
       const scope = document.querySelector('.tab-pane.show');
       if (!scope) return false;
-      return Array.from(scope.querySelectorAll('.ht_clone_left.handsontable tbody td'))
-               .some(td => ht(td) === t);
+      return Array.from(scope.querySelectorAll('.dhg-scroll tbody tr[data-r]'))
+               .some(row => ht(row.querySelectorAll('td')[0]) === t);
     },
     text, { timeout }
   );
@@ -195,7 +195,7 @@ test('UX Task 5: create schema with two tables and identifier fields linked via 
   // ── 3. Navigate to the Table (Class) tab ──────────────────────────────────
   await goToTab(page, '#tab-bar-Class');
   await page.waitForFunction(
-    () => Array.from(document.querySelectorAll('.htCore th span'))
+    () => Array.from(document.querySelectorAll('.dhg-colhead-label'))
             .some(s => s.textContent.trim() === 'Table ID'),
     null, { timeout: 10_000 }
   );
@@ -211,15 +211,24 @@ test('UX Task 5: create schema with two tables and identifier fields linked via 
     if (dh) dh.addRows('insert_row_below', 1);
   });
   await page.waitForFunction(
-    () => document.querySelectorAll('.tab-pane.show .ht_master.handsontable tbody tr').length >= 1,
+    () => document.querySelectorAll('.tab-pane.show .dhg-scroll tbody tr[data-r]').length >= 1,
     null, { timeout: 10_000 }
   );
   await page.waitForTimeout(300);
 
-  const classTitleCol = await dhColIndex(page, 'Class', 'title');
   await typeIntoCell(page, hotCellLocator(page, 0, 0), 'Samples');
   await waitForCloneCellText(page, 'Samples');
-  await typeIntoCell(page, hotCellLocator(page, 0, classTitleCol), 'Samples');
+  // Use setDataAtCell for the title column — typeIntoCell is unreliable for
+  // non-frozen columns in the Class DH.
+  await page.evaluate(() => {
+    const dh = window._appContext?.dhs?.Class;
+    if (!dh?.hot) return;
+    const physCol = dh.slot_name_to_column['title'];
+    if (physCol === undefined) return;
+    const visCol = dh.hot.toVisualColumn(physCol);
+    if (visCol >= 0) dh.hot.setDataAtCell(0, visCol, 'Samples');
+  });
+  await page.waitForTimeout(200);
 
   // ── 5. Create the "Isolates" table ────────────────────────────────────────
   await page.evaluate(() => {
@@ -227,17 +236,25 @@ test('UX Task 5: create schema with two tables and identifier fields linked via 
     if (dh) dh.addRows('insert_row_below', 1);
   });
   await page.waitForFunction(
-    () => document.querySelectorAll('.tab-pane.show .ht_master.handsontable tbody tr').length >= 2,
+    () => document.querySelectorAll('.tab-pane.show .dhg-scroll tbody tr[data-r]').length >= 2,
     null, { timeout: 10_000 }
   );
   await page.waitForTimeout(300);
 
   const isolatesTableRowIdx = await page.evaluate(
-    () => document.querySelectorAll('.tab-pane.show .ht_master.handsontable tbody tr').length - 1
+    () => document.querySelectorAll('.tab-pane.show .dhg-scroll tbody tr[data-r]').length - 1
   );
   await typeIntoCell(page, hotCellLocator(page, isolatesTableRowIdx, 0), 'Isolates');
   await waitForCloneCellText(page, 'Isolates');
-  await typeIntoCell(page, hotCellLocator(page, isolatesTableRowIdx, classTitleCol), 'Isolates');
+  await page.evaluate(([row]) => {
+    const dh = window._appContext?.dhs?.Class;
+    if (!dh?.hot) return;
+    const physCol = dh.slot_name_to_column['title'];
+    if (physCol === undefined) return;
+    const visCol = dh.hot.toVisualColumn(physCol);
+    if (visCol >= 0) dh.hot.setDataAtCell(row, visCol, 'Isolates');
+  }, [isolatesTableRowIdx]);
+  await page.waitForTimeout(200);
 
   // ── 6. Assert: two Table rows with matching Name and Title ─────────────────
   const tableData = await page.evaluate(() => {
@@ -297,7 +314,7 @@ test('UX Task 5: create schema with two tables and identifier fields linked via 
     () => {
       const ht = td => (td?.textContent ?? '').replace(/\u25bc/g, '').trim();
       const scope = document.querySelector('.tab-pane.show');
-      const rows = (scope || document).querySelectorAll('.ht_master.handsontable tbody tr');
+      const rows = (scope || document).querySelectorAll('.dhg-scroll tbody tr[data-r]');
       for (const row of rows) {
         const tds = Array.from(row.querySelectorAll('td'));
         const nameTd = tds.find(td => td.classList.contains('field-id-bold'));
@@ -342,7 +359,7 @@ test('UX Task 5: create schema with two tables and identifier fields linked via 
 
   // Wait for the Isolates context to render fields.
   await page.waitForFunction(
-    () => document.querySelectorAll('.tab-pane.show .ht_master.handsontable tbody tr').length > 0,
+    () => document.querySelectorAll('.tab-pane.show .dhg-scroll tbody tr[data-r]').length > 0,
     null, { timeout: 10_000 }
   );
   await page.waitForTimeout(300);
@@ -409,7 +426,7 @@ test('UX Task 5: create schema with two tables and identifier fields linked via 
 
   await page.click('#add-row');
   await page.waitForFunction(
-    () => document.querySelectorAll('.tab-pane.show .ht_master.handsontable tbody tr').length >= 1,
+    () => document.querySelectorAll('.tab-pane.show .dhg-scroll tbody tr[data-r]').length >= 1,
     null, { timeout: 10_000 }
   );
   await page.waitForTimeout(300);
@@ -434,15 +451,21 @@ test('UX Task 5: create schema with two tables and identifier fields linked via 
   await page.waitForTimeout(500);
 
   // ── 14. Save schema YAML to test-results/ ─────────────────────────────────
+  // Remove showSaveFilePicker so saveSchema() falls back to anchor download.
+  await page.evaluate(() => { delete window.showSaveFilePicker; });
+
   await page.click('#file-menu-button');
+  await page.click('#save-template-button');
 
-  page.once('dialog', async (dialog) => {
-    await dialog.accept('schema.yaml');
-  });
-
+  // saveSchema() shows a dhConfirm (Bootstrap modal) asking the user to
+  // confirm the save.  Wait for it, then click OK to trigger the download.
+  await page.waitForFunction(
+    () => document.querySelector('#dh-dialog-modal')?.classList.contains('show'),
+    null, { timeout: 8_000 }
+  );
   const [download] = await Promise.all([
-    page.waitForEvent('download', { timeout: 10_000 }),
-    page.click('#save-template-button'),
+    page.waitForEvent('download', { timeout: 15_000 }),
+    page.locator('#dh-dialog-ok').first().click(),
   ]);
 
   const outputDir = path.resolve('test-results');

@@ -34,7 +34,7 @@ import { hotCellLocator, slotCellLocator, findSlotRowIndex, findClassSlotRowInde
 //   await page.waitForFunction(
 //     (t) => {
 //       function hotText(td) { return td.textContent.replace(/\u25bc/g, '').trim(); }
-//       const tds = document.querySelectorAll('.ht_master.handsontable tbody td');
+//       const tds = document.querySelectorAll('.dhg-scroll tbody tr[data-r] td');
 //       return Array.from(tds).some(td => hotText(td) === t);
 //     },
 //     text,            // ← passed as the `arg` to the page function
@@ -44,26 +44,24 @@ import { hotCellLocator, slotCellLocator, findSlotRowIndex, findClassSlotRowInde
 
 /**
  * Wait for `text` to appear in at least `count` rows of the given column in
- * the currently-visible (.tab-pane.show) HOT grid.
+ * the currently-visible (.tab-pane.show) grid.
  * Scoping to .tab-pane.show avoids false positives from hidden panes that
  * remain display:block during Bootstrap's fade transition.
  *
- * fixedColumnsLeft:1 note — col 0 is frozen and rendered only in
- * .ht_clone_left.  Its .ht_master counterpart is an empty/zeroed cell.
- * Route col 0 to .ht_clone_left; all other cols stay in .ht_master.
- * For the Slot tab (no fixedColumnsLeft), always use .ht_master.
+ * All columns are found within .dhg-scroll tbody tr[data-r] using td.nth(colIdx).
  */
 async function waitForColCellText(page, colIdx, text, count = 1, timeout = 10_000) {
   await page.waitForFunction(
     ([colIdx, text, count]) => {
       function hotText(td) { return td.textContent.replace(/\u25bc/g, '').trim(); }
       const scope = document.querySelector('.tab-pane.show') || document;
-      // Col 0 data lives in .ht_clone_left (frozen); other cols in .ht_master.
-      const clone = colIdx === 0 ? '.ht_clone_left' : '.ht_master';
-      const nth   = colIdx === 0 ? 1 : colIdx + 1;
-      const sel = `${clone}.handsontable tbody td:nth-of-type(${nth})`;
-      const cells = scope.querySelectorAll(sel);
-      return Array.from(cells).filter(td => hotText(td) === text).length >= count;
+      const rows = scope.querySelectorAll('.dhg-scroll tbody tr[data-r]');
+      let matched = 0;
+      for (const row of rows) {
+        const td = row.querySelectorAll('td')[colIdx];
+        if (td && hotText(td) === text) matched++;
+      }
+      return matched >= count;
     },
     [colIdx, text, count],
     { timeout }
@@ -83,12 +81,12 @@ test('SchemaEditor: create schema with two tables and verify saved YAML', async 
   await page.goto('/schema_builder.html');
 
   await page.waitForSelector('#loading-screen', { state: 'hidden', timeout: 20_000 });
-  await page.waitForSelector('.htCore', { timeout: 15_000 });
+  await page.waitForSelector('.dhg-scroll', { timeout: 15_000 });
 
-  // Wait until HOT has loaded the schema (column header "Schema ID" visible).
+  // Wait until the grid has loaded the schema (column header "Schema ID" visible).
   await page.waitForFunction(
     () => {
-      const spans = document.querySelectorAll('.htCore th span');
+      const spans = document.querySelectorAll('.dhg-colhead-label');
       return Array.from(spans).some(s => s.textContent.trim() === 'Schema ID');
     },
     null,
@@ -101,7 +99,7 @@ test('SchemaEditor: create schema with two tables and verify saved YAML', async 
   // The Schema HOT starts with 5 empty rows (minRows: 5). No need to click
   // Add Row — type directly into row 0, matching the natural spreadsheet
   // workflow a user would follow.
-  // Schema ID (name) is the frozen column → use .ht_clone_left (colIdx = 0).
+  // Schema ID (name) is the frozen column (colIdx = 0).
   const nameCell = hotCellLocator(page, 0, 0);
   await nameCell.click();
   await nameCell.dblclick();
@@ -128,14 +126,14 @@ test('SchemaEditor: create schema with two tables and verify saved YAML', async 
   );
   await page.waitForFunction(
     () => {
-      const spans = document.querySelectorAll('.htCore th span');
+      const spans = document.querySelectorAll('.dhg-colhead-label');
       return Array.from(spans).some(s => s.textContent.trim() === 'Table ID');
     },
     null,
     { timeout: 10_000 }
   );
   // Bootstrap 4 fade animation keeps BOTH panes with .show during the transition.
-  // waitForColCellText would find "TestSchema" in the Schema tab's .ht_clone_left
+  // waitForColCellText would find "TestSchema" in the Schema tab's .dhg-scroll
   // (the name field) rather than the Class tab.  Wait for the animation to finish
   // so only the Class pane carries .show before we start querying.
   await page.waitForFunction(
@@ -147,20 +145,19 @@ test('SchemaEditor: create schema with two tables and verify saved YAML', async 
   // ── 7. Add first table row ────────────────────────────────────────────────
   await page.click('#add-row');
 
-  // After add-row the FK (schema_id) is set internally in HOT's data model
+  // After add-row the FK (schema_id) is set internally in the grid's data model
   // (afterChange fires confirming this), but the frozen col-0 DOM cell may not
-  // re-render it immediately.  Wait for the row to appear in the master pane,
-  // then type directly into Table ID (col 1) and Title (col 2).
+  // re-render it immediately.  Wait for the row to appear in the grid,
+  // then type directly into Table ID (col 0) and Title.
   await page.waitForFunction(
-    () => document.querySelectorAll('.tab-pane.show .ht_master.handsontable tbody tr').length >= 1,
+    () => document.querySelectorAll('.tab-pane.show .dhg-scroll tbody tr[data-r]').length >= 1,
     null,
     { timeout: 10_000 }
   );
   await page.waitForTimeout(300);
 
-  // The Class tab freezes the 'name' (Table ID) column in .ht_clone_left
-  // (schema_id at data-col 0 is hidden, so the first visible+frozen col is name).
-  // Use colIdx=0 to target clone_left td:nth-of-type(1) = Table ID.
+  // The Class tab's col 0 is the 'name' (Table ID) column.
+  // Use colIdx=0 to target Table ID.
   const tableId1 = hotCellLocator(page, 0, 0);
   await tableId1.click();
   await tableId1.dblclick();
@@ -178,9 +175,9 @@ test('SchemaEditor: create schema with two tables and verify saved YAML', async 
   await page.selectOption('#add-row-target', 'Class');
   await page.click('#add-row');
 
-  // Wait for a second row to appear in the master pane.
+  // Wait for a second row to appear in the grid.
   await page.waitForFunction(
-    () => document.querySelectorAll('.tab-pane.show .ht_master.handsontable tbody tr').length >= 2,
+    () => document.querySelectorAll('.tab-pane.show .dhg-scroll tbody tr[data-r]').length >= 2,
     null,
     { timeout: 10_000 }
   );
@@ -188,7 +185,7 @@ test('SchemaEditor: create schema with two tables and verify saved YAML', async 
 
   // The new row is appended at the bottom; get its visual index.
   const class2RowIdx = await page.evaluate(
-    () => document.querySelectorAll('.tab-pane.show .ht_master.handsontable tbody tr').length - 1
+    () => document.querySelectorAll('.tab-pane.show .dhg-scroll tbody tr[data-r]').length - 1
   );
 
   await hotCellLocator(page, class2RowIdx, 0).click();
@@ -207,7 +204,7 @@ test('SchemaEditor: create schema with two tables and verify saved YAML', async 
   // The slot_usage row for TestTable1 (class_id='TestTable1') will be filtered
   // out of the HOT view but still exists in the data model and appears in YAML.
   //
-  // Slot tab ht_master column layout (class_id frozen in ht_clone_left):
+  // Slot tab .dhg-scroll tbody column layout:
   //   tds[0]=placeholder, tds[1]=slot_type, tds[2]=slot_group, tds[3]=name,
   //   tds[4]=rank, tds[5]=slot_uri, tds[6]=title, tds[7]=description.
   await page.click('#tab-bar-Slot > a');
@@ -345,24 +342,17 @@ test('SchemaEditor: create schema with two tables and verify saved YAML', async 
 
   // ── 12. Add description to test_field_b attribute row ─────────────────────
   // Attribute rows are in the ClassSlot lower-panel HOT (#slot-lower-panel).
-  // Use hot.getSettings().data direct mutation + render() so the value persists
-  // to HOT's internal DataMap (and hence to the exported YAML) without
-  // triggering ANY afterChange hooks that could disrupt the Slot HOT's
-  // keyboard-listener state and prevent Tab from committing in step 13.
-  // hot.getSettings().data IS the actual data reference (not a copy like
-  // getSourceData()), so _buildSchemaYaml()'s getSourceDataAtCell() calls
-  // read the mutated value directly.
+  // Use setSourceDataAtCell() so the value is stored in the grid model and
+  // is readable by _buildSchemaYaml()'s getSourceDataAtCell() calls.
   await page.evaluate(() => {
     const dh = window._appContext?.dhs?.ClassSlot;
     if (!dh?.hot) return;
     const nameCol = dh.slot_name_column;
     const descCol = dh.slot_name_to_column['description'];
     if (descCol === undefined) return;
-    const data = dh.hot.getSettings().data;
-    for (let p = 0; p < data.length; p++) {
-      if (data[p]?.[nameCol] === 'test_field_b') {
-        data[p][descCol] = 'This is a table attribute, and is not in schema';
-        dh.hot.render();
+    for (let p = 0; p < dh.hot.countSourceRows(); p++) {
+      if (dh.hot.getSourceDataAtCell(p, nameCol) === 'test_field_b') {
+        dh.hot.setSourceDataAtCell(p, descCol, 'This is a table attribute, and is not in schema');
         break;
       }
     }
@@ -370,11 +360,8 @@ test('SchemaEditor: create schema with two tables and verify saved YAML', async 
   await page.waitForTimeout(200);
 
   // ── 13. Add description to test_field_a base slot row ────────────────────
-  // Use hot.getSettings().data direct mutation + render() so the value persists
-  // to HOT's internal DataMap without triggering afterChange hooks (and without
-  // the cascade-info dialog timing complexity that made the UI-Tab approach
-  // unreliable). hot.getSettings().data IS the actual data reference used by the
-  // DataMap, so _buildSchemaYaml()'s getSourceDataAtCell() calls read it back.
+  // Use setSourceDataAtCell() so the value is stored in the grid model and
+  // is readable by _buildSchemaYaml()'s getSourceDataAtCell() calls.
   await page.evaluate(() => {
     const dh = window._appContext?.dhs?.Slot;
     if (!dh?.hot) return;
@@ -382,11 +369,9 @@ test('SchemaEditor: create schema with two tables and verify saved YAML', async 
     const descCol     = dh.slot_name_to_column['description'];
     const slotTypeCol = dh.slot_name_to_column['slot_type'];
     if (descCol === undefined) return;
-    const data = dh.hot.getSettings().data;
-    for (let p = 0; p < data.length; p++) {
-      if (data[p]?.[nameCol] === 'test_field_a' && data[p]?.[slotTypeCol] === 'slot') {
-        data[p][descCol] = 'This is a schema slot which is reused by table';
-        dh.hot.render();
+    for (let p = 0; p < dh.hot.countSourceRows(); p++) {
+      if (dh.hot.getSourceDataAtCell(p, nameCol) === 'test_field_a' && dh.hot.getSourceDataAtCell(p, slotTypeCol) === 'slot') {
+        dh.hot.setSourceDataAtCell(p, descCol, 'This is a schema slot which is reused by table');
         break;
       }
     }
@@ -470,13 +455,13 @@ test('SchemaEditor: create schema with two tables and verify saved YAML', async 
 
 /**
  * Wait for the Schema Builder to finish loading (loading screen hidden,
- * HOT initialised, 'Schema ID' column header visible).
+ * grid initialised, 'Schema ID' column header visible).
  */
 async function waitForSchemaEditor(page) {
   await page.waitForSelector('#loading-screen', { state: 'hidden', timeout: 20_000 });
-  await page.waitForSelector('.htCore', { timeout: 15_000 });
+  await page.waitForSelector('.dhg-scroll', { timeout: 15_000 });
   await page.waitForFunction(
-    () => Array.from(document.querySelectorAll('.htCore th span'))
+    () => Array.from(document.querySelectorAll('.dhg-colhead-label'))
             .some(s => s.textContent.trim() === 'Schema ID'),
     null, { timeout: 15_000 }
   );
@@ -498,15 +483,15 @@ async function goToTab(page, tabBarId) {
   );
 }
 
-/** Wait for `text` to appear in clone-left (col 0) of the active tab pane. */
+/** Wait for `text` to appear in col 0 of the active tab pane. */
 async function waitForCloneCellText(page, text, timeout = 8_000) {
   await page.waitForFunction(
     (t) => {
       const ht = el => (el?.textContent ?? '').replace(/\u25bc/g, '').trim();
       const scope = document.querySelector('.tab-pane.show');
       if (!scope) return false;
-      return Array.from(scope.querySelectorAll('.ht_clone_left.handsontable tbody td'))
-               .some(td => ht(td) === t);
+      return Array.from(scope.querySelectorAll('.dhg-scroll tbody tr[data-r]'))
+               .some(row => ht(row.querySelectorAll('td')[0]) === t);
     },
     text,
     { timeout }
@@ -521,13 +506,14 @@ async function typeIntoCell(page, cell, value) {
   await page.keyboard.press('Tab');
 }
 
-/** Read the visible text of the Schema-ID (frozen col-0) cell of row `ri`. */
+/** Read the visible text of the Schema-ID (col-0) cell of row `ri`. */
 async function schemaIdCellText(page, ri = 0) {
   return page.evaluate((ri) => {
     function ht(td) { return (td?.textContent ?? '').replace(/\u25bc/g, '').trim(); }
     const scope = document.querySelector('.tab-pane.show');
-    const row = scope?.querySelectorAll('.ht_clone_left.handsontable tbody tr')[ri];
-    return ht(row?.querySelector('td'));
+    const rows = scope?.querySelectorAll('.dhg-scroll tbody tr[data-r]');
+    const row = rows?.[ri];
+    return ht(row?.querySelectorAll('td')[0]);
   }, ri);
 }
 
@@ -608,8 +594,8 @@ test.describe('SchemaEditor: picklist cascade regression', () => {
     // Explicitly target the primary Enum DH so the click adds an Enum row.
     await page.selectOption('#add-row-target', 'Enum');
     await page.click('#add-row');
-    // Use Enum DH countRows() — the DOM selector '.tab-pane.show .ht_clone_left tbody tr'
-    // now also matches the PV lower-panel HOT rows (3 PV rows + Enum rows), giving a
+    // Use Enum DH countRows() — the DOM selector '.tab-pane.show .dhg-scroll tbody tr[data-r]'
+    // now also matches the PV lower-panel grid rows (3 PV rows + Enum rows), giving a
     // wrong count.  The Enum DH API counts only Enum rows.
     await page.waitForFunction(
       () => (window._appContext?.dhs?.Enum?.hot?.countRows() ?? 0) >= 2,
@@ -680,8 +666,8 @@ test.describe('Schema tab: all typed characters reach the cell', () => {
       () => {
         function ht(td) { return (td?.textContent ?? '').replace(/\u25bc/g, '').trim(); }
         const scope = document.querySelector('.tab-pane.show');
-        const row = scope?.querySelectorAll('.ht_clone_left.handsontable tbody tr')[0];
-        return ht(row?.querySelector('td')).length > 0;
+        const rows = scope?.querySelectorAll('.dhg-scroll tbody tr[data-r]');
+        return ht(rows?.[0]?.querySelectorAll('td')[0]).length > 0;
       },
       null, { timeout: 3_000 }
     ).catch(() => {});
@@ -703,8 +689,8 @@ test.describe('Schema tab: all typed characters reach the cell', () => {
       () => {
         function ht(td) { return (td?.textContent ?? '').replace(/\u25bc/g, '').trim(); }
         const scope = document.querySelector('.tab-pane.show');
-        const row = scope?.querySelectorAll('.ht_clone_left.handsontable tbody tr')[0];
-        return ht(row?.querySelector('td')).length > 0;
+        const rows = scope?.querySelectorAll('.dhg-scroll tbody tr[data-r]');
+        return ht(rows?.[0]?.querySelectorAll('td')[0]).length > 0;
       },
       null, { timeout: 3_000 }
     ).catch(() => {});
@@ -727,8 +713,8 @@ test.describe('Schema tab: all typed characters reach the cell', () => {
       () => {
         function ht(td) { return (td?.textContent ?? '').replace(/\u25bc/g, '').trim(); }
         const scope = document.querySelector('.tab-pane.show');
-        const row = scope?.querySelectorAll('.ht_clone_left.handsontable tbody tr')[0];
-        return ht(row?.querySelector('td')).length > 0;
+        const rows = scope?.querySelectorAll('.dhg-scroll tbody tr[data-r]');
+        return ht(rows?.[0]?.querySelectorAll('td')[0]).length > 0;
       },
       null, { timeout: 3_000 }
     ).catch(() => {});
@@ -752,8 +738,8 @@ test.describe('Schema tab: all typed characters reach the cell', () => {
       () => {
         function ht(td) { return (td?.textContent ?? '').replace(/\u25bc/g, '').trim(); }
         const scope = document.querySelector('.tab-pane.show');
-        const row = scope?.querySelectorAll('.ht_clone_left.handsontable tbody tr')[0];
-        return ht(row?.querySelector('td')).length > 0;
+        const rows = scope?.querySelectorAll('.dhg-scroll tbody tr[data-r]');
+        return ht(rows?.[0]?.querySelectorAll('td')[0]).length > 0;
       },
       null, { timeout: 3_000 }
     ).catch(() => {});

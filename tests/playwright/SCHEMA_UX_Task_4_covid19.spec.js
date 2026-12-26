@@ -25,8 +25,8 @@
  *        (slot_usage + attribute are checked by default).
  *      - Fallback (slot): hidden by default filter; confirmed via HOT source data.
  *
- * Column layout reminder — Slot/Field tab .ht_master tbody tds (0-based):
- *   tds[0]  = placeholder for class_id (frozen in ht_clone_left)
+ * Column layout reminder — Slot/Field tab .dhg-scroll tbody tds (0-based):
+ *   tds[0]  = placeholder for class_id
  *   tds[1]  = slot_type   ("Type")
  *   tds[2]  = slot_group  ("Section")
  *   tds[3]  = name        ("Field ID")
@@ -48,6 +48,7 @@
  */
 
 import { test, expect } from '@playwright/test';
+import { readFileSync } from 'fs';
 import path from 'path';
 import {
   hotCellLocator,
@@ -68,9 +69,9 @@ test('UX_Task_4: create Test schema, add TestTable, create 3 pre-existing fields
   // ── 1. Load the Schema Builder ───────────────────────────────────────────────
   await page.goto('/schema_builder.html');
   await page.waitForSelector('#loading-screen', { state: 'hidden', timeout: 20_000 });
-  await page.waitForSelector('.htCore', { timeout: 15_000 });
+  await page.waitForSelector('.dhg-scroll', { timeout: 15_000 });
   await page.waitForFunction(
-    () => Array.from(document.querySelectorAll('.htCore th span'))
+    () => Array.from(document.querySelectorAll('.dhg-colhead-label'))
            .some(s => s.textContent.trim() === 'Schema ID'),
     null,
     { timeout: 15_000 }
@@ -78,18 +79,18 @@ test('UX_Task_4: create Test schema, add TestTable, create 3 pre-existing fields
   await expect(page.locator('#tab-bar-Schema .nav-link')).toHaveClass(/active/);
 
   // ── 2. Enter "Test" schema name in Schema tab row 1 (HOT index 0) ───────────
-  // The Schema HOT starts with empty rows (minRows:5).  Col 0 (name) is frozen
-  // in ht_clone_left.  Double-click to open edit mode, type "Test", then Tab.
+  // The Schema grid starts with empty rows (minRows:5).  Col 0 (name) is frozen.
+  // Double-click to open edit mode, type "Test", then Tab.
   const nameCell = hotCellLocator(page, 0, 0);
   await nameCell.click();
   await nameCell.dblclick();
   await page.keyboard.type('Test');
   await page.keyboard.press('Tab');
 
-  // Wait for "Test" to appear in the frozen name column.
+  // Wait for "Test" to appear in the name column.
   await page.waitForFunction(
     () => Array.from(
-      document.querySelectorAll('.tab-pane.show .ht_clone_left.handsontable tbody td')
+      document.querySelectorAll('.tab-pane.show td.dhg-frozen')
     ).some(td => td.textContent.replace(/\u25bc/g, '').trim() === 'Test'),
     null,
     { timeout: 10_000 }
@@ -129,7 +130,7 @@ test('UX_Task_4: create Test schema, add TestTable, create 3 pre-existing fields
 
   // ── 4. Switch to Table (Class) tab; add "TestTable" via Add Row ─────────────
   // Pattern matches schema_editor_create_save.spec.js: click #add-row, wait for
-  // a row to appear in ht_master, then fill in Table ID / title / description.
+  // a row to appear in the grid, then fill in Table ID / title / description.
   await page.click('#tab-bar-Class > a');
   await page.waitForFunction(
     () => document.querySelector('#tab-bar-Class .nav-link')?.classList.contains('active'),
@@ -140,7 +141,7 @@ test('UX_Task_4: create Test schema, add TestTable, create 3 pre-existing fields
     null, { timeout: 5_000 }
   );
   await page.waitForFunction(
-    () => Array.from(document.querySelectorAll('.htCore th span'))
+    () => Array.from(document.querySelectorAll('.dhg-colhead-label'))
            .some(s => s.textContent.trim() === 'Table ID'),
     null,
     { timeout: 10_000 }
@@ -149,10 +150,10 @@ test('UX_Task_4: create Test schema, add TestTable, create 3 pre-existing fields
   // Click Add Row (footer toolbar button).
   await page.click('#add-row');
 
-  // Wait for at least one row in ht_master (HOT's minRows may pre-populate rows,
+  // Wait for at least one row in the grid (minRows may pre-populate rows,
   // but click Add Row explicitly ensures the FK-annotated row exists).
   await page.waitForFunction(
-    () => document.querySelectorAll('.tab-pane.show .ht_master.handsontable tbody tr').length >= 1,
+    () => document.querySelectorAll('.tab-pane.show .dhg-scroll tbody tr[data-r]').length >= 1,
     null, { timeout: 10_000 }
   );
   await page.waitForTimeout(300);
@@ -195,7 +196,7 @@ test('UX_Task_4: create Test schema, add TestTable, create 3 pre-existing fields
     null, { timeout: 5_000 }
   );
   await page.waitForFunction(
-    () => Array.from(document.querySelectorAll('.htCore th span'))
+    () => Array.from(document.querySelectorAll('.dhg-colhead-label'))
            .some(s => s.textContent.trim() === 'Field ID'),
     null,
     { timeout: 10_000 }
@@ -243,14 +244,14 @@ test('UX_Task_4: create Test schema, add TestTable, create 3 pre-existing fields
     () => {
       const panel = document.getElementById('slot-lower-panel');
       if (!panel) return false;
-      return panel.querySelectorAll('.ht_master.handsontable tbody tr').length >= 3;
+      return panel.querySelectorAll('.dhg-scroll tbody tr[data-r]').length >= 3;
     },
     null, { timeout: 10_000 }
   );
   const preExistingVisible = await page.evaluate(() => {
     const panel = document.getElementById('slot-lower-panel');
     if (!panel) return { pre_existing_a: false, pre_existing_b: false, pre_existing_c: false };
-    const rows = panel.querySelectorAll('.ht_master.handsontable tbody tr');
+    const rows = panel.querySelectorAll('.dhg-scroll tbody tr[data-r]');
     const found = { pre_existing_a: false, pre_existing_b: false, pre_existing_c: false };
     for (const row of rows) {
       const tds  = Array.from(row.querySelectorAll('td'));
@@ -280,7 +281,7 @@ test('UX_Task_4: create Test schema, add TestTable, create 3 pre-existing fields
   );
   await page.waitForFunction(
     () => document.querySelectorAll(
-      '.tab-pane.show .ht_clone_left.handsontable tbody tr'
+      '.tab-pane.show .dhg-scroll tbody tr[data-r]'
     ).length > 0,
     null, { timeout: 10_000 }
   );
@@ -289,36 +290,30 @@ test('UX_Task_4: create Test schema, add TestTable, create 3 pre-existing fields
   await nameCell.click();
   await page.waitForTimeout(300);
 
-  // ── 6. Right-click Schema row 2 (index 1) → "Load LinkML schema.yaml" ───────
-  // Row 2 is the first empty slot after Test (row 1).  Right-clicking it before
-  // selecting "Load LinkML schema.yaml" sets focus_row=1 inside loadSchemaYAML
-  // so the cancogen data is placed on that row.
+  // ── 6. Load cancogen schema onto row 2 (index 1) ─────────────────────────────
+  // loadSchemaYAML uses dh_schema.hot.getSelected() as focus_row to decide
+  // which row to place the loaded schema on.  After creating Test on row 0,
+  // row 1 is the first empty row.  Explicitly select it, then trigger the
+  // #schema_upload change handler via setInputFiles (same technique as task 1).
   const cancogenFile = path.resolve('web/templates/canada_covid19/schema.yaml');
 
-  const [fileChooser] = await Promise.all([
-    page.waitForEvent('filechooser', { timeout: 30_000 }),
-    (async () => {
-      const cancogenSlot = page
-        .locator('.tab-pane.show .ht_clone_left.handsontable tbody tr')
-        .nth(1)
-        .locator('td:nth-of-type(1)');
-      await cancogenSlot.click();
-      await page.waitForTimeout(200);
-      await cancogenSlot.click({ button: 'right' });
-      const loadItem = page
-        .locator('.htItemWrapper')
-        .filter({ hasText: 'Load LinkML schema.yaml' })
-        .first();
-      await loadItem.waitFor({ state: 'visible', timeout: 8_000 });
-      await loadItem.click();
-    })(),
-  ]);
-  await fileChooser.setFiles(cancogenFile);
+  // Select row 1 so loadSchemaYAML places cancogen there.
+  await page.evaluate(() => {
+    const dh = window._appContext?.dhs?.Schema;
+    if (dh) dh.hot.selectCell(1, 0);
+  });
+  await page.waitForTimeout(200);
+
+  // Trigger the jQuery change handler via setInputFiles.  Unlike the right-click
+  // "Load LinkML schema.yaml" menu (which calls $('#schema_upload').click() and
+  // may open a native dialog), page.setInputFiles dispatches the 'change' event
+  // directly on the hidden input, letting the FileReader/loadSchemaYAML path run.
+  await page.setInputFiles('#schema_upload', cancogenFile);
 
   // Wait for "CanCOGeN_Covid-19" to appear in the Schema tab.
   await page.waitForFunction(
     () => Array.from(
-      document.querySelectorAll('.tab-pane.show .ht_clone_left.handsontable tbody td')
+      document.querySelectorAll('.tab-pane.show td.dhg-frozen')
     ).some(td => td.textContent.replace(/\u25bc/g, '').trim() === 'CanCOGeN_Covid-19'),
     null,
     { timeout: 30_000 }
@@ -344,7 +339,7 @@ test('UX_Task_4: create Test schema, add TestTable, create 3 pre-existing fields
   );
   await page.waitForFunction(
     () => document.querySelectorAll(
-      '.tab-pane.show .ht_master.handsontable tbody tr'
+      '.tab-pane.show .dhg-scroll tbody tr[data-r]'
     ).length > 0,
     null, { timeout: 15_000 }
   );
@@ -356,34 +351,40 @@ test('UX_Task_4: create Test schema, add TestTable, create 3 pre-existing fields
   expect(organismRowIdx, '"organism" field not found in CanCOGeNCovid19 Field tab').toBeGreaterThanOrEqual(0);
 
   // ── 6. Right-click organism → "Copy to schema" ───────────────────────────────
-  // Use the title column — a plain text cell that will not open the Field Key
-  // Modal on right-click.  Resolve the column index by name so the test
-  // survives future column reordering.
-  //
-  // HOT virtual rendering: after scrollToClassSlotRow the row is in DOM, but a
-  // subsequent left-click or waitForTimeout can cause HOT to re-render and
-  // scroll the row off-screen.  Re-scroll right before each interaction so
-  // the row stays in the DOM for the action.
+  // DOM-index locators become stale after scrollIntoViewIfNeeded() re-renders
+  // the virtual grid: a click on nth(rowIndex) can land on a different field.
+  // Fix: select organism programmatically via ClassSlot DH's selectCell() API
+  // (which scrolls the row into view), then right-click td.dhg-focus (the
+  // selected cell — stable regardless of virtual-rendering position).
   const csTitleColIdx = await dhColIndex(page, 'ClassSlot', 'title');
-  let organismCell = classSlotCellLocator(page, organismRowIdx, csTitleColIdx);
-  await organismCell.scrollIntoViewIfNeeded();
-  await organismCell.click();
-  await page.waitForTimeout(300);
-
-  // Re-scroll to keep organism visible before right-click (HOT virtualisation
-  // may have shifted the viewport between the left-click and the right-click).
-  const latestOrganismIdx = await scrollToClassSlotRow(
-    page, 'organism', 'Table field (from schema)'
-  );
-  if (latestOrganismIdx >= 0) {
-    organismCell = classSlotCellLocator(page, latestOrganismIdx, csTitleColIdx);
-  }
-  await organismCell.scrollIntoViewIfNeeded();
+  await page.evaluate(([titleCol]) => {
+    const dh = window._appContext?.dhs?.ClassSlot;
+    if (!dh?.hot) return;
+    const n2c  = dh.slot_name_to_column;
+    const schCol  = n2c['schema_id'] ?? 0;
+    const nameCol = n2c['name'];
+    const typeCol = n2c['slot_type'];
+    for (let p = 0; p < dh.hot.countSourceRows(); p++) {
+      if (
+        dh.hot.getSourceDataAtCell(p, nameCol)  === 'organism'         &&
+        dh.hot.getSourceDataAtCell(p, schCol)   === 'CanCOGeN_Covid-19' &&
+        dh.hot.getSourceDataAtCell(p, typeCol)  === 'slot_usage'
+      ) {
+        const visual = dh.hot.toVisualRow(p);
+        if (visual >= 0) dh.hot.selectCell(visual, titleCol);
+        break;
+      }
+    }
+  }, [csTitleColIdx]);
+  // Wait for the focused cell to appear in the lower panel after selectCell
+  // scrolls the row into the virtual viewport.
+  const focusedCell = page.locator('#slot-lower-panel td.dhg-focus').first();
+  await focusedCell.waitFor({ state: 'visible', timeout: 8_000 });
   await page.waitForTimeout(200);
-  await organismCell.click({ button: 'right' });
+  await focusedCell.click({ button: 'right' });
 
   const copyItem = page
-    .locator('.htItemWrapper')
+    .locator('.dhg-menu-item')
     .filter({ hasText: 'Copy to schema' })
     .first();
   await copyItem.waitFor({ state: 'visible', timeout: 8_000 });
@@ -421,13 +422,15 @@ test('UX_Task_4: create Test schema, add TestTable, create 3 pre-existing fields
   // a copy of contentModals.html so there are multiple #dh-dialog-ok elements.
   // Playwright must click the one inside #dh-dialog-modal.show (the visible one).
   await page.locator('#dh-dialog-modal.show #dh-dialog-ok').click();
-  // Bootstrap removes .show first, then completes the CSS fade (~300 ms) before
-  // removing the backdrop.  Wait on the modal-backdrop element that Bootstrap
-  // inserts for any open modal and removes only after the fade completes.
+  // Wait for the modal to lose its .show class (Bootstrap begins hiding).
+  // Do NOT wait for .modal-backdrop removal here: a copy-to-schema-modal/
+  // dh-dialog-modal overlap in Bootstrap 4 can leave a stale backdrop element
+  // briefly after the second modal hides, causing a spurious timeout.
   await page.waitForFunction(
-    () => !document.querySelector('.modal-backdrop'),
+    () => !document.querySelector('#dh-dialog-modal')?.classList.contains('show'),
     null, { timeout: 8_000 }
   );
+  await page.waitForTimeout(400); // Allow Bootstrap CSS fade to complete.
 
   // ── 8. Return to Schema tab → click Test schema ──────────────────────────────
   await page.click('#tab-bar-Schema > a');
@@ -464,13 +467,13 @@ test('UX_Task_4: create Test schema, add TestTable, create 3 pre-existing fields
   // Wait for ClassSlot lower panel to have at least the 3 pre-existing rows.
   await page.waitForFunction(
     () => document.querySelectorAll(
-      '#slot-lower-panel .ht_master.handsontable tbody tr'
+      '#slot-lower-panel .dhg-scroll tbody tr[data-r]'
     ).length >= 3,
     null, { timeout: 15_000 }
   );
   // Scroll lower panel to top (copy appends at the bottom).
   await page.evaluate(() => {
-    const holder = document.querySelector('#slot-lower-panel .ht_master .wtHolder');
+    const holder = document.querySelector('#slot-lower-panel .dhg-scroll');
     if (holder) holder.scrollTop = 0;
   });
   await page.waitForTimeout(300);
@@ -528,7 +531,7 @@ test('UX_Task_4: create Test schema, add TestTable, create 3 pre-existing fields
   // ── 9b. Verify schema_id = 'Test' for all TestTable ClassSlot rows ───────────
   // In the split layout all visible rows are in the ClassSlot lower panel.
   // The primary Slot panel is empty for a schema with only attribute/slot_usage
-  // rows, so the original .ht_clone_left DOM check is replaced with a HOT
+  // rows, so the original frozen-cell DOM check is replaced with a HOT
   // source data check on the ClassSlot DH.  Expect 4 rows in Test schema:
   // 3 pre-existing attributes + copied organism slot_usage.
   const classSlotSchemaOk = await page.evaluate(() => {

@@ -101,9 +101,9 @@ test('_influenza: load, add locale, add translations via Translation tab, save',
   // ── 1. Load the Schema Builder ─────────────────────────────────────────────
   await page.goto('/schema_builder.html');
   await page.waitForSelector('#loading-screen', { state: 'hidden', timeout: 20_000 });
-  await page.waitForSelector('.htCore', { timeout: 15_000 });
+  await page.waitForSelector('.dhg-scroll', { timeout: 15_000 });
   await page.waitForFunction(
-    () => Array.from(document.querySelectorAll('.htCore th span'))
+    () => Array.from(document.querySelectorAll('.dhg-colhead-label'))
            .some(s => s.textContent.trim() === 'Schema ID'),
     null,
     { timeout: 15_000 }
@@ -111,7 +111,7 @@ test('_influenza: load, add locale, add translations via Translation tab, save',
 
   await page.waitForFunction(
     () => document.querySelectorAll(
-      '.tab-pane.show .ht_clone_left.handsontable tbody tr'
+      '.tab-pane.show .dhg-scroll tbody tr[data-r]'
     ).length > 0,
     null,
     { timeout: 10_000 }
@@ -124,14 +124,14 @@ test('_influenza: load, add locale, add translations via Translation tab, save',
     page.waitForEvent('filechooser'),
     (async () => {
       const firstSchemaCell = page
-        .locator('.tab-pane.show .ht_clone_left.handsontable tbody tr')
+        .locator('.tab-pane.show .dhg-scroll tbody tr[data-r]')
         .first()
-        .locator('td:nth-of-type(1)');
+        .locator('td').nth(0);
       await firstSchemaCell.click();
       await page.waitForTimeout(200);
       await firstSchemaCell.click({ button: 'right' });
       const loadItem = page
-        .locator('.htItemWrapper')
+        .locator('.dhg-menu-item')
         .filter({ hasText: 'Load LinkML schema.yaml' })
         .first();
       await loadItem.waitFor({ state: 'visible', timeout: 8_000 });
@@ -142,7 +142,7 @@ test('_influenza: load, add locale, add translations via Translation tab, save',
 
   await page.waitForFunction(
     () => Array.from(
-      document.querySelectorAll('.tab-pane.show .ht_clone_left.handsontable tbody td')
+      document.querySelectorAll('.tab-pane.show td.dhg-frozen')
     ).some(td => td.textContent.replace(/\u25bc/g, '').trim() === 'Influenza'),
     null,
     { timeout: 30_000 }
@@ -155,6 +155,11 @@ test('_influenza: load, add locale, add translations via Translation tab, save',
   const localesColIdx = await dhColIndex(page, 'Schema', 'locales');
   const localesCell = hotCellLocator(page, influenzaRowIdx, localesColIdx);
   await localesCell.scrollIntoViewIfNeeded();
+  // The locales column has a source list, so enableMultiSelection()'s afterBeginEditing
+  // hook only opens the Bootstrap multiselect when usesSelectize() returns true.
+  // Set the preference to 'selectize' so the hook fires the modal instead of the
+  // grid's own inline dropdown.
+  await page.evaluate(() => localStorage.setItem('dh-multiselect-editor', 'selectize'));
   await localesCell.dblclick();
 
   await page.waitForFunction(
@@ -261,7 +266,7 @@ test('_influenza: load, add locale, add translations via Translation tab, save',
     null, { timeout: 5_000 }
   );
   await page.waitForFunction(
-    () => document.querySelectorAll('.tab-pane.show .ht_master.handsontable tbody tr').length > 0,
+    () => document.querySelectorAll('.tab-pane.show .dhg-scroll tbody tr[data-r]').length > 0,
     null, { timeout: 15_000 }
   );
   await page.waitForTimeout(500);
@@ -282,7 +287,7 @@ test('_influenza: load, add locale, add translations via Translation tab, save',
   // Click "Translations" — enabled because the Influenza schema row now has
   // locales: fr (set in step 3).
   const translationsItem = page
-    .locator('.htItemWrapper')
+    .locator('.dhg-menu-item')
     .filter({ hasText: 'Translations' })
     .first();
   await translationsItem.waitFor({ state: 'visible', timeout: 8_000 });
@@ -318,19 +323,17 @@ test('_influenza: load, add locale, add translations via Translation tab, save',
   await page.waitForTimeout(300);
 
   // Verify all three fields are in locales.
+  // schemaLocales is a Map(schema_name → locales object) on the SchemaEditor.
+  // comments/examples are stored as arrays; join with '|' for comparison.
   const authorsLocale = await page.evaluate(() => {
-    const dh  = window._appContext?.dhs?.Schema;
-    const hot = dh?.hot;
-    if (!hot || !dh) return null;
-    const nameCol = dh.slot_name_to_column['name'];
-    for (let p = 0; p < hot.countSourceRows(); p++) {
-      if (hot.getSourceDataAtCell(p, nameCol) === 'Influenza') {
-        const meta = hot.getCellMeta(p, 0);
-        const a = meta?.locales?.fr?.classes?.Influenza?.slot_usage?.authors;
-        return a ? { title: a.title, description: a.description, comments: a.comments } : null;
-      }
-    }
-    return null;
+    const se = window._appContext?.schemaEditor;
+    const a = se?.schemaLocales?.get('Influenza')?.fr?.classes?.Influenza?.slot_usage?.authors;
+    if (!a) return null;
+    return {
+      title:       a.title,
+      description: a.description,
+      comments:    Array.isArray(a.comments) ? a.comments.join('|') : a.comments,
+    };
   });
   expect(authorsLocale?.title,       'fr title for "authors"').toBe(frTitle);
   expect(authorsLocale?.description, 'fr description for "authors"').toBe(frDescription);
@@ -348,7 +351,7 @@ test('_influenza: load, add locale, add translations via Translation tab, save',
     null, { timeout: 5_000 }
   );
   await page.waitForFunction(
-    () => document.querySelectorAll('.tab-pane.show .ht_master.handsontable tbody tr').length > 0,
+    () => document.querySelectorAll('.tab-pane.show .dhg-scroll tbody tr[data-r]').length > 0,
     null, { timeout: 15_000 }
   );
   await page.waitForTimeout(500);
@@ -370,7 +373,7 @@ test('_influenza: load, add locale, add translations via Translation tab, save',
   await page.waitForFunction(
     () => {
       const scope = document.querySelector('.tab-pane.show');
-      const rows  = (scope || document).querySelectorAll('.ht_clone_left.handsontable tbody tr');
+      const rows  = (scope || document).querySelectorAll('.dhg-scroll tbody tr[data-r]');
       for (const row of rows) {
         const tds  = row.querySelectorAll('td');
         const text = (tds[0]?.textContent ?? '').replace(/\u25bc/g, '').trim();
@@ -390,7 +393,7 @@ test('_influenza: load, add locale, add translations via Translation tab, save',
   await enumNameCell.click({ button: 'right' });
 
   const translationsItemEnum = page
-    .locator('.htItemWrapper')
+    .locator('.dhg-menu-item')
     .filter({ hasText: 'Translations' })
     .first();
   await translationsItemEnum.waitFor({ state: 'visible', timeout: 8_000 });
@@ -420,17 +423,8 @@ test('_influenza: load, add locale, add translations via Translation tab, save',
 
   // Verify OrganismMenu fr title in locales.
   const savedEnumTitle = await page.evaluate(() => {
-    const dh  = window._appContext?.dhs?.Schema;
-    const hot = dh?.hot;
-    if (!hot || !dh) return null;
-    const nameCol = dh.slot_name_to_column['name'];
-    for (let p = 0; p < hot.countSourceRows(); p++) {
-      if (hot.getSourceDataAtCell(p, nameCol) === 'Influenza') {
-        const meta = hot.getCellMeta(p, 0);
-        return meta?.locales?.fr?.enums?.OrganismMenu?.title ?? null;
-      }
-    }
-    return null;
+    const se = window._appContext?.schemaEditor;
+    return se?.schemaLocales?.get('Influenza')?.fr?.enums?.OrganismMenu?.title ?? null;
   });
   expect(savedEnumTitle, 'fr title for OrganismMenu should be set').toBe(frEnumTitle);
 
@@ -448,25 +442,35 @@ test('_influenza: load, add locale, add translations via Translation tab, save',
   const influenzaRowIdxFinal = await findRowIndex(page, 0, 'Influenza');
   expect(influenzaRowIdxFinal, 'Influenza row not found in Schema tab for save').not.toBe(-1);
 
-  page.once('dialog', async dialog => { await dialog.accept('schema.yaml'); });
+  // Remove showSaveFilePicker so saveSchema() falls back to anchor download.
+  await page.evaluate(() => { delete window.showSaveFilePicker; });
 
   const tmpDir = path.resolve('tests/playwright/tmp');
   mkdirSync(tmpDir, { recursive: true });
 
+  // Left-click to select the row; press Escape to close any editor that opened,
+  // then right-click to show the context menu.
+  const influenzaCell = hotCellLocator(page, influenzaRowIdxFinal, 0);
+  await influenzaCell.click();
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(200);
+  await influenzaCell.click({ button: 'right' });
+  const saveItem = page
+    .locator('.dhg-menu-item')
+    .filter({ hasText: 'Save as LinkML schema.yaml' })
+    .first();
+  await saveItem.waitFor({ state: 'visible', timeout: 8_000 });
+  await saveItem.click();
+
+  // saveSchema() uses dhConfirm() (a Bootstrap modal), not window.prompt().
+  await page.waitForFunction(
+    () => document.querySelector('#dh-dialog-modal')?.classList.contains('show'),
+    null, { timeout: 8_000 }
+  );
+
   const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    (async () => {
-      const influenzaCell = hotCellLocator(page, influenzaRowIdxFinal, 0);
-      await influenzaCell.click();
-      await page.waitForTimeout(200);
-      await influenzaCell.click({ button: 'right' });
-      const saveItem = page
-        .locator('.htItemWrapper')
-        .filter({ hasText: 'Save as LinkML schema.yaml' })
-        .first();
-      await saveItem.waitFor({ state: 'visible', timeout: 8_000 });
-      await saveItem.click();
-    })(),
+    page.waitForEvent('download', { timeout: 15_000 }),
+    page.locator('#dh-dialog-ok').first().click(),
   ]);
 
   const savedPath = path.join(tmpDir, 'influenza_test.yaml');
@@ -476,11 +480,13 @@ test('_influenza: load, add locale, add translations via Translation tab, save',
   const locales = saved?.extensions?.locales?.value;
 
   // All four French locale entries must be present.
+  // comments/examples are stored and saved as arrays; normalise for comparison.
+  const normalise = (v) => Array.isArray(v) ? v.join('|') : (v ?? null);
   expect(locales?.fr?.classes?.Influenza?.slot_usage?.authors?.title,
     'Saved YAML: fr.classes.Influenza.slot_usage.authors.title').toBe(frTitle);
   expect(locales?.fr?.classes?.Influenza?.slot_usage?.authors?.description,
     'Saved YAML: fr.classes.Influenza.slot_usage.authors.description').toBe(frDescription);
-  expect(locales?.fr?.classes?.Influenza?.slot_usage?.authors?.comments,
+  expect(normalise(locales?.fr?.classes?.Influenza?.slot_usage?.authors?.comments),
     'Saved YAML: fr.classes.Influenza.slot_usage.authors.comments').toBe(frComments);
   expect(locales?.fr?.enums?.OrganismMenu?.title,
     'Saved YAML: fr.enums.OrganismMenu.title').toBe(frEnumTitle);

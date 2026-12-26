@@ -14,8 +14,8 @@
  *   8. Navigate to Schema tab → right-click → Save as LinkML schema.yaml
  *   9. Verify saved YAML against source file (diff assertions)
  *
- * Column layout reminder — Slot/Field tab .ht_master tbody tds (0-based):
- *   tds[0]  = placeholder for class_id (frozen in ht_clone_left)
+ * Column layout reminder — Slot/Field tab .dhg-scroll tbody tds (0-based):
+ *   tds[0]  = placeholder for class_id
  *   tds[1]  = slot_type   ("Type" – "Schema field" / "Table field (from schema)" / …)
  *   tds[2]  = slot_group  ("Section")
  *   tds[3]  = name        ("Field ID")
@@ -49,10 +49,10 @@ test('UX_task_1_covid19: load, edit, remove, add field, save, verify diff', asyn
   // ── 1. Load the Schema Builder ──────────────────────────────────────────────
   await page.goto('/schema_builder.html');
   await page.waitForSelector('#loading-screen', { state: 'hidden', timeout: 20_000 });
-  await page.waitForSelector('.htCore', { timeout: 15_000 });
+  await page.waitForSelector('.dhg-scroll', { timeout: 15_000 });
   await page.waitForFunction(
     () => {
-      const spans = document.querySelectorAll('.htCore th span');
+      const spans = document.querySelectorAll('.dhg-colhead-label');
       return Array.from(spans).some(s => s.textContent.trim() === 'Schema ID');
     },
     null,
@@ -66,11 +66,11 @@ test('UX_task_1_covid19: load, edit, remove, add field, save, verify diff', asyn
   const sourceFile = path.resolve('web/templates/canada_covid19/schema.yaml');
   await page.setInputFiles('#schema_upload', sourceFile);
 
-  // Wait for the schema name to appear in the Schema tab HOT.
+  // Wait for the schema name to appear in the Schema tab grid.
   await page.waitForFunction(
     () => {
       const cells = document.querySelectorAll(
-        '.tab-pane.show .ht_clone_left.handsontable tbody td'
+        '.tab-pane.show td.dhg-frozen'
       );
       return Array.from(cells).some(td =>
         td.textContent.replace(/\u25bc/g, '').trim() === 'CanCOGeN_Covid-19'
@@ -126,9 +126,9 @@ test('UX_task_1_covid19: load, edit, remove, add field, save, verify diff', asyn
     { timeout: 5_000 }
   );
 
-  // Wait for HOT to render at least one row before proceeding.
+  // Wait for the grid to render at least one row before proceeding.
   await page.waitForFunction(
-    () => document.querySelectorAll('.tab-pane.show .ht_master.handsontable tbody tr').length > 0,
+    () => document.querySelectorAll('.tab-pane.show .dhg-scroll tbody tr[data-r]').length > 0,
     null,
     { timeout: 15_000 }
   );
@@ -201,10 +201,7 @@ test('UX_task_1_covid19: load, edit, remove, add field, save, verify diff', asyn
   await page.waitForTimeout(300);
   await tplsCell.click({ button: 'right' });
 
-  // HOT 15 context menu: each item is rendered as <td><div class="htItemWrapper">…</div></td>.
-  // The class is on the inner div, NOT the td, so 'td.htItemWrapper' is wrong.
-  // Use '.htItemWrapper' which targets the div directly.
-  const removeRowItem = page.locator('.htItemWrapper').filter({ hasText: 'Remove row(s)' }).first();
+  const removeRowItem = page.locator('.dhg-menu-item').filter({ hasText: 'Remove row(s)' }).first();
   await removeRowItem.waitFor({ state: 'visible', timeout: 8_000 });
   await removeRowItem.click();
 
@@ -330,7 +327,7 @@ test('UX_task_1_covid19: load, edit, remove, add field, save, verify diff', asyn
   // Use the 'field-id-bold' CSS class that SchemaEditor adds to the name cell —
   // more robust than a fixed td index which shifts when columns are added/hidden.
   const newFieldNameCell = page
-    .locator('#slot-lower-panel .ht_master .htCore tbody tr')
+    .locator('#slot-lower-panel .dhg-scroll tbody tr[data-r]')
     .nth(newSlotRowIdx)
     .locator('td.field-id-bold');
   await newFieldNameCell.scrollIntoViewIfNeeded();
@@ -366,27 +363,38 @@ test('UX_task_1_covid19: load, edit, remove, add field, save, verify diff', asyn
   const schemaRowIdx = await findRowIndex(page, 0, 'CanCOGeN_Covid-19');
   expect(schemaRowIdx).not.toBe(-1);
 
-  // The saveSchema() method calls window.prompt() for the filename.
-  // Register the dialog handler BEFORE triggering the save.
   const outputFileName = 'CanCOGeN_Covid-19.yaml';
-  page.once('dialog', async (dialog) => {
-    await dialog.accept(outputFileName);
-  });
 
+  // Remove showSaveFilePicker so saveSchema() falls back to anchor download.
+  // Playwright's Chromium has the API but can't show the native dialog;
+  // without this, pickSaveTarget() gets AbortError → returns null, but the
+  // "else if (!showSaveFilePicker)" branch is not taken → no file is saved.
+  await page.evaluate(() => { delete window.showSaveFilePicker; });
+
+  // Left-click to select the schema row.  A single click may open the text
+  // editor; press Escape to close it before right-clicking (the editor's
+  // textarea would otherwise intercept the right-click).
+  const schemaCell = hotCellLocator(page, schemaRowIdx, 0);
+  await schemaCell.click();
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(200);
+  await schemaCell.click({ button: 'right' });
+  // Wait for the "Save as LinkML schema.yaml" item to appear in any context menu.
+  const saveItem = page.locator('.dhg-menu-item').filter({ hasText: 'Save as LinkML schema.yaml' }).first();
+  await saveItem.waitFor({ state: 'visible', timeout: 8_000 });
+  await saveItem.click();
+
+  // saveSchema() uses dhConfirm() (a Bootstrap modal), not window.prompt().
+  // Wait for the confirm modal to appear, then click OK.
+  await page.waitForFunction(
+    () => document.querySelector('#dh-dialog-modal')?.classList.contains('show'),
+    null, { timeout: 8_000 }
+  );
+
+  // Clicking OK triggers the anchor-download fallback (showSaveFilePicker removed above).
   const [download] = await Promise.all([
     page.waitForEvent('download', { timeout: 15_000 }),
-    (async () => {
-      // Left-click to select the schema row, then right-click to open the menu.
-      const schemaCell = hotCellLocator(page, schemaRowIdx, 0);
-      await schemaCell.click();
-      await page.waitForTimeout(200);
-      await schemaCell.click({ button: 'right' });
-      // Wait for the "Save as LinkML schema.yaml" item to appear in any context menu.
-      // HOT 15: class is on a div inside the td, not the td itself → use '.htItemWrapper'.
-      const saveItem = page.locator('.htItemWrapper').filter({ hasText: 'Save as LinkML schema.yaml' }).first();
-      await saveItem.waitFor({ state: 'visible', timeout: 8_000 });
-      await saveItem.click();
-    })(),
+    page.locator('#dh-dialog-ok').first().click(),
   ]);
 
   const outputDir  = path.resolve('test-results');

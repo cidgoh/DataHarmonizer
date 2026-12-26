@@ -48,7 +48,7 @@ async function setupSchemaEditor(page) {
   await page.waitForSelector('#loading-screen', { state: 'hidden', timeout: 20_000 });
   await page.waitForFunction(
     () => {
-      const spans = document.querySelectorAll('.htCore th span');
+      const spans = document.querySelectorAll('.dhg-colhead-label');
       return Array.from(spans).some(s => s.textContent.trim() === 'Schema ID');
     },
     null,
@@ -85,21 +85,15 @@ async function goToClassTab(page) {
 }
 
 /**
- * Cell locator for the UniqueKey lower-panel HOT.
+ * Cell locator for the UniqueKey lower-panel grid.
  * Mirrors hotCellLocator but scoped to #class-uk-lower-panel instead of
  * .tab-pane.show.
  */
 function ukCellLocator(page, rowIndex, colIdx) {
-  if (colIdx === 0) {
-    return page
-      .locator('#class-uk-lower-panel .ht_clone_left.handsontable tbody tr')
-      .nth(rowIndex)
-      .locator('td:nth-of-type(1)');
-  }
   return page
-    .locator('#class-uk-lower-panel .ht_master.handsontable tbody tr')
+    .locator('#class-uk-lower-panel .dhg-scroll tbody tr[data-r]')
     .nth(rowIndex)
-    .locator(`td:nth-of-type(${colIdx + 1})`);
+    .locator('td').nth(colIdx);
 }
 
 // ── Diagnostic helper (layout tests only) ───────────────────────────────────
@@ -390,12 +384,12 @@ test.describe('Class CRUD (Schema Builder)', () => {
       () => window._appContext.dhs.Class.hot.countRows()
     );
 
-    // Right-click on the title column (non-frozen, in ht_master).
-    // Multiple .htContextMenu elements exist in the DOM (one per HOT instance);
+    // Right-click on the title column.
+    // Multiple .dhg-menu elements may exist in the DOM (one per grid instance);
     // filter by text so we target the populated, visible one.
     const titleColIdx = await dhColIndex(page, 'Class', 'title');
     await hotCellLocator(page, rowIdx, titleColIdx).click({ button: 'right' });
-    const removeRowItem = page.locator('.htContextMenu td').filter({ hasText: /Remove row/ });
+    const removeRowItem = page.locator('.dhg-menu .dhg-menu-item').filter({ hasText: /Remove row/ });
     await removeRowItem.first().waitFor({ state: 'visible', timeout: 3_000 });
     await removeRowItem.first().click();
     await page.waitForTimeout(300);
@@ -564,12 +558,18 @@ test.describe('UniqueKey CRUD (Schema Builder)', () => {
       () => window._appContext.dhs.UniqueKey.hot.countRows()
     );
 
-    // Right-click on the description column (non-frozen, non-key, in ht_master).
-    // Multiple .htContextMenu elements exist (one per HOT instance); filter by
+    // Switch to the UniqueKey sub-tab before right-clicking.
+    // The ClassSlotList (Slots) tab is active by default; UniqueKey is hidden
+    // and its rows are not rendered until the tab is activated.
+    await page.locator('#class-uk-lower-panel .dh-lower-panel-label[data-label-template="UniqueKey"]').click();
+    await page.waitForTimeout(200);
+
+    // Right-click on the description column.
+    // Multiple .dhg-menu elements may exist (one per grid instance); filter by
     // text to target the populated, visible one.
     const descColIdx = await dhColIndex(page, 'UniqueKey', 'description');
     await ukCellLocator(page, ukRowIdx, descColIdx).click({ button: 'right' });
-    const removeRowItem = page.locator('.htContextMenu td').filter({ hasText: /Remove row/ });
+    const removeRowItem = page.locator('.dhg-menu .dhg-menu-item').filter({ hasText: /Remove row/ });
     await removeRowItem.first().waitFor({ state: 'visible', timeout: 3_000 });
     await removeRowItem.first().click();
     await page.waitForTimeout(300);
@@ -631,9 +631,12 @@ test.describe('UniqueKey CRUD (Schema Builder)', () => {
     expect(namesAfterCreate, 'uk_gamma should exist after create').toContain('uk_gamma');
 
     // ── 4. Delete uk_beta (index 1) via right-click — no confirm dialog ─────
+    // Switch to the UniqueKey sub-tab first (ClassSlotList is active by default).
+    await page.locator('#class-uk-lower-panel .dh-lower-panel-label[data-label-template="UniqueKey"]').click();
+    await page.waitForTimeout(200);
     const descColIdx = await dhColIndex(page, 'UniqueKey', 'description');
     await ukCellLocator(page, uk2Idx, descColIdx).click({ button: 'right' });
-    const removeUkItem = page.locator('.htContextMenu td').filter({ hasText: /Remove row/ });
+    const removeUkItem = page.locator('.dhg-menu .dhg-menu-item').filter({ hasText: /Remove row/ });
     await removeUkItem.first().waitFor({ state: 'visible', timeout: 3_000 });
     await removeUkItem.first().click();
     await page.waitForTimeout(300);
@@ -647,7 +650,7 @@ test.describe('UniqueKey CRUD (Schema Builder)', () => {
     // ── 6. Delete Class row via right-click (triggers cascade-confirm dialog) ─
     const classTitleColIdx = await dhColIndex(page, 'Class', 'title');
     await hotCellLocator(page, classRowIdx, classTitleColIdx).click({ button: 'right' });
-    const removeClassItem = page.locator('.htContextMenu td').filter({ hasText: /Remove row/ });
+    const removeClassItem = page.locator('.dhg-menu .dhg-menu-item').filter({ hasText: /Remove row/ });
     await removeClassItem.first().waitFor({ state: 'visible', timeout: 3_000 });
     await removeClassItem.first().click();
 
