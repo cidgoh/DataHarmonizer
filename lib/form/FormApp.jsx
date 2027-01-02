@@ -22,7 +22,7 @@ import { Markdown } from './markdown.jsx';
 import { presentationOrder, newSeed } from './order.js';
 import { Icon } from './icons.jsx';
 import { describeStructuredPattern, fitCase, tr, setUiLanguage } from '../utils/structuredPattern';
-import { answersData, responsesFromData } from './answers.js';
+import { answersData, answersRecord, responsesFromData } from './answers.js';
 import { makeColumn, displayValue } from '../grid/columns.js';
 import { SelectEditor, MultiEditor, DateEditor, ChipEditor } from '../grid/editors.jsx';
 import helpText from './FORM_ENGINE_HELP.md?raw';
@@ -50,7 +50,11 @@ const CHOOSE = '\u0000choose'; // pick.variation while a menu of forms waits for
  * form is drawn in the visual form editor, which leaves out the respondent's
  * menu parts (Answers, Form and its help, the drawer's close button).
  */
-export default function FormPage({ schema, initial = {}, onOpenSchema, onSavePage, notice: outerNotice, reveal = false, initialView = null, editTools = null, editPick = null, editPlaceholder = null, inEditor = false }) {
+// rowEdit: editing one DataHarmonizer row (lib/utils/formRowDialog.js), or
+// null: { record (the row's values by slot name), onSave(record, fields),
+// onCancel() }. The form, table and "Answers" tools are then left out, and
+// the top bar has Save and Cancel.
+export default function FormPage({ schema, initial = {}, onOpenSchema, onSavePage, notice: outerNotice, reveal = false, initialView = null, editTools = null, editPick = null, editPlaceholder = null, inEditor = false, rowEdit = null }) {
   const editing = useMemo(() => (editPick || editPlaceholder ? { pick: editPick, placeholder: editPlaceholder } : null), [editPick, editPlaceholder]);
   const allVariations = useMemo(() => formVariations(schema), [schema]);
   const menu = useMemo(() => (Array.isArray(initial.menu) && initial.menu.length ? initial.menu.map(String) : null), [initial.menu]);
@@ -122,14 +126,28 @@ export default function FormPage({ schema, initial = {}, onOpenSchema, onSavePag
       initialView={initialView}
       editTools={editTools}
       inEditor={inEditor}
+      rowEdit={rowEdit}
     />
     </EditPickContext.Provider>
   );
 }
 
-function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice, reveal = false, initialView = null, editTools = null, inEditor = false }) {
+function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice, reveal = false, initialView = null, editTools = null, inEditor = false, rowEdit = null }) {
   const { form } = model;
-  const [responses, setResponses] = useState(() => emptyResponses(model));
+  // A row being edited starts from its own values.
+  const [startResponses] = useState(() => {
+    if (!rowEdit) return emptyResponses(model);
+    try {
+      return responsesFromData(model, JSON.stringify(rowEdit.record ?? {})).responses;
+    } catch {
+      return { values: {} };
+    }
+  });
+  const [responses, setResponses] = useState(startResponses);
+  // The row as the form first read it: Save sends it too, so only the
+  // answers changed here are written (a value the form can't show, such as
+  // one not on its menu, stays in the row).
+  const [startRecord] = useState(() => (rowEdit ? answersRecord(model, evaluate(model, startResponses), startResponses) : null));
   const [notes, setNotes] = useState([]); // messages shown in the side panel
   const [docId, setDocId] = useState(null);
   const [guidanceId, setGuidanceId] = useState(null); // the question whose guidance shows
@@ -414,6 +432,12 @@ function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice, reveal
             ))}
           </div>
         )}
+        {rowEdit && (
+          <div className="row-edit-actions">
+            <button className="btn" onClick={() => rowEdit.onCancel()}>Cancel</button>
+            <button className="btn primary" title="Write these answers to the row" onClick={() => rowEdit.onSave(answersRecord(model, state, responses), model.questions.map((q) => q.id), startRecord)}><Icon name="save" /> Save to row</button>
+          </div>
+        )}
         {!inEditor && <button className="icon-btn help-btn" aria-label="Form Engine Help" title="Form Engine Help" onClick={() => setHelpOpen(true)}><Icon name="help" /></button>}
       </header>
 
@@ -421,9 +445,9 @@ function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice, reveal
       {navOpen && <div className="nav-scrim" onClick={() => setNavOpen(false)} aria-hidden="true" />}
       <aside className="sidenav" onKeyDown={(e) => { if (e.key === 'Escape') setNavOpen(false); }}>
         {!inEditor && <button className="icon-btn nav-close" aria-label="Close menu" onClick={() => setNavOpen(false)}><Icon name="close" /></button>}
-        {((locked ? variations.length > 1 : variations.length > 0) || (!locked && classes.length > 1) || locales.length > 0) && (
+        {((!rowEdit && ((locked ? variations.length > 1 : variations.length > 0) || (!locked && classes.length > 1))) || locales.length > 0) && (
           <div className="form-pickers">
-            {(locked ? variations.length > 1 : variations.length > 0) && (
+            {!rowEdit && (locked ? variations.length > 1 : variations.length > 0) && (
               <label className="form-select">
                 <span>Form</span>
                 <select value={pick.variation ?? ''} onChange={(e) => setPick({ ...pick, variation: e.target.value || null, className: null })}>
@@ -432,7 +456,7 @@ function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice, reveal
                 </select>
               </label>
             )}
-            {!locked && !pick.variation && classes.length > 1 && (
+            {!rowEdit && !locked && !pick.variation && classes.length > 1 && (
               <label className="form-select">
                 <span>Table</span>
                 <select value={model.className} onChange={(e) => setPick({ ...pick, className: e.target.value })}>
@@ -465,8 +489,8 @@ function FormView({ model, choose, onOpenSchema, onSavePage, outerNotice, reveal
             <button className={view.kind === 'all' ? 'active' : ''} onClick={() => go({ kind: 'all' })}><Icon name="all" /> All in one</button>
           </li>
         </ul>
-        {/* For someone filling the form in; the visual form editor leaves it out. */}
-        {!inEditor && <>
+        {/* For someone filling the form in; the visual form editor and a row edit leave it out. */}
+        {!inEditor && !rowEdit && <>
         <div className="nav-heading">Answers</div>
         <div className="nav-tools">
           <button className="btn text" onClick={saveAnswers}><Icon name="save" /> Save answers</button>

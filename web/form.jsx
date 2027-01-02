@@ -9,7 +9,8 @@
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import FormPage, { FileButton } from '@/lib/form/FormApp.jsx';
-import { readFormData, schemaFromText, loadFromAddress, receiveFromOpener, onePageHtml } from '@/lib/form/load.js';
+import { readFormData, schemaFromText, loadFromAddress, receiveFromOpener, onePageHtml,
+  handingPage, FORM_ROW_SAVE, FORM_ROW_CANCEL } from '@/lib/form/load.js';
 import '@/lib/grid/grid.css';
 import '@/lib/form/form.css';
 
@@ -83,6 +84,15 @@ function Root() {
     );
   }
   if (loaded.initial?.title) document.title = loaded.initial.title;
+  // A DataHarmonizer row edited in a dialog (form.html?from=dh-row): the
+  // answers go back to the page that framed this one.
+  const rowEdit = loaded.initial?.rowEdit
+    ? {
+      record: loaded.initial.record ?? {},
+      onSave: (record, fields, start) => handingPage(window)?.postMessage({ type: FORM_ROW_SAVE, record, fields, start }, '*'),
+      onCancel: () => handingPage(window)?.postMessage({ type: FORM_ROW_CANCEL }, '*'),
+    }
+    : null;
   return (
     <FormPage
       key={loaded.key}
@@ -91,6 +101,7 @@ function Root() {
       onOpenSchema={openSchema}
       onSavePage={canSave ? savePage : undefined}
       notice={loaded.notice}
+      rowEdit={rowEdit}
     />
   );
 }

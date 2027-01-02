@@ -52,6 +52,8 @@ body { margin: 0; }
 .form-title { font-size: 1.15rem; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .version { color: var(--muted); font-size: 0.85rem; }
 .status-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+/* Editing a DataHarmonizer row (form.html?from=dh-row): Cancel and Save to row. */
+.row-edit-actions { display: flex; gap: 8px; margin-left: auto; }
 .nav-toggle { display: none; }
 .nav-close { display: none; }
 
