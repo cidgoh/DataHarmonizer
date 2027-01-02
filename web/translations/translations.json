@@ -96,6 +96,10 @@
     "en": "Insert row below",
     "fr": "Insérer une ligne en-dessous"
   },
+  "context-menu-edit-row-form": {
+    "en": "Edit row as a form…",
+    "fr": "Modifier la ligne dans un formulaire…"
+  },
   "context-menu-reset-filter": {
     "en": "Reset filter",
     "fr": "Réinitialiser le filtre"
@@ -529,6 +533,14 @@
   "dataharmonizer-contact-blurb": {
     "en": "If you have questions about the DataHarmonizer application, or want to notify us of bugs or potential improvements, contact us by either posting an issue at https://github.com/cidgoh/DataHarmonizer/issues or emailing us at emma_griffiths@sfu.ca",
     "fr": "Si vous avez des questions sur l’application DataHarmonizer, ou si vous souhaitez nous informer de bogues ou d’améliorations potentielles, communiquez avec nous en publiant un problème sur https://github.com/Public-Health-Bioinformatics/DataHarmonizer/issues ou en nous envoyant un courriel à l’adresse emma_griffiths@sfu.ca"
+  },
+  "help-tab": {
+    "en": "Tab",
+    "fr": "Onglet"
+  },
+  "help-tab__comments": {
+    "en": "Comments",
+    "fr": "Commentaires"
   },
   "help-sidebar__column": {
     "en": "Column",
