@@ -1,0 +1,4579 @@
+id: http://purl.obolibrary.org/obo/foodon/templates
+name: FoodOn_templates
+title: FoodOn templates
+description: 'The FoodOn organism template tables (FoodOn Animal Tables and FoodOn Plant Tables Google
+  Sheets) that drive src/ontology/scripts/organism_parts.py and run_organism_parts.sh: organism lists
+  with their part menus, the parts tabs, the compiled organism terms (combined ID mapping tables), and
+  the robot_meat_cuts.tsv ROBOT template.'
+version: 0.3.0
+see_also:
+- https://github.com/FoodOntology/foodon/tree/master/src/ontology/imports
+- https://github.com/FoodOntology/foodon/blob/master/src/ontology/scripts/organism_parts.py
+annotations:
+  application:
+    tag: application
+    value: robot
+  list_delimiter:
+    tag: list_delimiter
+    value: '|'
+imports:
+- linkml:types
+prefixes:
+  linkml: https://w3id.org/linkml/
+  FOODON: http://purl.obolibrary.org/obo/FOODON_
+  NCBITaxon: http://purl.obolibrary.org/obo/NCBITaxon_
+  PO: http://purl.obolibrary.org/obo/PO_
+  obo: http://purl.obolibrary.org/obo/
+  rdfs: http://www.w3.org/2000/01/rdf-schema#
+  owl: http://www.w3.org/2002/07/owl#
+  dcterms: http://purl.org/dc/terms/
+  dc: http://purl.org/dc/terms/
+  BFO: http://purl.obolibrary.org/obo/BFO_
+  FLOPO: http://purl.obolibrary.org/obo/FLOPO_
+  OBI: http://purl.obolibrary.org/obo/OBI_
+  PATO: http://purl.obolibrary.org/obo/PATO_
+  RO: http://purl.obolibrary.org/obo/RO_
+  UBERON: http://purl.obolibrary.org/obo/UBERON_
+  IAO: http://purl.obolibrary.org/obo/IAO_
+  oboInOwl: http://www.geneontology.org/formats/oboInOwl#
+  schema: http://schema.org/
+default_prefix: FOODON
+default_range: WhitespaceMinimizedString
+classes:
+  Animal:
+    name: Animal
+    title: Animal
+    description: Land animals, birds, insects and other animals whose food material and part terms the
+      FoodOn animal module generates. Matches the "animals" tab of FoodOn Animal Tables.
+    slots:
+    - compiled
+    - organism_parent
+    - material_parent
+    - product_category
+    - species
+    - alternative_name
+    - taxon
+    - taxon_id
+    - template
+    - GeneralAnimalMenu
+    - AnimalAnatomyMenu
+    - ButcheryMenu
+    - AnimalOrganMenu
+    - PieceOfAnimalMenu
+    - curation_notes
+    - requested_by
+    - date_added
+    - version_tracking
+    slot_usage:
+      compiled:
+        rank: 1
+        slot_group: Organism
+      organism_parent:
+        rank: 2
+        slot_group: Organism
+      material_parent:
+        rank: 3
+        slot_group: Organism
+      product_category:
+        rank: 4
+        slot_group: Organism
+      species:
+        rank: 5
+        slot_group: Organism
+      alternative_name:
+        rank: 6
+        slot_group: Organism
+      taxon:
+        rank: 7
+        slot_group: Organism
+      taxon_id:
+        rank: 8
+        slot_group: Organism
+      template:
+        rank: 9
+        slot_group: Organism
+        range: AnimalTemplateMenu
+        required: true
+      GeneralAnimalMenu:
+        rank: 10
+        slot_group: Menus
+      AnimalAnatomyMenu:
+        rank: 11
+        slot_group: Menus
+      ButcheryMenu:
+        rank: 12
+        slot_group: Menus
+      AnimalOrganMenu:
+        rank: 13
+        slot_group: Menus
+      PieceOfAnimalMenu:
+        rank: 14
+        slot_group: Menus
+      curation_notes:
+        rank: 15
+        slot_group: Curation
+      requested_by:
+        rank: 16
+        slot_group: Curation
+      date_added:
+        rank: 17
+        slot_group: Curation
+      version_tracking:
+        rank: 18
+        slot_group: Curation
+    unique_keys:
+      animal_key:
+        description: Each organism appears once.
+        unique_key_slots:
+        - species
+  MeatCut:
+    name: MeatCut
+    title: Meat cut
+    description: Meat cut terms (beef, veal, pork, lamb, poultry and game cuts) managed directly as the
+      ROBOT template src/templates/robot_meat_cuts.tsv, outside the organism_parts.py system. The ROBOT
+      directive row is each slot's robot annotation. Rows with no ID (e.g. "Beef cuts") are section headings
+      that ROBOT skips.
+    slots:
+    - ontology_id
+    - parent_class
+    - label
+    - equivalence_axiom
+    - subclass_axiom
+    - definition
+    - definition_source
+    - comment
+    - industry_ids
+    - exact_synonym
+    - see_also
+    - created
+    - contributor
+    - curation_status
+    - image
+    - term_requested_by
+    - mapping_to_id_mapping_table
+    - curation_notes
+    slot_usage:
+      ontology_id:
+        rank: 1
+        slot_group: Key
+        annotations:
+          robot:
+            tag: robot
+            value: ID
+      parent_class:
+        rank: 2
+        slot_group: Key
+        annotations:
+          robot:
+            tag: robot
+            value: SC % SPLIT=|
+      label:
+        rank: 3
+        slot_group: Key
+        annotations:
+          robot:
+            tag: robot
+            value: AL rdfs:label@en
+      equivalence_axiom:
+        rank: 4
+        slot_group: Logic
+        annotations:
+          robot:
+            tag: robot
+            value: EC %
+      subclass_axiom:
+        rank: 5
+        slot_group: Logic
+        annotations:
+          robot:
+            tag: robot
+            value: SC % SPLIT=|
+      definition:
+        rank: 6
+        slot_group: Metadata
+        annotations:
+          robot:
+            tag: robot
+            value: AL IAO:0000115@en
+      definition_source:
+        rank: 7
+        slot_group: Metadata
+        annotations:
+          robot:
+            tag: robot
+            value: AI IAO:0000119 SPLIT=|
+      comment:
+        rank: 8
+        slot_group: Metadata
+        annotations:
+          robot:
+            tag: robot
+            value: AL rdfs:comment@en
+      industry_ids:
+        rank: 9
+        slot_group: Metadata
+      exact_synonym:
+        rank: 10
+        slot_group: Metadata
+        title: Exact Synonym
+        annotations:
+          robot:
+            tag: robot
+            value: AL oboInOwl:hasExactSynonym@en SPLIT=|
+      see_also:
+        rank: 11
+        slot_group: Metadata
+        annotations:
+          robot:
+            tag: robot
+            value: AI rdfs:seeAlso SPLIT=|
+      created:
+        rank: 12
+        slot_group: Metadata
+        annotations:
+          robot:
+            tag: robot
+            value: AT dcterms:date^^xsd:dateTime
+      contributor:
+        rank: 13
+        slot_group: Metadata
+        annotations:
+          robot:
+            tag: robot
+            value: AI dcterms:contributor SPLIT=|
+      curation_status:
+        rank: 14
+        slot_group: Metadata
+        annotations:
+          robot:
+            tag: robot
+            value: AI IAO:0000114
+      image:
+        rank: 15
+        slot_group: Metadata
+        annotations:
+          robot:
+            tag: robot
+            value: AI schema:image
+      term_requested_by:
+        rank: 16
+        slot_group: Metadata
+      mapping_to_id_mapping_table:
+        rank: 17
+        slot_group: Metadata
+      curation_notes:
+        rank: 18
+        slot_group: Metadata
+        title: Curation notes
+    unique_keys:
+      meatcut_key:
+        description: Labels are unique.
+        unique_key_slots:
+        - label
+  Seafood:
+    name: Seafood
+    title: Seafood
+    description: Fish, shellfish and other seafood organisms whose food material and part terms the FoodOn
+      seafood module generates. Matches the "seafood" tab of FoodOn Animal Tables.
+    slots:
+    - compiled
+    - organism_parent
+    - taxon
+    - species
+    - alternative_name
+    - taxon_id
+    - template
+    - product_category
+    - logic
+    - SeafoodMaterialMenu
+    - SeafoodPieceMenu
+    - SeafoodOrganMenu
+    - broad_synonym
+    - exact_synonym
+    - curation_notes
+    slot_usage:
+      compiled:
+        rank: 1
+        slot_group: Organism
+      organism_parent:
+        rank: 2
+        slot_group: Organism
+      taxon:
+        rank: 3
+        slot_group: Organism
+      species:
+        rank: 4
+        slot_group: Organism
+      alternative_name:
+        rank: 5
+        slot_group: Organism
+      taxon_id:
+        rank: 6
+        slot_group: Organism
+      template:
+        rank: 7
+        slot_group: Organism
+      product_category:
+        rank: 8
+        slot_group: Organism
+      logic:
+        rank: 9
+        slot_group: Organism
+      SeafoodMaterialMenu:
+        rank: 10
+        slot_group: Menus
+      SeafoodPieceMenu:
+        rank: 11
+        slot_group: Menus
+      SeafoodOrganMenu:
+        rank: 12
+        slot_group: Menus
+      broad_synonym:
+        rank: 13
+        slot_group: Curation
+      exact_synonym:
+        rank: 14
+        slot_group: Curation
+      curation_notes:
+        rank: 15
+        slot_group: Curation
+        title: curation notes
+    unique_keys:
+      seafood_key:
+        description: Each organism appears once.
+        unique_key_slots:
+        - species
+  Plant:
+    name: Plant
+    title: Plant
+    description: Plants (fruits, vegetables, grains, nuts, herbs and spices, and cultivars) whose food
+      material and part terms the FoodOn plant module generates. Matches the "plants" tab of FoodOn Plant
+      Tables.
+    slots:
+    - compiled
+    - anatomical_parent
+    - anatomical_parent_id
+    - organism_parent
+    - organism_base
+    - species
+    - taxon
+    - taxon_id
+    - logic
+    - product_category
+    - PlantMaterialMenu
+    - PlantFruitMenu
+    - PlantSeedMenu
+    - PlantLeafMenu
+    - ShootSystemMenu
+    - RootSystemMenu
+    - common_name
+    - curation_notes
+    - requested_by
+    - deprecate_use_id
+    slot_usage:
+      compiled:
+        rank: 1
+        slot_group: Organism
+      anatomical_parent:
+        rank: 2
+        slot_group: Organism
+      anatomical_parent_id:
+        rank: 3
+        slot_group: Organism
+      organism_parent:
+        rank: 4
+        slot_group: Organism
+      organism_base:
+        rank: 5
+        slot_group: Organism
+      species:
+        rank: 6
+        slot_group: Organism
+      taxon:
+        rank: 7
+        slot_group: Organism
+      taxon_id:
+        rank: 8
+        slot_group: Organism
+      logic:
+        rank: 9
+        slot_group: Organism
+      product_category:
+        rank: 10
+        slot_group: Organism
+      PlantMaterialMenu:
+        rank: 11
+        slot_group: Menus
+      PlantFruitMenu:
+        rank: 12
+        slot_group: Menus
+      PlantSeedMenu:
+        rank: 13
+        slot_group: Menus
+      PlantLeafMenu:
+        rank: 14
+        slot_group: Menus
+      ShootSystemMenu:
+        rank: 15
+        slot_group: Menus
+      RootSystemMenu:
+        rank: 16
+        slot_group: Menus
+      common_name:
+        rank: 17
+        slot_group: Curation
+      curation_notes:
+        rank: 18
+        slot_group: Curation
+      requested_by:
+        rank: 19
+        slot_group: Curation
+      deprecate_use_id:
+        rank: 20
+        slot_group: Curation
+    unique_keys:
+      plant_key:
+        description: Each organism appears once.
+        unique_key_slots:
+        - species
+  Fungi:
+    name: Fungi
+    title: Fungi
+    description: Mushrooms and other edible fungi whose food material and part terms the FoodOn fungus
+      module generates. Matches the "fungi" tab of FoodOn Plant Tables.
+    slots:
+    - compiled
+    - fungus_parent
+    - species
+    - taxon
+    - taxon_id
+    - product_category
+    - logic
+    - FungusMenu
+    - menu_selection_ids
+    slot_usage:
+      compiled:
+        rank: 1
+        slot_group: Organism
+      fungus_parent:
+        rank: 2
+        slot_group: Organism
+      species:
+        rank: 3
+        slot_group: Organism
+        title: species/common name
+      taxon:
+        rank: 4
+        slot_group: Organism
+      taxon_id:
+        rank: 5
+        slot_group: Organism
+      product_category:
+        rank: 6
+        slot_group: Organism
+      logic:
+        rank: 7
+        slot_group: Organism
+      FungusMenu:
+        rank: 8
+        slot_group: Menus
+      menu_selection_ids:
+        rank: 9
+        slot_group: Menus
+    unique_keys:
+      fungi_key:
+        description: Each organism appears once.
+        unique_key_slots:
+        - species
+  AnimalPart:
+    name: AnimalPart
+    title: Animal part
+    description: 'Part rows of the FoodOn animal template ("animal parts" tab of FoodOn Animal Tables):
+      each row is a term pattern with {organism} placeholders that organism_parts.py fills in for every
+      organism its group columns select.'
+    slots:
+    - disabled
+    - ontology_id
+    - parent_class
+    - label
+    - equivalence_axiom
+    - equivalence_override
+    - subclass_axiom
+    - definition
+    - comment
+    - exact_synonym
+    - broad_synonym
+    - minimum
+    - fish
+    - aves
+    - bovidae
+    - suina
+    - ursidae
+    - cervidae
+    - camelidae
+    - giraffoidea
+    - hippopotamidae
+    - cetacea
+    - canidae
+    - felidae
+    - pinnipedia
+    - musteloidea
+    - perissodactyla
+    - diprotodontia
+    - rodentia
+    - lagomorpha
+    - chiroptera
+    - eulipotyphla
+    - primates
+    - bivalvia
+    - cephalopoda
+    - gastropoda
+    - reptilia
+    - echinodermata
+    - amphibian
+    - chelicerata
+    - crustacea
+    - hexapoda
+    - other
+    slot_usage:
+      disabled:
+        rank: 1
+        slot_group: Key
+      ontology_id:
+        rank: 2
+        slot_group: Key
+      parent_class:
+        rank: 3
+        slot_group: Key
+      label:
+        rank: 4
+        slot_group: Key
+      equivalence_axiom:
+        rank: 5
+        slot_group: Logic
+      equivalence_override:
+        rank: 6
+        slot_group: Logic
+      subclass_axiom:
+        rank: 7
+        slot_group: Logic
+      definition:
+        rank: 8
+        slot_group: Metadata
+      comment:
+        rank: 9
+        slot_group: Metadata
+      exact_synonym:
+        rank: 10
+        slot_group: Metadata
+        title: Exact Synonym
+      broad_synonym:
+        rank: 11
+        slot_group: Metadata
+        title: Broad Synonym
+      minimum:
+        rank: 12
+        slot_group: Metadata
+      fish:
+        rank: 13
+        slot_group: Organism groups
+      aves:
+        rank: 14
+        slot_group: Organism groups
+      bovidae:
+        rank: 15
+        slot_group: Organism groups
+      suina:
+        rank: 16
+        slot_group: Organism groups
+      ursidae:
+        rank: 17
+        slot_group: Organism groups
+      cervidae:
+        rank: 18
+        slot_group: Organism groups
+      camelidae:
+        rank: 19
+        slot_group: Organism groups
+      giraffoidea:
+        rank: 20
+        slot_group: Organism groups
+      hippopotamidae:
+        rank: 21
+        slot_group: Organism groups
+      cetacea:
+        rank: 22
+        slot_group: Organism groups
+      canidae:
+        rank: 23
+        slot_group: Organism groups
+      felidae:
+        rank: 24
+        slot_group: Organism groups
+      pinnipedia:
+        rank: 25
+        slot_group: Organism groups
+      musteloidea:
+        rank: 26
+        slot_group: Organism groups
+      perissodactyla:
+        rank: 27
+        slot_group: Organism groups
+      diprotodontia:
+        rank: 28
+        slot_group: Organism groups
+      rodentia:
+        rank: 29
+        slot_group: Organism groups
+      lagomorpha:
+        rank: 30
+        slot_group: Organism groups
+      chiroptera:
+        rank: 31
+        slot_group: Organism groups
+      eulipotyphla:
+        rank: 32
+        slot_group: Organism groups
+      primates:
+        rank: 33
+        slot_group: Organism groups
+      bivalvia:
+        rank: 34
+        slot_group: Organism groups
+      cephalopoda:
+        rank: 35
+        slot_group: Organism groups
+      gastropoda:
+        rank: 36
+        slot_group: Organism groups
+      reptilia:
+        rank: 37
+        slot_group: Organism groups
+      echinodermata:
+        rank: 38
+        slot_group: Organism groups
+      amphibian:
+        rank: 39
+        slot_group: Organism groups
+      chelicerata:
+        rank: 40
+        slot_group: Organism groups
+      crustacea:
+        rank: 41
+        slot_group: Organism groups
+      hexapoda:
+        rank: 42
+        slot_group: Organism groups
+      other:
+        rank: 43
+        slot_group: Organism groups
+  SeafoodPart:
+    name: SeafoodPart
+    title: Seafood part
+    description: 'Part rows of the FoodOn seafood template ("seafood parts" tab of FoodOn Animal Tables):
+      each row is a term pattern with {organism} placeholders that organism_parts.py fills in for every
+      organism its group columns select.'
+    slots:
+    - disabled
+    - ontology_id
+    - parent_class
+    - label
+    - equivalence_axiom
+    - equivalence_override
+    - subclass_axiom
+    - definition
+    - comment
+    - exact_synonym
+    - broad_synonym
+    - minimum
+    slot_usage:
+      disabled:
+        rank: 1
+        slot_group: Key
+      ontology_id:
+        rank: 2
+        slot_group: Key
+      parent_class:
+        rank: 3
+        slot_group: Key
+      label:
+        rank: 4
+        slot_group: Key
+      equivalence_axiom:
+        rank: 5
+        slot_group: Logic
+      equivalence_override:
+        rank: 6
+        slot_group: Logic
+      subclass_axiom:
+        rank: 7
+        slot_group: Logic
+      definition:
+        rank: 8
+        slot_group: Metadata
+      comment:
+        rank: 9
+        slot_group: Metadata
+      exact_synonym:
+        rank: 10
+        slot_group: Metadata
+        title: Exact Synonym
+      broad_synonym:
+        rank: 11
+        slot_group: Metadata
+        title: Broad Synonym
+      minimum:
+        rank: 12
+        slot_group: Metadata
+  PlantPart:
+    name: PlantPart
+    title: Plant part
+    description: 'Part rows of the FoodOn plant template ("plant parts" tab of FoodOn Plant Tables): each
+      row is a term pattern with {organism} placeholders that organism_parts.py fills in for every organism
+      its group columns select.'
+    slots:
+    - disabled
+    - ontology_id
+    - parent_class
+    - label
+    - foodon_term_against_id_in_column_b
+    - example_of_that_term
+    - equivalence_axiom
+    - equivalence_override
+    - subclass_axiom
+    - definition
+    - comment
+    - curation_notesexample
+    - exact_synonym
+    - broad_synonym
+    - created
+    - contributor
+    - see_also
+    - curation_status
+    - image
+    - curation_notes
+    - minimum
+    slot_usage:
+      disabled:
+        rank: 1
+        slot_group: Key
+      ontology_id:
+        rank: 2
+        slot_group: Key
+      parent_class:
+        rank: 3
+        slot_group: Key
+      label:
+        rank: 4
+        slot_group: Key
+      foodon_term_against_id_in_column_b:
+        rank: 5
+        slot_group: Metadata
+      example_of_that_term:
+        rank: 6
+        slot_group: Metadata
+      equivalence_axiom:
+        rank: 7
+        slot_group: Logic
+      equivalence_override:
+        rank: 8
+        slot_group: Logic
+      subclass_axiom:
+        rank: 9
+        slot_group: Logic
+      definition:
+        rank: 10
+        slot_group: Metadata
+      comment:
+        rank: 11
+        slot_group: Metadata
+      curation_notesexample:
+        rank: 12
+        slot_group: Metadata
+      exact_synonym:
+        rank: 13
+        slot_group: Metadata
+        title: Exact Synonym
+      broad_synonym:
+        rank: 14
+        slot_group: Metadata
+        title: Broad Synonym
+      created:
+        rank: 15
+        slot_group: Metadata
+      contributor:
+        rank: 16
+        slot_group: Metadata
+      see_also:
+        rank: 17
+        slot_group: Metadata
+      curation_status:
+        rank: 18
+        slot_group: Metadata
+      image:
+        rank: 19
+        slot_group: Metadata
+      curation_notes:
+        rank: 20
+        slot_group: Metadata
+        title: Curation notes
+      minimum:
+        rank: 21
+        slot_group: Metadata
+  FungusPart:
+    name: FungusPart
+    title: Fungus part
+    description: 'Part rows of the FoodOn fungus template ("fungus parts" tab of FoodOn Plant Tables):
+      each row is a term pattern with {organism} placeholders that organism_parts.py fills in for every
+      organism its group columns select.'
+    slots:
+    - disabled
+    - ontology_id
+    - parent_class
+    - label
+    - equivalence_axiom
+    - equivalence_override
+    - subclass_axiom
+    - definition
+    - comment
+    - exact_synonym
+    - broad_synonym
+    - minimum
+    slot_usage:
+      disabled:
+        rank: 1
+        slot_group: Key
+      ontology_id:
+        rank: 2
+        slot_group: Key
+      parent_class:
+        rank: 3
+        slot_group: Key
+      label:
+        rank: 4
+        slot_group: Key
+      equivalence_axiom:
+        rank: 5
+        slot_group: Logic
+      equivalence_override:
+        rank: 6
+        slot_group: Logic
+      subclass_axiom:
+        rank: 7
+        slot_group: Logic
+      definition:
+        rank: 8
+        slot_group: Metadata
+      comment:
+        rank: 9
+        slot_group: Metadata
+      exact_synonym:
+        rank: 10
+        slot_group: Metadata
+        title: Exact Synonym
+      broad_synonym:
+        rank: 11
+        slot_group: Metadata
+        title: Broad Synonym
+      minimum:
+        rank: 12
+        slot_group: Metadata
+  CompiledOrganism:
+    name: CompiledOrganism
+    title: Compiled Organism
+    description: The terms compiled from the organism and parts tabs, one row per term, and the single
+      ROBOT template for the organism template modules (formerly the id_mapping_table.tsv files). Each
+      row is one term that organism_parts.py generates (Sheet_ID = parts row + organism) or generated
+      before, with the FoodOn id it was given. Columns with a ROBOT directive (row 1 of the table) make
+      up the template; module, Sheet_ID, Sheet_Label, FOODON_Label, Mapping_Type, Curation Notes and generated
+      are bookkeeping. The Legacy, image, cross reference and editor columns are curator-owned; the others
+      are filled from the organism and parts tabs. generated is FALSE for a row the current tabs no longer
+      produce.
+    slots:
+    - ontology_id
+    - module
+    - sheet_id
+    - parent_class
+    - label
+    - equivalence_axiom
+    - subclass_axiom
+    - definition
+    - comment
+    - exact_synonym
+    - broad_synonym
+    - created
+    - contributor
+    - see_also
+    - curation_status
+    - alternative_label
+    - legacy_exact_synonym
+    - legacy_broad_synonym
+    - legacy_narrow_synonym
+    - database_cross_reference
+    - legacy_comment
+    - editor_note
+    - imported_from
+    - definition_source
+    - image
+    - image_license
+    - image_rights_holder
+    - sheet_label
+    - foodon_label
+    - mapping_type
+    - curation_notes
+    - generated
+    slot_usage:
+      ontology_id:
+        rank: 1
+        slot_group: Key
+        title: ontology ID
+        annotations:
+          robot:
+            tag: robot
+            value: ID
+        required: true
+      module:
+        rank: 2
+        slot_group: Key
+      sheet_id:
+        rank: 3
+        slot_group: Key
+        identifier: true
+        required: true
+      parent_class:
+        rank: 4
+        slot_group: Key
+        annotations:
+          robot:
+            tag: robot
+            value: SC % SPLIT=|
+      label:
+        rank: 5
+        slot_group: Key
+        annotations:
+          robot:
+            tag: robot
+            value: AL rdfs:label@en
+      equivalence_axiom:
+        rank: 6
+        slot_group: Logic
+        annotations:
+          robot:
+            tag: robot
+            value: EC %
+      subclass_axiom:
+        rank: 7
+        slot_group: Logic
+        annotations:
+          robot:
+            tag: robot
+            value: SC % SPLIT=|
+      definition:
+        rank: 8
+        slot_group: Metadata
+        annotations:
+          robot:
+            tag: robot
+            value: AL IAO:0000115@en
+      comment:
+        rank: 9
+        slot_group: Metadata
+        annotations:
+          robot:
+            tag: robot
+            value: AL rdfs:comment@en
+      exact_synonym:
+        rank: 10
+        slot_group: Metadata
+        title: Exact Synonym
+        annotations:
+          robot:
+            tag: robot
+            value: AL oboInOwl:hasExactSynonym@en SPLIT=|
+      broad_synonym:
+        rank: 11
+        slot_group: Metadata
+        title: Broad Synonym
+        annotations:
+          robot:
+            tag: robot
+            value: AL oboInOwl:hasBroadSynonym@en
+      created:
+        rank: 12
+        slot_group: Curator
+        annotations:
+          robot:
+            tag: robot
+            value: AT dc:date^^xsd:dateTime
+      contributor:
+        rank: 13
+        slot_group: Curator
+        annotations:
+          robot:
+            tag: robot
+            value: A dc:contributor SPLIT=|
+      see_also:
+        rank: 14
+        slot_group: Curator
+        annotations:
+          robot:
+            tag: robot
+            value: A rdfs:seeAlso SPLIT=|
+      curation_status:
+        rank: 15
+        slot_group: Metadata
+        annotations:
+          robot:
+            tag: robot
+            value: AI IAO:0000114
+      alternative_label:
+        rank: 16
+        slot_group: Metadata
+        annotations:
+          robot:
+            tag: robot
+            value: AL oboInOwl:hasExactSynonym@en
+      legacy_exact_synonym:
+        rank: 17
+        slot_group: Curator
+        annotations:
+          robot:
+            tag: robot
+            value: AL oboInOwl:hasExactSynonym@en SPLIT=|
+      legacy_broad_synonym:
+        rank: 18
+        slot_group: Curator
+        annotations:
+          robot:
+            tag: robot
+            value: AL oboInOwl:hasBroadSynonym@en SPLIT=|
+      legacy_narrow_synonym:
+        rank: 19
+        slot_group: Curator
+        annotations:
+          robot:
+            tag: robot
+            value: AL oboInOwl:hasNarrowSynonym@en SPLIT=|
+      database_cross_reference:
+        rank: 20
+        slot_group: Curator
+        annotations:
+          robot:
+            tag: robot
+            value: AI oboInOwl:hasDbXref SPLIT=|
+      legacy_comment:
+        rank: 21
+        slot_group: Curator
+        annotations:
+          robot:
+            tag: robot
+            value: AL rdfs:comment@en
+      editor_note:
+        rank: 22
+        slot_group: Curator
+        annotations:
+          robot:
+            tag: robot
+            value: AL IAO:0000116@en
+      imported_from:
+        rank: 23
+        slot_group: Curator
+        annotations:
+          robot:
+            tag: robot
+            value: AI IAO:0000412
+      definition_source:
+        rank: 24
+        slot_group: Curator
+        title: Definition Source
+        annotations:
+          robot:
+            tag: robot
+            value: AI IAO:0000119 SPLIT=|
+      image:
+        rank: 25
+        slot_group: Curator
+        annotations:
+          robot:
+            tag: robot
+            value: AI schema:image
+      image_license:
+        rank: 26
+        slot_group: Curator
+        annotations:
+          robot:
+            tag: robot
+            value: '>A dc:license'
+      image_rights_holder:
+        rank: 27
+        slot_group: Curator
+        annotations:
+          robot:
+            tag: robot
+            value: '>A dc:rightsHolder'
+      sheet_label:
+        rank: 28
+        slot_group: Mapping
+      foodon_label:
+        rank: 29
+        slot_group: Mapping
+      mapping_type:
+        rank: 30
+        slot_group: Mapping
+      curation_notes:
+        rank: 31
+        slot_group: Mapping
+      generated:
+        rank: 32
+        slot_group: Mapping
+    unique_keys:
+      compiledorganism_key:
+        description: Each FoodOn id appears once.
+        unique_key_slots:
+        - ontology_id
+    annotations:
+      javascript:
+        tag: javascript
+        value: addRefreshButton
+    comments:
+    - 'Refresh (the button beside the tab name) rebuilds the generated columns from the organism and parts
+      tabs, as organism_parts.py does: each Animal row with Compiled TRUE takes the Animal part rows whose
+      group column named by its template lists the species, its Alternative_name or ALL (template "top"
+      takes them all); each Plant row with Compiled TRUE takes the Plant part row that each of its six
+      menu picks names through the menu item''s meaning.'
+    - Each term's Sheet_ID is the part row ID plus "-" plus the species. The Compiled Organism row with
+      the same module and Sheet_ID keeps its FoodOn id and its curator columns (created, contributor,
+      see also, Legacy synonyms and comment, cross references, editor note, imported from, definition
+      source, image); its parent class, label, axioms, definition, comment, synonyms, curation status
+      and Alternative Label are rewritten and generated is set TRUE.
+    - A term with no row gets a new row with the next free id in the shared range FOODON:02020001 to FOODON:02599999
+      (highest id in use plus one), the time as created and the contributor you give. Rows of a module
+      that the tabs no longer produce get generated FALSE and keep their id, which is never reused.
+    - Seafood and Fungi have no compile rule in FoodOn yet, so Refresh leaves their rows as they are.
+      Refresh shows what will change and asks before writing.
+    - File > Export "Compiled Organism as OWL (.ofn)" writes the generated rows as OWL; names in class
+      expressions resolve through this tab's labels and the Label tab. "Compiled Organism as ROBOT template
+      (.tsv)" writes the same rows as the template ROBOT reads. Both warn first when this tab does not
+      match the organism tabs.
+  Label:
+    name: Label
+    title: label
+    description: Labels of terms from outside these tables (taxa, relations, qualities, plant anatomy
+      and other FoodOn classes) that the Compiled Organism and Meat cut tabs' class expressions and parent
+      columns name, so that saving them as OWL can turn each quoted name into its IRI. Class says which
+      tab(s) use each label. ROBOT reads the same labels from foodon-full.owl.
+    slots:
+    - ontology_id
+    - label
+    - property_type
+    - label_source
+    - label_class
+    slot_usage:
+      ontology_id:
+        rank: 1
+        slot_group: Key
+        title: ontology ID
+        annotations:
+          robot:
+            tag: robot
+            value: ID
+        identifier: true
+        required: true
+      label:
+        rank: 2
+        slot_group: Key
+        annotations:
+          robot:
+            tag: robot
+            value: A rdfs:label
+        required: true
+      property_type:
+        rank: 3
+        slot_group: Metadata
+        range: TermTypeMenu
+        required: true
+      label_source:
+        rank: 4
+        slot_group: Metadata
+      label_class:
+        rank: 5
+        slot_group: Metadata
+    unique_keys:
+      label_key:
+        description: A label names one term.
+        unique_key_slots:
+        - label
+  Container:
+    name: Container
+    tree_root: true
+    attributes:
+      Animals:
+        name: Animals
+        range: Animal
+        multivalued: true
+        inlined_as_list: true
+      MeatCuts:
+        name: MeatCuts
+        range: MeatCut
+        multivalued: true
+        inlined_as_list: true
+      Seafoods:
+        name: Seafoods
+        range: Seafood
+        multivalued: true
+        inlined_as_list: true
+      Plants:
+        name: Plants
+        range: Plant
+        multivalued: true
+        inlined_as_list: true
+      Fungi:
+        name: Fungi
+        range: Fungi
+        multivalued: true
+        inlined_as_list: true
+      AnimalParts:
+        name: AnimalParts
+        range: AnimalPart
+        multivalued: true
+        inlined_as_list: true
+      SeafoodParts:
+        name: SeafoodParts
+        range: SeafoodPart
+        multivalued: true
+        inlined_as_list: true
+      PlantParts:
+        name: PlantParts
+        range: PlantPart
+        multivalued: true
+        inlined_as_list: true
+      FungusParts:
+        name: FungusParts
+        range: FungusPart
+        multivalued: true
+        inlined_as_list: true
+      CompiledOrganisms:
+        name: CompiledOrganisms
+        range: CompiledOrganism
+        multivalued: true
+        inlined_as_list: true
+      Labels:
+        name: Labels
+        range: Label
+        multivalued: true
+        inlined_as_list: true
+slots:
+  compiled:
+    name: compiled
+    title: Compiled
+    description: TRUE when this row is included in the next organism_parts.py compile.
+    range: boolean
+  organism_parent:
+    name: organism_parent
+    title: organism_parent
+    description: Label of the parent class of this organism's whole-organism term (organism_parts.py uses
+      it for the FOODON:00003004 row); for a plant cultivar, the species row it belongs to.
+    range: WhitespaceMinimizedString
+  material_parent:
+    name: material_parent
+    title: material_parent
+    description: Label of the FoodOn material class this organism's material class goes under, e.g. mammalian
+      material.
+    range: WhitespaceMinimizedString
+  product_category:
+    name: product_category
+    title: product_category
+    description: Label of an existing FoodOn food product class to use for this organism instead of a
+      generated "{organism} food product".
+    range: WhitespaceMinimizedString
+  species:
+    name: species
+    title: species
+    description: Common name of the organism, used for {organism} (and {organism_base}) in generated labels.
+    range: WhitespaceMinimizedString
+    required: true
+  alternative_name:
+    name: alternative_name
+    title: Alternative_name
+    description: Another common name (e.g. beef, pork) that a parts tab group column may use to select
+      this organism.
+    range: WhitespaceMinimizedString
+  taxon:
+    name: taxon
+    title: taxon
+    description: Scientific name of the organism's taxon.
+    range: WhitespaceMinimizedString
+  taxon_id:
+    name: taxon_id
+    title: ID
+    description: 'CURIE(s) of the organism''s taxon used in the "in taxon" axioms: NCBITaxon ids, or a
+      FoodOn id where there is no single NCBI taxon.'
+    range: uriorcurie
+    multivalued: true
+    pattern: ^(NCBITaxon|FOODON):\d+$
+  template:
+    name: template
+    title: template
+    description: The parts tab column (organism group) whose part rows apply to this organism; "top" is
+      the root row only.
+    range: WhitespaceMinimizedString
+  GeneralAnimalMenu:
+    name: GeneralAnimalMenu
+    title: GeneralAnimalMenu
+    description: Terms to generate from the GeneralAnimalMenu menu for this organism.
+    range: GeneralAnimalMenu
+    multivalued: true
+  AnimalAnatomyMenu:
+    name: AnimalAnatomyMenu
+    title: AnimalAnatomyMenu
+    description: Terms to generate from the AnimalAnatomyMenu menu for this organism.
+    range: AnimalAnatomyMenu
+    multivalued: true
+  ButcheryMenu:
+    name: ButcheryMenu
+    title: ButcheryMenu
+    description: Terms to generate from the ButcheryMenu menu for this organism.
+    range: ButcheryMenu
+    multivalued: true
+  AnimalOrganMenu:
+    name: AnimalOrganMenu
+    title: AnimalOrganMenu
+    description: Terms to generate from the AnimalOrganMenu menu for this organism.
+    range: AnimalOrganMenu
+    multivalued: true
+  PieceOfAnimalMenu:
+    name: PieceOfAnimalMenu
+    title: PieceOfAnimalMenu
+    description: Terms to generate from the PieceOfAnimalMenu menu for this organism.
+    range: PieceOfAnimalMenu
+    multivalued: true
+  curation_notes:
+    name: curation_notes
+    title: Curation Notes
+    description: Notes for FoodOn curators.
+    range: WhitespaceMinimizedString
+  requested_by:
+    name: requested_by
+    title: Requested by
+    description: Organization or project that asked for this row (e.g. USDA, PTFI).
+    range: WhitespaceMinimizedString
+  date_added:
+    name: date_added
+    title: date species added
+    description: When this organism row was added (ISO 8601 date-time).
+    range: WhitespaceMinimizedString
+  version_tracking:
+    name: version_tracking
+    title: Version Tracking
+    description: FoodOn release in which this row's terms were first compiled.
+    range: WhitespaceMinimizedString
+  logic:
+    name: logic
+    title: logic
+    description: 'Blank (default): equivalence axiom only. "only equivalency": same, but marks a genus-level
+      row as reviewed. "only subclassOf": subclass axiom only, for an item that is a kind of its genus,
+      not equal to it. organism_parts.py reads it case-insensitively.'
+    range: LogicMenu
+  SeafoodMaterialMenu:
+    name: SeafoodMaterialMenu
+    title: SeafoodMaterialMenu
+    description: Terms to generate from the SeafoodMaterialMenu menu for this organism.
+    range: SeafoodMaterialMenu
+    multivalued: true
+  SeafoodPieceMenu:
+    name: SeafoodPieceMenu
+    title: SeafoodPieceMenu
+    description: Terms to generate from the SeafoodPieceMenu menu for this organism.
+    range: SeafoodPieceMenu
+    multivalued: true
+  SeafoodOrganMenu:
+    name: SeafoodOrganMenu
+    title: SeafoodOrganMenu
+    description: Terms to generate from the SeafoodOrganMenu menu for this organism.
+    range: SeafoodOrganMenu
+    multivalued: true
+  broad_synonym:
+    name: broad_synonym
+    title: broad synonym
+    description: Broad synonym(s).
+    range: WhitespaceMinimizedString
+    multivalued: true
+  exact_synonym:
+    name: exact_synonym
+    title: exact synonym
+    description: Exact synonym(s).
+    range: WhitespaceMinimizedString
+    multivalued: true
+  anatomical_parent:
+    name: anatomical_parent
+    title: anatomical_parent
+    description: Label of the plant anatomy (or FoodOn) class this organism's food part goes under, e.g.
+      seed, berry fruit.
+    range: WhitespaceMinimizedString
+  anatomical_parent_id:
+    name: anatomical_parent_id
+    title: anatomical_parent_id
+    description: CURIE of the anatomical_parent class (usually PO); a few rows hold two CURIEs separated
+      by "; ".
+    range: WhitespaceMinimizedString
+  organism_base:
+    name: organism_base
+    title: organism_base
+    description: Name of the whole plant (e.g. apple tree), used for {organism_base}.
+    range: WhitespaceMinimizedString
+  PlantMaterialMenu:
+    name: PlantMaterialMenu
+    title: PlantMaterialMenu
+    description: Terms to generate from the PlantMaterialMenu menu for this organism.
+    range: PlantMaterialMenu
+    multivalued: true
+  PlantFruitMenu:
+    name: PlantFruitMenu
+    title: PlantFruitMenu
+    description: Terms to generate from the PlantFruitMenu menu for this organism.
+    range: PlantFruitMenu
+    multivalued: true
+  PlantSeedMenu:
+    name: PlantSeedMenu
+    title: PlantSeedMenu
+    description: Terms to generate from the PlantSeedMenu menu for this organism.
+    range: PlantSeedMenu
+    multivalued: true
+  PlantLeafMenu:
+    name: PlantLeafMenu
+    title: PlantLeafMenu
+    description: Terms to generate from the PlantLeafMenu menu for this organism.
+    range: PlantLeafMenu
+    multivalued: true
+  ShootSystemMenu:
+    name: ShootSystemMenu
+    title: ShootSystemMenu
+    description: Terms to generate from the ShootSystemMenu menu for this organism.
+    range: ShootSystemMenu
+    multivalued: true
+  RootSystemMenu:
+    name: RootSystemMenu
+    title: RootSystemMenu
+    description: Terms to generate from the RootSystemMenu menu for this organism.
+    range: RootSystemMenu
+    multivalued: true
+  common_name:
+    name: common_name
+    title: Common Name
+    description: Common name of the organism.
+    range: WhitespaceMinimizedString
+  deprecate_use_id:
+    name: deprecate_use_id
+    title: Deprecate/Use ID
+    description: Existing FoodOn term that replaces this row's term.
+    range: WhitespaceMinimizedString
+  fungus_parent:
+    name: fungus_parent
+    title: fungus_parent
+    description: Label of the FoodOn fungus class this organism goes under.
+    range: WhitespaceMinimizedString
+  FungusMenu:
+    name: FungusMenu
+    title: FungusMenu
+    description: Terms to generate from the FungusMenu menu for this organism.
+    range: FungusMenu
+    multivalued: true
+  menu_selection_ids:
+    name: menu_selection_ids
+    title: MenuSelectionIds
+    description: FoodOn ids of the menu picks, in the same order.
+    range: uriorcurie
+    multivalued: true
+    pattern: ^FOODON:\d{8}$
+  disabled:
+    name: disabled
+    title: DISABLED
+    description: TRUE to leave this part row out of the compile.
+    range: boolean
+  ontology_id:
+    name: ontology_id
+    title: ID
+    description: FoodOn CURIE of this term (in parts tabs, the id of the generic template term or a {placeholder}).
+    range: WhitespaceMinimizedString
+  parent_class:
+    name: parent_class
+    title: parent class
+    description: Label(s) of the parent class(es); parts tabs may use {organism} placeholders.
+    range: WhitespaceMinimizedString
+    multivalued: true
+  label:
+    name: label
+    title: label
+    description: 'The rdfs:label of this term (parts tabs: with {organism} placeholders).'
+    range: WhitespaceMinimizedString
+    required: true
+  equivalence_axiom:
+    name: equivalence_axiom
+    title: Equivalence axiom
+    description: OWL equivalent class expression in Manchester syntax, using quoted labels.
+    range: WhitespaceMinimizedString
+  equivalence_override:
+    name: equivalence_override
+    title: Equivalence Override
+    description: Equivalence axiom used instead of the one above for the root row.
+    range: WhitespaceMinimizedString
+  subclass_axiom:
+    name: subclass_axiom
+    title: Subclass axiom
+    description: Superclass expression(s) in Manchester syntax, using quoted labels.
+    range: WhitespaceMinimizedString
+  definition:
+    name: definition
+    title: definition
+    description: Textual definition of this term.
+    range: WhitespaceMinimizedString
+  comment:
+    name: comment
+    title: comment
+    description: Comment on this term.
+    range: WhitespaceMinimizedString
+  minimum:
+    name: minimum
+    title: Minimum
+    description: TRUE for a part row in the minimum set that every organism gets.
+    range: boolean
+  fish:
+    name: fish
+    title: Fish
+    description: Organisms of the Fish group (species or Alternative_name, or ALL) that get this part
+      row.
+    range: WhitespaceMinimizedString
+    multivalued: true
+  aves:
+    name: aves
+    title: Aves
+    description: Organisms of the Aves group (species or Alternative_name, or ALL) that get this part
+      row.
+    range: WhitespaceMinimizedString
+    multivalued: true
+  bovidae:
+    name: bovidae
+    title: Bovidae
+    description: Organisms of the Bovidae group (species or Alternative_name, or ALL) that get this part
+      row.
+    range: WhitespaceMinimizedString
+    multivalued: true
+  suina:
+    name: suina
+    title: Suina
+    description: Organisms of the Suina group (species or Alternative_name, or ALL) that get this part
+      row.
+    range: WhitespaceMinimizedString
+    multivalued: true
+  ursidae:
+    name: ursidae
+    title: Ursidae
+    description: Organisms of the Ursidae group (species or Alternative_name, or ALL) that get this part
+      row.
+    range: WhitespaceMinimizedString
+    multivalued: true
+  cervidae:
+    name: cervidae
+    title: Cervidae
+    description: Organisms of the Cervidae group (species or Alternative_name, or ALL) that get this part
+      row.
+    range: WhitespaceMinimizedString
+    multivalued: true
+  camelidae:
+    name: camelidae
+    title: Camelidae
+    description: Organisms of the Camelidae group (species or Alternative_name, or ALL) that get this
+      part row.
+    range: WhitespaceMinimizedString
+    multivalued: true
+  giraffoidea:
+    name: giraffoidea
+    title: Giraffoidea
+    description: Organisms of the Giraffoidea group (species or Alternative_name, or ALL) that get this
+      part row.
+    range: WhitespaceMinimizedString
+    multivalued: true
+  hippopotamidae:
+    name: hippopotamidae
+    title: Hippopotamidae
+    description: Organisms of the Hippopotamidae group (species or Alternative_name, or ALL) that get
+      this part row.
+    range: WhitespaceMinimizedString
+    multivalued: true
+  cetacea:
+    name: cetacea
+    title: Cetacea
+    description: Organisms of the Cetacea group (species or Alternative_name, or ALL) that get this part
+      row.
+    range: WhitespaceMinimizedString
+    multivalued: true
+  canidae:
+    name: canidae
+    title: Canidae
+    description: Organisms of the Canidae group (species or Alternative_name, or ALL) that get this part
+      row.
+    range: WhitespaceMinimizedString
+    multivalued: true
+  felidae:
+    name: felidae
+    title: Felidae
+    description: Organisms of the Felidae group (species or Alternative_name, or ALL) that get this part
+      row.
+    range: WhitespaceMinimizedString
+    multivalued: true
+  pinnipedia:
+    name: pinnipedia
+    title: Pinnipedia
+    description: Organisms of the Pinnipedia group (species or Alternative_name, or ALL) that get this
+      part row.
+    range: WhitespaceMinimizedString
+    multivalued: true
+  musteloidea:
+    name: musteloidea
+    title: Musteloidea
+    description: Organisms of the Musteloidea group (species or Alternative_name, or ALL) that get this
+      part row.
+    range: WhitespaceMinimizedString
+    multivalued: true
+  perissodactyla:
+    name: perissodactyla
+    title: Perissodactyla
+    description: Organisms of the Perissodactyla group (species or Alternative_name, or ALL) that get
+      this part row.
+    range: WhitespaceMinimizedString
+    multivalued: true
+  diprotodontia:
+    name: diprotodontia
+    title: Diprotodontia
+    description: Organisms of the Diprotodontia group (species or Alternative_name, or ALL) that get this
+      part row.
+    range: WhitespaceMinimizedString
+    multivalued: true
+  rodentia:
+    name: rodentia
+    title: Rodentia
+    description: Organisms of the Rodentia group (species or Alternative_name, or ALL) that get this part
+      row.
+    range: WhitespaceMinimizedString
+    multivalued: true
+  lagomorpha:
+    name: lagomorpha
+    title: Lagomorpha
+    description: Organisms of the Lagomorpha group (species or Alternative_name, or ALL) that get this
+      part row.
+    range: WhitespaceMinimizedString
+    multivalued: true
+  chiroptera:
+    name: chiroptera
+    title: Chiroptera
+    description: Organisms of the Chiroptera group (species or Alternative_name, or ALL) that get this
+      part row.
+    range: WhitespaceMinimizedString
+    multivalued: true
+  eulipotyphla:
+    name: eulipotyphla
+    title: Eulipotyphla
+    description: Organisms of the Eulipotyphla group (species or Alternative_name, or ALL) that get this
+      part row.
+    range: WhitespaceMinimizedString
+    multivalued: true
+  primates:
+    name: primates
+    title: Primates
+    description: Organisms of the Primates group (species or Alternative_name, or ALL) that get this part
+      row.
+    range: WhitespaceMinimizedString
+    multivalued: true
+  bivalvia:
+    name: bivalvia
+    title: Bivalvia
+    description: Organisms of the Bivalvia group (species or Alternative_name, or ALL) that get this part
+      row.
+    range: WhitespaceMinimizedString
+    multivalued: true
+  cephalopoda:
+    name: cephalopoda
+    title: Cephalopoda
+    description: Organisms of the Cephalopoda group (species or Alternative_name, or ALL) that get this
+      part row.
+    range: WhitespaceMinimizedString
+    multivalued: true
+  gastropoda:
+    name: gastropoda
+    title: Gastropoda
+    description: Organisms of the Gastropoda group (species or Alternative_name, or ALL) that get this
+      part row.
+    range: WhitespaceMinimizedString
+    multivalued: true
+  reptilia:
+    name: reptilia
+    title: Reptilia
+    description: Organisms of the Reptilia group (species or Alternative_name, or ALL) that get this part
+      row.
+    range: WhitespaceMinimizedString
+    multivalued: true
+  echinodermata:
+    name: echinodermata
+    title: Echinodermata
+    description: Organisms of the Echinodermata group (species or Alternative_name, or ALL) that get this
+      part row.
+    range: WhitespaceMinimizedString
+    multivalued: true
+  amphibian:
+    name: amphibian
+    title: Amphibian
+    description: Organisms of the Amphibian group (species or Alternative_name, or ALL) that get this
+      part row.
+    range: WhitespaceMinimizedString
+    multivalued: true
+  chelicerata:
+    name: chelicerata
+    title: Chelicerata
+    description: Organisms of the Chelicerata group (species or Alternative_name, or ALL) that get this
+      part row.
+    range: WhitespaceMinimizedString
+    multivalued: true
+  crustacea:
+    name: crustacea
+    title: Crustacea
+    description: Organisms of the Crustacea group (species or Alternative_name, or ALL) that get this
+      part row.
+    range: WhitespaceMinimizedString
+    multivalued: true
+  hexapoda:
+    name: hexapoda
+    title: Hexapoda
+    description: Organisms of the Hexapoda group (species or Alternative_name, or ALL) that get this part
+      row.
+    range: WhitespaceMinimizedString
+    multivalued: true
+  other:
+    name: other
+    title: Other
+    description: Organisms of the Other group (species or Alternative_name, or ALL) that get this part
+      row.
+    range: WhitespaceMinimizedString
+    multivalued: true
+  foodon_term_against_id_in_column_b:
+    name: foodon_term_against_id_in_column_b
+    title: FoodOn Term against ID in Column B
+    description: FoodOn Term against ID in Column B.
+    range: WhitespaceMinimizedString
+  example_of_that_term:
+    name: example_of_that_term
+    title: Example of that term
+    description: Example of that term.
+    range: WhitespaceMinimizedString
+  curation_notesexample:
+    name: curation_notesexample
+    title: Curation notesExample
+    description: Curation notesExample.
+    range: WhitespaceMinimizedString
+  created:
+    name: created
+    title: created
+    description: When the term was created (ISO 8601 date-time).
+    range: WhitespaceMinimizedString
+  contributor:
+    name: contributor
+    title: contributor
+    description: ORCID URL(s) of contributors.
+    range: WhitespaceMinimizedString
+    multivalued: true
+  see_also:
+    name: see_also
+    title: see also
+    description: Related web page(s).
+    range: WhitespaceMinimizedString
+    multivalued: true
+  curation_status:
+    name: curation_status
+    title: curation status
+    description: IAO curation status of this term.
+    range: CurationStatusMenu
+  image:
+    name: image
+    title: image
+    description: URL of an image of this food.
+    range: WhitespaceMinimizedString
+  definition_source:
+    name: definition_source
+    title: definition source
+    description: URL(s) the definition came from.
+    range: WhitespaceMinimizedString
+    multivalued: true
+  industry_ids:
+    name: industry_ids
+    title: Industry IDs
+    description: Industry IDs.
+    range: WhitespaceMinimizedString
+  term_requested_by:
+    name: term_requested_by
+    title: term requested by
+    description: term requested by.
+    range: WhitespaceMinimizedString
+  mapping_to_id_mapping_table:
+    name: mapping_to_id_mapping_table
+    title: Mapping to ID_mapping table
+    description: Mapping to ID_mapping table.
+    range: WhitespaceMinimizedString
+  module:
+    name: module
+    title: module
+    description: The FoodOn import module (imports/<module>/) this row belongs to.
+    range: ModuleMenu
+    required: true
+  sheet_id:
+    name: sheet_id
+    title: Sheet_ID
+    description: 'Row key made by organism_parts.py: the parts row id (or parent) + "-" + the organism.'
+    range: WhitespaceMinimizedString
+    required: true
+  alternative_label:
+    name: alternative_label
+    title: Alternative Label
+    description: Alternative label, written as an exact synonym.
+    range: WhitespaceMinimizedString
+  legacy_exact_synonym:
+    name: legacy_exact_synonym
+    title: Legacy Exact Synonym
+    description: Curator-added exact synonym(s).
+    range: WhitespaceMinimizedString
+    multivalued: true
+  legacy_broad_synonym:
+    name: legacy_broad_synonym
+    title: Legacy Broad Synonym
+    description: Curator-added broad synonym(s).
+    range: WhitespaceMinimizedString
+    multivalued: true
+  legacy_narrow_synonym:
+    name: legacy_narrow_synonym
+    title: Legacy Narrow Synonym
+    description: Curator-added narrow synonym(s).
+    range: WhitespaceMinimizedString
+    multivalued: true
+  database_cross_reference:
+    name: database_cross_reference
+    title: Database Cross Reference
+    description: Database cross reference(s).
+    range: WhitespaceMinimizedString
+    multivalued: true
+  legacy_comment:
+    name: legacy_comment
+    title: Legacy Comment
+    description: Curator-added comment.
+    range: WhitespaceMinimizedString
+  editor_note:
+    name: editor_note
+    title: Editors Note
+    description: Editor note.
+    range: WhitespaceMinimizedString
+  imported_from:
+    name: imported_from
+    title: Imported From
+    description: IRI of the ontology or resource the term was imported from.
+    range: WhitespaceMinimizedString
+  image_license:
+    name: image_license
+    title: Image License
+    description: Licence of the image.
+    range: WhitespaceMinimizedString
+  image_rights_holder:
+    name: image_rights_holder
+    title: Image rights Holder
+    description: Rights holder of the image.
+    range: WhitespaceMinimizedString
+  sheet_label:
+    name: sheet_label
+    title: Sheet_Label
+    description: Label the template generated for this row.
+    range: WhitespaceMinimizedString
+  foodon_label:
+    name: foodon_label
+    title: FOODON_Label
+    description: rdfs:label of that FoodOn term.
+    range: WhitespaceMinimizedString
+  mapping_type:
+    name: mapping_type
+    title: Mapping_Type
+    description: How the generated term was matched to the FoodOn term.
+    range: WhitespaceMinimizedString
+  generated:
+    name: generated
+    title: generated
+    description: TRUE when the current organism and parts tabs produce this row; FALSE for an older row
+      they no longer produce (its id stays reserved).
+    range: boolean
+  property_type:
+    name: property_type
+    title: type
+    description: 'OWL entity type: Class, ObjectProperty, DataProperty, AnnotationProperty or NamedIndividual.'
+    range: WhitespaceMinimizedString
+  label_source:
+    name: label_source
+    title: source
+    description: FoodOn file the label was found in (foodon-edit.ofn, an import or a component).
+    range: WhitespaceMinimizedString
+  label_class:
+    name: label_class
+    title: class
+    description: The tab(s) whose class expressions or parent columns name this label.
+    range: LabelClassMenu
+    multivalued: true
+enums:
+  LogicMenu:
+    name: LogicMenu
+    title: logic
+    description: Which axiom an organism row gets; blank means equivalence only.
+    permissible_values:
+      only equivalency:
+        description: Equivalence axiom only (same as blank), marking a genus-level row as reviewed.
+      only subclassOf:
+        description: 'Subclass axiom only: an item that is a kind of its genus, not equal to it.'
+  CurationStatusMenu:
+    name: CurationStatusMenu
+    title: curation status
+    description: IAO curation status values, keyed by label as ROBOT templates write them.
+    permissible_values:
+      metadata complete:
+        meaning: IAO:0000120
+      metadata incomplete:
+        meaning: IAO:0000123
+      organizational term:
+        meaning: IAO:0000121
+      pending final vetting:
+        meaning: IAO:0000125
+      ready for release:
+        meaning: IAO:0000122
+      uncurated:
+        meaning: IAO:0000124
+      requires discussion:
+        meaning: IAO:0000428
+      to be replaced with external ontology term:
+        meaning: IAO:0000423
+  ModuleMenu:
+    name: ModuleMenu
+    title: module
+    description: FoodOn organism template modules.
+    permissible_values:
+      animal: {}
+      seafood: {}
+      plant: {}
+      fungus: {}
+  AnimalTemplateMenu:
+    name: AnimalTemplateMenu
+    title: animal template
+    description: Organism group columns of the animal parts tab, plus "top".
+    permissible_values:
+      top: {}
+      Fish: {}
+      Aves: {}
+      Bovidae: {}
+      Suina: {}
+      Ursidae: {}
+      Cervidae: {}
+      Camelidae: {}
+      Giraffoidea: {}
+      Hippopotamidae: {}
+      Cetacea: {}
+      Canidae: {}
+      Felidae: {}
+      Pinnipedia: {}
+      Musteloidea: {}
+      Perissodactyla: {}
+      Diprotodontia: {}
+      Rodentia: {}
+      Lagomorpha: {}
+      Chiroptera: {}
+      Eulipotyphla: {}
+      Primates: {}
+      Bivalvia: {}
+      Cephalopoda: {}
+      Gastropoda: {}
+      Reptilia: {}
+      Echinodermata: {}
+      Amphibian: {}
+      Chelicerata: {}
+      Crustacea: {}
+      Hexapoda: {}
+      Other: {}
+  TermTypeMenu:
+    name: TermTypeMenu
+    title: term type
+    description: OWL entity type of a Label row.
+    permissible_values:
+      Class:
+        meaning: owl:Class
+      ObjectProperty:
+        meaning: owl:ObjectProperty
+      DataProperty:
+        meaning: owl:DataProperty
+      AnnotationProperty:
+        meaning: owl:AnnotationProperty
+      NamedIndividual:
+        meaning: owl:NamedIndividual
+  LabelClassMenu:
+    name: LabelClassMenu
+    title: label class
+    description: A tab whose class expressions or parent columns name outside terms.
+    permissible_values:
+      CompiledOrganism:
+        title: Compiled Organism
+      MeatCut:
+        title: Meat cut
+  SeafoodMaterialMenu:
+    name: SeafoodMaterialMenu
+    title: SeafoodMaterialMenu
+    description: Seafood part menu from the FoodOn Animal Tables Menus tab. {organism} and {organism_base}
+      are filled in with the organism's names at compile time.
+    annotations:
+      menu_group: seafood
+    permissible_values:
+      '{organism} material':
+        meaning: FOODON:03420164
+        annotations:
+          parent_class: animal material
+          all: true
+      '{organism} food product':
+        meaning: FOODON:00004242
+        is_a: '{organism} material'
+        annotations:
+          parent_class: '{organism} material'
+      '{organism} milt':
+        meaning: FOODON:02010334
+        is_a: '{organism} material'
+        annotations:
+          parent_class: '{organism} material'
+      '{organism} substance':
+        meaning: FOODON:02010001
+        is_a: '{organism} material'
+        annotations:
+          parent_class: '{organism} material'
+      '{organism} blood':
+        meaning: FOODON:02010014
+        is_a: '{organism} substance'
+        annotations:
+          parent_class: '{organism} substance'
+      '{organism} blood (raw)':
+        meaning: FOODON:02010015
+        is_a: '{organism} blood'
+        annotations:
+          parent_class: '{organism} blood'
+      '{organism}':
+        meaning: FOODON:00003004
+        is_a: '{organism} material'
+        annotations:
+          parent_class: '{organism} material'
+          all: true
+      '{organism} (no species taxon)':
+        meaning: FOODON:00003004
+        is_a: '{organism} material'
+        annotations:
+          parent_class: '{organism} material'
+      '{organism} (shell on)':
+        meaning: FOODON:02022094
+        is_a: '{organism}'
+        annotations:
+          parent_class: '{organism}'
+      '{organism} (shell on, raw)':
+        meaning: FOODON:02022095
+        is_a: '{organism} (shell on)'
+        annotations:
+          parent_class: '{organism} (shell on)'
+      '{organism} (shell off)':
+        meaning: FOODON:02010325
+        is_a: '{organism}'
+        annotations:
+          parent_class: '{organism}'
+      '{organism} (shell off, raw)':
+        meaning: FOODON:02010326
+        is_a: '{organism} (shell off)'
+        annotations:
+          parent_class: '{organism} (shell off)'
+      live {organism}:
+        meaning: FOODON:02010019
+        is_a: '{organism}'
+        annotations:
+          parent_class: '{organism}'
+      '{organism} carcass':
+        meaning: FOODON:02010020
+        is_a: '{organism}'
+        annotations:
+          parent_class: '{organism}'
+      '{organism} carcass (raw)':
+        meaning: FOODON:02010021
+        is_a: '{organism} carcass'
+        annotations:
+          parent_class: '{organism} carcass'
+      '{organism} processed carcass':
+        meaning: FOODON:02010022
+        is_a: '{organism} material'
+        annotations:
+          parent_class: '{organism} material'
+      '{organism} processed carcass (raw)':
+        meaning: FOODON:02010023
+        is_a: '{organism} processed carcass'
+        annotations:
+          parent_class: '{organism} processed carcass'
+      '{organism} carcass (raw, skinless)':
+        meaning: FOODON:02010024
+        is_a: '{organism} processed carcass (raw)'
+        annotations:
+          parent_class: '{organism} processed carcass (raw)'
+      '{organism} carcass (gutted)':
+        meaning: FOODON:02010026
+        is_a: '{organism} processed carcass'
+        annotations:
+          parent_class: '{organism} processed carcass'
+      '{organism} carcass (gutted, raw)':
+        meaning: FOODON:02010322
+        is_a: '{organism} carcass (gutted)'
+        annotations:
+          parent_class: '{organism} carcass (gutted)'
+  SeafoodPieceMenu:
+    name: SeafoodPieceMenu
+    title: SeafoodPieceMenu
+    description: Seafood part menu from the FoodOn Animal Tables Menus tab. {organism} and {organism_base}
+      are filled in with the organism's names at compile time.
+    annotations:
+      menu_group: seafood
+    permissible_values:
+      piece of {organism}:
+        meaning: FOODON:00004332
+        annotations:
+          parent_class: '{organism} material'
+          all: true
+      piece of {organism} (raw):
+        meaning: FOODON:02010027
+        is_a: piece of {organism}
+        annotations:
+          parent_class: piece of {organism}
+          all: true
+      '{organism} head':
+        meaning: FOODON:02010333
+        is_a: piece of {organism}
+        annotations:
+          parent_class: piece of {organism}
+      '{organism} belly':
+        meaning: FOODON:02010330
+        is_a: piece of {organism}
+        annotations:
+          parent_class: piece of {organism}
+      '{organism} fin':
+        meaning: FOODON:02010332
+        is_a: piece of {organism}
+        annotations:
+          parent_class: piece of {organism}
+      butchery cut of {organism}:
+        meaning: FOODON:03530146
+        is_a: piece of {organism}
+        annotations:
+          parent_class: piece of {organism}
+      butchery cut of {organism} (raw):
+        meaning: FOODON:02010306
+        is_a: butchery cut of {organism}
+        annotations:
+          parent_class: butchery cut of {organism}
+      piece of {organism} meat:
+        meaning: FOODON:02010107
+        is_a: piece of {organism}
+        annotations:
+          parent_class: piece of {organism}
+          all: true
+      piece of {organism} meat (raw):
+        meaning: FOODON:02010108
+        is_a: piece of {organism} meat
+        annotations:
+          parent_class: piece of {organism} meat
+      '{organism} tail':
+        meaning: FOODON:02010137
+        is_a: piece of {organism}
+        annotations:
+          parent_class: piece of {organism}
+      '{organism} tail (raw)':
+        meaning: FOODON:02010152
+        is_a: '{organism} tail'
+        annotations:
+          parent_class: '{organism} tail'
+      '{organism} fillet':
+        meaning: FOODON:02010016
+        is_a: piece of {organism} meat
+        annotations:
+          parent_class: piece of {organism} meat
+      '{organism} fillet (raw)':
+        meaning: FOODON:02010017
+        is_a: '{organism} fillet'
+        annotations:
+          parent_class: '{organism} fillet'
+      '{organism} fillet (skinless)':
+        meaning: FOODON:02021802
+        is_a: '{organism} fillet'
+        annotations:
+          parent_class: '{organism} fillet'
+      '{organism} fillet (skinless, raw)':
+        meaning: FOODON:02021803
+        is_a: '{organism} fillet (skinless)'
+        annotations:
+          parent_class: '{organism} fillet (skinless)'
+      '{organism} fillet (with skin)':
+        meaning: FOODON:02021805
+        is_a: '{organism} fillet'
+        annotations:
+          parent_class: '{organism} fillet'
+      '{organism} fillet (with skin, raw)':
+        meaning: FOODON:02021806
+        is_a: '{organism} fillet (with skin)'
+        annotations:
+          parent_class: '{organism} fillet (with skin)'
+      '{organism} steak':
+        meaning: FOODON:02010310
+        is_a: '{organism} fillet'
+        annotations:
+          parent_class: '{organism} fillet'
+      '{organism} steak (raw)':
+        meaning: FOODON:02010311
+        is_a: '{organism} steak'
+        annotations:
+          parent_class: '{organism} steak'
+      '{organism} cheek':
+        meaning: FOODON:02010331
+        is_a: '{organism} fillet'
+        annotations:
+          parent_class: '{organism} fillet'
+      piece(s) of {organism}:
+        meaning: FOODON:00004335
+        annotations:
+          parent_class: '{organism} material'
+      piece(s) of {organism} (raw):
+        meaning: FOODON:02010328
+        is_a: piece(s) of {organism}
+        annotations:
+          parent_class: piece(s) of {organism}
+      piece(s) of {organism} meat:
+        meaning: FOODON:02010216
+        is_a: piece(s) of {organism}
+        annotations:
+          parent_class: piece(s) of {organism}
+      piece(s) of {organism} meat (raw):
+        meaning: FOODON:02010217
+        is_a: piece(s) of {organism} meat
+        annotations:
+          parent_class: piece(s) of {organism} meat
+      piece(s) of {organism} meat (boneless):
+        meaning: FOODON:02010222
+        is_a: piece(s) of {organism} meat
+        annotations:
+          parent_class: piece(s) of {organism} meat
+      '{organism} meat (ground)':
+        meaning: FOODON:02010223
+        is_a: piece(s) of {organism} meat (boneless)
+        annotations:
+          parent_class: piece(s) of {organism} meat (boneless)
+      '{organism} meat (ground, raw)':
+        meaning: FOODON:02010224
+        is_a: '{organism} meat (ground)'
+        annotations:
+          parent_class: '{organism} meat (ground)'
+  SeafoodOrganMenu:
+    name: SeafoodOrganMenu
+    title: SeafoodOrganMenu
+    description: Seafood part menu from the FoodOn Animal Tables Menus tab. {organism} and {organism_base}
+      are filled in with the organism's names at compile time.
+    annotations:
+      menu_group: seafood
+    permissible_values:
+      '{organism} organ':
+        meaning: FOODON:00004436
+        annotations:
+          parent_class: piece of {organism}
+      '{organism} organ (raw)':
+        meaning: FOODON:02010058
+        is_a: '{organism} organ'
+        annotations:
+          parent_class: '{organism} organ'
+      '{organism} heart':
+        meaning: FOODON:02010042
+        is_a: '{organism} organ'
+        annotations:
+          parent_class: '{organism} organ'
+      '{organism} heart (raw)':
+        meaning: FOODON:02010059
+        is_a: '{organism} heart'
+        annotations:
+          parent_class: '{organism} heart'
+      '{organism} brain':
+        meaning: FOODON:02010043
+        is_a: '{organism} organ'
+        annotations:
+          parent_class: '{organism} organ'
+      '{organism} brain (raw)':
+        meaning: FOODON:02010060
+        is_a: '{organism} brain'
+        annotations:
+          parent_class: '{organism} brain'
+      '{organism} kidney':
+        meaning: FOODON:02010044
+        is_a: '{organism} organ'
+        annotations:
+          parent_class: '{organism} organ'
+      '{organism} kidney (raw)':
+        meaning: FOODON:02010061
+        is_a: '{organism} kidney'
+        annotations:
+          parent_class: '{organism} kidney'
+      '{organism} liver':
+        meaning: FOODON:02010045
+        is_a: '{organism} organ'
+        annotations:
+          parent_class: '{organism} organ'
+      '{organism} liver (raw)':
+        meaning: FOODON:02010062
+        is_a: '{organism} liver'
+        annotations:
+          parent_class: '{organism} liver'
+      '{organism} roe (fish)':
+        meaning: FOODON:02010003
+        is_a: '{organism} organ'
+        annotations:
+          parent_class: '{organism} roe'
+      '{organism} roe (crustacean)':
+        meaning: FOODON:02010337
+        is_a: '{organism} organ'
+        annotations:
+          parent_class: '{organism} roe'
+      '{organism} roe (raw)':
+        meaning: FOODON:02020000
+        is_a: '{organism} roe (crustacean)'
+        annotations:
+          parent_class: '{organism} roe'
+      '{organism} eye':
+        meaning: FOODON:02010324
+        is_a: '{organism} organ'
+        annotations:
+          parent_class: '{organism} organ'
+      '{organism} eye (raw)':
+        meaning: FOODON:02010327
+        is_a: '{organism} eye'
+        annotations:
+          parent_class: '{organism} eye'
+      '{organism} tentacle':
+        meaning: FOODON:02010336
+        is_a: '{organism} organ'
+        annotations:
+          parent_class: '{organism} organ'
+      '{organism} tentacle (raw)':
+        meaning: FOODON:02010335
+        is_a: '{organism} tentacle'
+        annotations:
+          parent_class: '{organism} tentacle'
+      piece of {organism} organ:
+        meaning: FOODON:02010074
+        annotations:
+          parent_class: piece of {organism}
+      piece of {organism} organ (raw):
+        meaning: FOODON:02010090
+        is_a: piece of {organism} organ
+        annotations:
+          parent_class: piece of {organism} organ
+      piece of {organism} skin:
+        meaning: FOODON:02010075
+        is_a: piece of {organism} organ
+        annotations:
+          parent_class: piece of {organism} organ
+      piece of {organism} skin (raw):
+        meaning: FOODON:02010091
+        is_a: piece of {organism} skin
+        annotations:
+          parent_class: piece of {organism} skin
+  GeneralAnimalMenu:
+    name: GeneralAnimalMenu
+    title: GeneralAnimalMenu
+    description: Animal part menu from the FoodOn Animal Tables Menus tab. {organism} and {organism_base}
+      are filled in with the organism's names at compile time.
+    annotations:
+      menu_group: animal
+    permissible_values:
+      '{organism_base} material':
+        meaning: FOODON:03420164
+        annotations:
+          parent_class: animal material
+          all: true
+      '{organism} food product':
+        meaning: FOODON:00004242
+        annotations:
+          parent_class: animal food product
+      '{organism_base}':
+        meaning: FOODON:00003004
+        annotations:
+          parent_class: animal material
+          all: true
+      '{organism_base} (no species taxon)':
+        meaning: FOODON:00003004
+        annotations:
+          parent_class: animal material
+          all: true
+      live {organism}:
+        meaning: FOODON:02010019
+        annotations:
+          parent_class: '{organism}'
+          all: true
+      '{organism_base} carcass':
+        meaning: FOODON:02010020
+        is_a: '{organism_base}'
+        annotations:
+          parent_class: '{organism_base}'
+          all: true
+      '{organism_base} carcass (raw)':
+        meaning: FOODON:02010021
+        is_a: '{organism_base} carcass'
+        annotations:
+          parent_class: '{organism_base} carcass'
+      piece of {organism_base}:
+        meaning: FOODON:00004332
+        is_a: '{organism_base} material'
+        annotations:
+          parent_class: '{organism_base} material'
+          all: true
+      piece of {organism_base} (raw):
+        meaning: FOODON:02010027
+        is_a: piece of {organism_base}
+        annotations:
+          parent_class: piece of {organism_base}
+      piece of {organism} (with skin):
+        meaning: FOODON:02010028
+        is_a: piece of {organism_base}
+        annotations:
+          parent_class: piece of {organism_base}
+      piece of {organism} (with skin, raw):
+        meaning: FOODON:02010030
+        is_a: piece of {organism} (with skin)
+        annotations:
+          parent_class: piece of {organism} (with skin)
+      piece of {organism} (skinless):
+        meaning: FOODON:02010029
+        is_a: piece of {organism_base}
+        annotations:
+          parent_class: piece of {organism_base}
+      piece of {organism} (skinless, raw):
+        meaning: FOODON:02010031
+        is_a: piece of {organism} (skinless)
+        annotations:
+          parent_class: piece of {organism} (skinless)
+      '{organism_base} processed carcass':
+        meaning: FOODON:02010022
+        is_a: piece of {organism_base}
+        annotations:
+          parent_class: piece of {organism_base}
+      '{organism_base} processed carcass (raw)':
+        meaning: FOODON:02010023
+        is_a: '{organism_base} processed carcass'
+        annotations:
+          parent_class: '{organism_base} processed carcass'
+      '{organism_base} carcass (raw, skinless)':
+        meaning: FOODON:02010024
+        is_a: '{organism_base} processed carcass (raw)'
+        annotations:
+          parent_class: '{organism_base} processed carcass (raw)'
+      '{organism_base} carcass (butchered)':
+        meaning: FOODON:02010025
+        is_a: '{organism_base} processed carcass'
+        annotations:
+          parent_class: '{organism_base} processed carcass'
+      '{organism_base} carcass (butchered, raw)':
+        meaning: FOODON:02010321
+        is_a: '{organism_base} carcass (butchered)'
+        annotations:
+          parent_class: '{organism_base} carcass (butchered)'
+      '{organism_base} carcass (gutted)':
+        meaning: FOODON:02010026
+        is_a: '{organism_base} processed carcass'
+        annotations:
+          parent_class: '{organism_base} processed carcass'
+      '{organism_base} carcass (gutted, raw)':
+        meaning: FOODON:02010322
+        is_a: '{organism_base} carcass (gutted)'
+        annotations:
+          parent_class: '{organism_base} carcass (gutted)'
+      '{organism_base} carcass (with giblets)':
+        meaning: FOODON:02020003
+        is_a: '{organism_base} processed carcass'
+        annotations:
+          parent_class: '{organism_base} processed carcass'
+      '{organism_base} carcass (with giblets, raw)':
+        meaning: FOODON:02020004
+        is_a: '{organism_base} processed carcass'
+        annotations:
+          parent_class: '{organism_base} processed carcass'
+      '{organism_base} carcass (with giblets and neck)':
+        meaning: FOODON:02020005
+        is_a: '{organism_base} processed carcass'
+        annotations:
+          parent_class: '{organism_base} processed carcass'
+      '{organism_base} carcass (with giblets and neck, raw)':
+        meaning: FOODON:02020006
+        is_a: '{organism_base} processed carcass'
+        annotations:
+          parent_class: '{organism_base} processed carcass'
+      '{organism_base} (shell on)':
+        meaning: FOODON:02022094
+        is_a: '{organism_base}'
+        annotations:
+          parent_class: '{organism_base}'
+        comments:
+        - DESTINED FOR SEAFOOD
+      '{organism_base} (shell on, raw)':
+        meaning: FOODON:02022095
+        is_a: '{organism_base} (shell on)'
+        annotations:
+          parent_class: '{organism_base} (shell on)'
+        comments:
+        - DESTINED FOR SEAFOOD
+      '{organism_base} (shell off)':
+        meaning: FOODON:02010325
+        is_a: piece of {organism_base}
+        annotations:
+          parent_class: piece of {organism_base}
+        comments:
+        - DESTINED FOR SEAFOOD
+      '{organism_base} (shell off, raw)':
+        meaning: FOODON:02010326
+        is_a: '{organism_base} (shell off)'
+        annotations:
+          parent_class: '{organism_base} (shell off)'
+        comments:
+        - DESTINED FOR SEAFOOD
+      '{organism} egg':
+        meaning: FOODON:02010002
+        annotations:
+          parent_class: embryonic structure
+      '{organism} egg (raw)':
+        meaning: FOODON:02010004
+        is_a: '{organism} egg'
+        annotations:
+          parent_class: '{organism} egg'
+      '{organism} egg (shell on)':
+        meaning: FOODON:02010005
+        is_a: '{organism} egg'
+        annotations:
+          parent_class: animal egg (shell on)|{organism} egg
+      '{organism} egg (shell on, raw)':
+        meaning: FOODON:02010006
+        is_a: '{organism} egg (shell on)'
+        annotations:
+          parent_class: '{organism} egg (shell on)'
+      '{organism} roe':
+        meaning: FOODON:02010003
+        is_a: '{organism} egg'
+        annotations:
+          parent_class: animal egg
+        comments:
+        - DESTINED FOR SEAFOOD
+      '{organism} roe (raw)':
+        meaning: FOODON:02020000
+        is_a: '{organism} roe'
+        annotations:
+          parent_class: '{organism} roe'
+        comments:
+        - DESTINED FOR SEAFOOD
+      '{organism_base} substance':
+        meaning: FOODON:02010001
+        is_a: '{organism_base} material'
+        annotations:
+          parent_class: '{organism_base} material|organism substance'
+      '{organism} egg white':
+        meaning: FOODON:02020001
+        is_a: '{organism_base} substance'
+        annotations:
+          parent_class: '{organism} substance'
+      '{organism} egg white (raw)':
+        meaning: FOODON:02020002
+        is_a: '{organism} egg white'
+        annotations:
+          parent_class: '{organism} egg white'
+      '{organism} egg yolk':
+        meaning: FOODON:02010009
+        is_a: '{organism_base} substance'
+        annotations:
+          parent_class: '{organism} substance'
+      '{organism} egg yolk (raw)':
+        meaning: FOODON:02010010
+        is_a: '{organism} egg yolk'
+        annotations:
+          parent_class: '{organism} egg yolk'
+      '{organism} eggshell':
+        meaning: FOODON:02010011
+        is_a: '{organism_base} substance'
+        annotations:
+          parent_class: '{organism} substance'
+      '{organism} milk':
+        meaning: FOODON:02010012
+        is_a: '{organism_base} substance'
+        annotations:
+          parent_class: '{organism_base} substance'
+      '{organism} milk (raw)':
+        meaning: FOODON:02010013
+        is_a: '{organism} milk'
+        annotations:
+          parent_class: '{organism} milk'
+      '{organism} blood':
+        meaning: FOODON:02010014
+        is_a: '{organism_base} substance'
+        annotations:
+          parent_class: '{organism_base} substance'
+      '{organism} blood (raw)':
+        meaning: FOODON:02010015
+        is_a: '{organism} blood'
+        annotations:
+          parent_class: '{organism} blood'
+  AnimalAnatomyMenu:
+    name: AnimalAnatomyMenu
+    title: AnimalAnatomyMenu
+    description: Animal part menu from the FoodOn Animal Tables Menus tab. {organism} and {organism_base}
+      are filled in with the organism's names at compile time.
+    annotations:
+      menu_group: animal
+    permissible_values:
+      '{organism} thigh':
+        meaning: FOODON:02010123
+        annotations:
+          parent_class: piece of {organism} meat
+      '{organism} thigh (raw)':
+        meaning: FOODON:02010138
+        is_a: '{organism} thigh'
+        annotations:
+          parent_class: '{organism} thigh'
+      '{organism} thigh (skinless)':
+        meaning: FOODON:02010153
+        is_a: '{organism} thigh'
+        annotations:
+          parent_class: '{organism} thigh'
+      '{organism} thigh (skinless, raw)':
+        meaning: FOODON:02020011
+        is_a: '{organism} thigh (skinless)'
+        annotations:
+          parent_class: '{organism} thigh (skinless)'
+      '{organism} thigh (skinless, with bone)':
+        meaning: FOODON:02010154
+        is_a: '{organism} thigh (skinless)'
+        annotations:
+          parent_class: '{organism} thigh (skinless)'
+      '{organism} thigh (skinless, boneless)':
+        meaning: FOODON:02020012
+        is_a: '{organism} thigh (skinless)'
+        annotations:
+          parent_class: '{organism} thigh (skinless)'
+      '{organism} thigh (skinless, boneless, raw)':
+        meaning: FOODON:02020013
+        is_a: '{organism} thigh (skinless, boneless)'
+        annotations:
+          parent_class: '{organism} thigh (skinless, boneless)'
+      '{organism} thigh (with skin)':
+        meaning: FOODON:02010155
+        is_a: '{organism} thigh'
+        annotations:
+          parent_class: '{organism} thigh'
+      '{organism} thigh (with skin, raw)':
+        meaning: FOODON:02020014
+        is_a: '{organism} thigh (with skin)'
+        annotations:
+          parent_class: '{organism} thigh (with skin)'
+      '{organism} thigh (with skin, with bone)':
+        meaning: FOODON:02010156
+        is_a: '{organism} thigh (with skin)'
+        annotations:
+          parent_class: '{organism} thigh (with skin)'
+      '{organism} breast':
+        meaning: FOODON:02010124
+        annotations:
+          parent_class: piece of {organism} meat
+      '{organism} breast (raw)':
+        meaning: FOODON:02010139
+        is_a: '{organism} breast'
+        annotations:
+          parent_class: '{organism} breast'
+      '{organism} breast (skinless)':
+        meaning: FOODON:02020015
+        is_a: '{organism} breast'
+        annotations:
+          parent_class: '{organism} breast'
+      '{organism} breast (skinless, raw)':
+        meaning: FOODON:02020016
+        is_a: '{organism} breast (skinless)'
+        annotations:
+          parent_class: '{organism} breast (skinless)'
+      '{organism} breast (with skin)':
+        meaning: FOODON:02020017
+        is_a: '{organism} breast'
+        annotations:
+          parent_class: '{organism} breast'
+      '{organism} breast (with skin, raw)':
+        meaning: FOODON:02020018
+        is_a: '{organism} breast (with skin)'
+        annotations:
+          parent_class: '{organism} breast (with skin)'
+      '{organism} breast (skinless, boneless)':
+        meaning: FOODON:02020019
+        is_a: '{organism} breast (skinless)'
+        annotations:
+          parent_class: '{organism} breast (skinless)'
+      '{organism} breast (skinless, boneless, raw)':
+        meaning: FOODON:02020020
+        is_a: '{organism} breast (skinless, boneless)'
+        annotations:
+          parent_class: '{organism} breast (skinless, boneless)'
+      '{organism} breast (bone-in)':
+        meaning: FOODON:02022209
+        is_a: '{organism} breast'
+        annotations:
+          parent_class: '{organism} breast'
+      '{organism} breast (bone-in, raw)':
+        meaning: FOODON:02022210
+        is_a: '{organism} breast (bone-in)'
+        annotations:
+          parent_class: '{organism} breast (bone-in)'
+      '{organism} drumstick':
+        meaning: FOODON:02010125
+        annotations:
+          parent_class: piece of {organism} meat
+      '{organism} drumstick (raw)':
+        meaning: FOODON:02010140
+        is_a: '{organism} drumstick'
+        annotations:
+          parent_class: '{organism} drumstick'
+      '{organism} drumstick (skinless)':
+        meaning: FOODON:02020021
+        is_a: '{organism} drumstick'
+        annotations:
+          parent_class: '{organism} drumstick'
+      '{organism} drumstick (skinless, raw)':
+        meaning: FOODON:02020022
+        is_a: '{organism} drumstick (skinless)'
+        annotations:
+          parent_class: '{organism} drumstick (skinless)'
+      '{organism} drumstick (with skin)':
+        meaning: FOODON:02020023
+        is_a: '{organism} drumstick'
+        annotations:
+          parent_class: '{organism} drumstick'
+      '{organism} drumstick (with skin, raw)':
+        meaning: FOODON:02020024
+        is_a: '{organism} drumstick (with skin)'
+        annotations:
+          parent_class: '{organism} drumstick (with skin)'
+      '{organism} wing':
+        meaning: FOODON:02010126
+        annotations:
+          parent_class: piece of {organism} meat
+      '{organism} wing (raw)':
+        meaning: FOODON:02010141
+        is_a: '{organism} wing'
+        annotations:
+          parent_class: '{organism} wing'
+      '{organism} wing (skinless)':
+        meaning: FOODON:02020025
+        is_a: '{organism} wing'
+        annotations:
+          parent_class: '{organism} wing'
+      '{organism} wing (skinless, raw)':
+        meaning: FOODON:02020026
+        is_a: '{organism} wing (skinless)'
+        annotations:
+          parent_class: '{organism} wing (skinless)'
+      '{organism} wing (with skin)':
+        meaning: FOODON:02020027
+        is_a: '{organism} wing'
+        annotations:
+          parent_class: '{organism} wing'
+      '{organism} wing (with skin, raw)':
+        meaning: FOODON:02020028
+        is_a: '{organism} wing (with skin)'
+        annotations:
+          parent_class: '{organism} wing (with skin)'
+      '{organism} leg':
+        meaning: FOODON:02010130
+        annotations:
+          parent_class: piece of {organism} meat
+      '{organism} leg (raw)':
+        meaning: FOODON:02010145
+        is_a: '{organism} leg'
+        annotations:
+          parent_class: '{organism} leg'
+      '{organism} leg (skinless)':
+        meaning: FOODON:02020029
+        is_a: '{organism} leg'
+        annotations:
+          parent_class: '{organism} leg'
+      '{organism} leg (skinless, raw)':
+        meaning: FOODON:02020030
+        is_a: '{organism} leg (skinless)'
+        annotations:
+          parent_class: '{organism} leg (skinless)'
+      '{organism} leg (with skin)':
+        meaning: FOODON:02020031
+        is_a: '{organism} leg'
+        annotations:
+          parent_class: '{organism} leg'
+      '{organism} leg (with skin, raw)':
+        meaning: FOODON:02020032
+        is_a: '{organism} leg (with skin)'
+        annotations:
+          parent_class: '{organism} leg (with skin)'
+      '{organism} neck':
+        meaning: FOODON:02010128
+        annotations:
+          parent_class: piece of {organism} meat
+      '{organism} neck (raw)':
+        meaning: FOODON:02010143
+        is_a: '{organism} neck'
+        annotations:
+          parent_class: '{organism} neck'
+      '{organism} back':
+        meaning: FOODON:02010129
+        annotations:
+          parent_class: piece of {organism} meat
+      '{organism} back (raw)':
+        meaning: FOODON:02010144
+        is_a: '{organism} back'
+        annotations:
+          parent_class: '{organism} back'
+      '{organism} foot':
+        meaning: FOODON:02010127
+        annotations:
+          parent_class: piece of {organism} meat
+      '{organism} foot (raw)':
+        meaning: FOODON:02010142
+        is_a: '{organism} foot'
+        annotations:
+          parent_class: '{organism} foot'
+      '{organism} fat':
+        meaning: FOODON:02010033
+        annotations:
+          parent_class: piece of {organism_base}
+      '{organism} fat (raw)':
+        meaning: FOODON:02010036
+        is_a: '{organism} fat'
+        annotations:
+          parent_class: '{organism} fat'
+      '{organism} external fat':
+        meaning: FOODON:02010034
+        is_a: '{organism} fat'
+        annotations:
+          parent_class: '{organism} fat'
+      '{organism} external fat (raw)':
+        meaning: FOODON:02010037
+        is_a: '{organism} external fat'
+        annotations:
+          parent_class: '{organism} external fat'
+      '{organism} seam fat':
+        meaning: FOODON:02010035
+        is_a: '{organism} fat'
+        annotations:
+          parent_class: '{organism} fat'
+      '{organism} seam fat (raw)':
+        meaning: FOODON:02010038
+        is_a: '{organism} seam fat'
+        annotations:
+          parent_class: '{organism} seam fat'
+      '{organism} blubber':
+        meaning: FOODON:02010039
+        is_a: '{organism} fat'
+        annotations:
+          parent_class: piece of {organism_base}
+        comments:
+        - DESTINED FOR SEAFOOD?
+  ButcheryMenu:
+    name: ButcheryMenu
+    title: ButcheryMenu
+    description: Animal part menu from the FoodOn Animal Tables Menus tab. {organism} and {organism_base}
+      are filled in with the organism's names at compile time.
+    annotations:
+      menu_group: animal
+    permissible_values:
+      butchery cut of {organism}:
+        meaning: FOODON:03530146
+        annotations:
+          parent_class: piece of {organism_base}
+          all: true
+      butchery cut of {organism} (raw):
+        meaning: FOODON:02010306
+        is_a: butchery cut of {organism}
+        annotations:
+          parent_class: butchery cut of {organism}
+      '{organism} muscle tissue cut':
+        meaning: FOODON:02010032
+        is_a: butchery cut of {organism}
+        annotations:
+          parent_class: piece of {organism_base}
+      '{organism} primal cut':
+        meaning: FOODON:00001567
+        is_a: butchery cut of {organism}
+        annotations:
+          parent_class: butchery cut of {organism}
+      '{organism} primal cut (raw)':
+        meaning: FOODON:02010307
+        is_a: '{organism} primal cut'
+        annotations:
+          parent_class: '{organism} primal cut'
+      '{organism} sub-primal cut':
+        meaning: FOODON:00004337
+        is_a: butchery cut of {organism}
+        annotations:
+          parent_class: butchery cut of {organism}
+      '{organism} sub-primal cut (raw)':
+        meaning: FOODON:02010308
+        is_a: '{organism} sub-primal cut'
+        annotations:
+          parent_class: '{organism} sub-primal cut'
+      '{organism} retail cut':
+        meaning: FOODON:00004338
+        is_a: butchery cut of {organism}
+        annotations:
+          parent_class: butchery cut of {organism}
+      '{organism} retail cut (raw)':
+        meaning: FOODON:02010309
+        is_a: '{organism} retail cut'
+        annotations:
+          parent_class: '{organism} retail cut'
+      '{organism} steak':
+        meaning: FOODON:02010310
+        is_a: '{organism} retail cut'
+        annotations:
+          parent_class: '{organism} retail cut'
+      '{organism} steak (raw)':
+        meaning: FOODON:02010311
+        is_a: '{organism} steak'
+        annotations:
+          parent_class: '{organism} steak'
+      '{organism} roast':
+        meaning: FOODON:02010312
+        is_a: '{organism} retail cut'
+        annotations:
+          parent_class: '{organism} retail cut'
+      '{organism} roast (raw)':
+        meaning: FOODON:02010313
+        is_a: '{organism} roast'
+        annotations:
+          parent_class: '{organism} roast'
+      '{organism} roast (boneless)':
+        meaning: FOODON:02010314
+        is_a: '{organism} roast'
+        annotations:
+          parent_class: '{organism} roast'
+      '{organism} roast (boneless, raw)':
+        meaning: FOODON:02010315
+        is_a: '{organism} roast (boneless)'
+        annotations:
+          parent_class: '{organism} roast (boneless)'
+      '{organism} roast (boneless, seasoned, fresh frozen)':
+        meaning: FOODON:02020036
+        is_a: '{organism} roast (boneless)'
+        annotations:
+          parent_class: '{organism} roast (boneless)'
+        comments:
+        - TOO SPECIFIC?
+      '{organism} chop':
+        meaning: FOODON:02010317
+        is_a: '{organism} retail cut'
+        annotations:
+          parent_class: '{organism} retail cut'
+      '{organism} chop (raw)':
+        meaning: FOODON:02010318
+        is_a: '{organism} chop'
+        annotations:
+          parent_class: '{organism} chop'
+      '{organism} chop (boneless)':
+        meaning: FOODON:02010319
+        is_a: '{organism} chop'
+        annotations:
+          parent_class: '{organism} chop'
+      '{organism} chop (boneless, raw)':
+        meaning: FOODON:02010320
+        is_a: '{organism} chop (boneless)'
+        annotations:
+          parent_class: '{organism} chop (boneless)'
+      piece of {organism} meat:
+        meaning: FOODON:02010107
+        annotations:
+          parent_class: piece of {organism_base}
+          all: true
+      piece of {organism} meat (raw):
+        meaning: FOODON:02010108
+        is_a: piece of {organism} meat
+        annotations:
+          parent_class: piece of {organism} meat
+      piece of {organism} meat (skinless):
+        meaning: FOODON:02010109
+        is_a: piece of {organism} meat
+        annotations:
+          parent_class: piece of {organism} meat
+      piece of {organism} meat (skinless, raw):
+        meaning: FOODON:02010110
+        is_a: piece of {organism} meat (skinless)
+        annotations:
+          parent_class: piece of {organism} meat (skinless)
+      piece of {organism} meat (with skin):
+        meaning: FOODON:02010111
+        is_a: piece of {organism} meat
+        annotations:
+          parent_class: piece of {organism} meat
+      piece of {organism} meat (with skin, raw):
+        meaning: FOODON:02010112
+        is_a: piece of {organism} meat (with skin)
+        annotations:
+          parent_class: piece of {organism} meat (with skin)
+      piece of {organism} meat (with bone):
+        meaning: FOODON:02010116
+        is_a: piece of {organism} meat
+        annotations:
+          parent_class: piece of {organism} meat
+      piece of {organism} meat (with bone, raw):
+        meaning: FOODON:02010117
+        is_a: piece of {organism} meat (with bone)
+        annotations:
+          parent_class: piece of {organism} meat (with bone)
+      piece of {organism} meat (boneless):
+        meaning: FOODON:02010113
+        is_a: piece of {organism} meat
+        annotations:
+          parent_class: piece of {organism} meat
+      piece of {organism} meat (boneless, raw):
+        meaning: FOODON:02020009
+        is_a: piece of {organism} meat (boneless)
+        annotations:
+          parent_class: piece of {organism} meat (boneless)
+      piece of {organism} meat (cubed):
+        meaning: FOODON:02010114
+        is_a: piece of {organism} meat (boneless)
+        annotations:
+          parent_class: piece of {organism} meat (boneless)
+      piece of {organism} meat (cubed, raw):
+        meaning: FOODON:02010115
+        is_a: piece of {organism} meat (cubed)
+        annotations:
+          parent_class: piece of {organism} meat (cubed)
+      piece of {organism} meat (deboned):
+        meaning: FOODON:02010118
+        is_a: piece of {organism} meat (boneless)
+        annotations:
+          parent_class: piece of {organism} meat (boneless)
+      piece of {organism} meat (deboned, raw):
+        meaning: FOODON:02020010
+        is_a: piece of {organism} meat (deboned)
+        annotations:
+          parent_class: piece of {organism} meat (deboned)
+      piece of {organism} meat (mechanically deboned):
+        meaning: FOODON:02010119
+        is_a: piece of {organism} meat (deboned)
+        annotations:
+          parent_class: piece of {organism} meat (deboned)
+      piece of {organism} meat (mechanically deboned, raw):
+        meaning: FOODON:02010120
+        is_a: piece of {organism} meat (mechanically deboned)
+        annotations:
+          parent_class: piece of {organism} meat (mechanically deboned)
+      piece of {organism} meat (mechanically deboned, with skin, raw):
+        meaning: FOODON:02010121
+        is_a: piece of {organism} meat (mechanically deboned)
+        annotations:
+          parent_class: piece of {organism} meat (mechanically deboned)
+      piece of {organism} meat (mechanically deboned, skinless, raw):
+        meaning: FOODON:02010122
+        is_a: piece of {organism} meat (mechanically deboned)
+        annotations:
+          parent_class: piece of {organism} meat (mechanically deboned)
+      '{organism} fillet':
+        meaning: FOODON:02010016
+        is_a: butchery cut of {organism}
+        annotations:
+          parent_class: butchery cut of {organism}
+      '{organism} fillet (raw)':
+        meaning: FOODON:02010017
+        is_a: '{organism} fillet'
+        annotations:
+          parent_class: '{organism} fillet'
+      '{organism} fillet (skinless)':
+        meaning: FOODON:02021802
+        is_a: '{organism} fillet'
+        annotations:
+          parent_class: '{organism} fillet'
+      '{organism} fillet (skinless, raw)':
+        meaning: FOODON:02021803
+        is_a: '{organism} fillet (skinless)'
+        annotations:
+          parent_class: '{organism} fillet (skinless)'
+      '{organism} fillet (with skin)':
+        meaning: FOODON:02021805
+        is_a: '{organism} fillet'
+        annotations:
+          parent_class: '{organism} fillet'
+      '{organism} fillet (with skin, raw)':
+        meaning: FOODON:02021806
+        is_a: '{organism} fillet (with skin)'
+        annotations:
+          parent_class: '{organism} fillet (with skin)'
+      piece of dark {organism} meat:
+        meaning: FOODON:02010203
+        is_a: piece of {organism} meat
+        annotations:
+          parent_class: piece of {organism} meat
+      piece of dark {organism} meat (raw):
+        meaning: FOODON:02010204
+        is_a: piece of dark {organism} meat
+        annotations:
+          parent_class: piece of dark {organism} meat
+      piece of dark {organism} meat (with skin):
+        meaning: FOODON:02010205
+        is_a: piece of dark {organism} meat
+        annotations:
+          parent_class: piece of dark {organism} meat
+      piece of dark {organism} meat (with skin, raw):
+        meaning: FOODON:02010206
+        is_a: piece of {organism} meat (with skin)
+        annotations:
+          parent_class: piece of {organism} meat (with skin)
+      piece of dark {organism} meat (skinless):
+        meaning: FOODON:02010207
+        is_a: piece of dark {organism} meat
+        annotations:
+          parent_class: piece of dark {organism} meat
+      piece of dark {organism} meat (skinless, raw):
+        meaning: FOODON:02010208
+        is_a: piece of dark {organism} meat (skinless)
+        annotations:
+          parent_class: piece of dark {organism} meat (skinless)
+      piece of light {organism} meat:
+        meaning: FOODON:02010209
+        is_a: piece of {organism} meat
+        annotations:
+          parent_class: piece of {organism} meat
+      piece of light {organism} meat (raw):
+        meaning: FOODON:02010210
+        is_a: piece of light {organism} meat
+        annotations:
+          parent_class: piece of light {organism} meat
+      piece of light {organism} meat (with skin):
+        meaning: FOODON:02010211
+        is_a: piece of light {organism} meat
+        annotations:
+          parent_class: piece of light {organism} meat
+      piece of light {organism} meat (with skin, raw):
+        meaning: FOODON:02010212
+        is_a: piece of light {organism} meat (with skin)
+        annotations:
+          parent_class: piece of light {organism} meat (with skin)
+      piece of light {organism} meat (skinless):
+        meaning: FOODON:02010213
+        is_a: piece of light {organism} meat
+        annotations:
+          parent_class: piece of light {organism} meat
+      piece of light {organism} meat (skinless, raw):
+        meaning: FOODON:02010214
+        is_a: piece of light {organism} meat (skinless)
+        annotations:
+          parent_class: piece of light {organism} meat (skinless)
+      piece(s) of {organism_base}:
+        meaning: FOODON:00004335
+        annotations:
+          parent_class: '{organism_base} material'
+          all: true
+      piece(s) of {organism_base} (raw):
+        meaning: FOODON:02010328
+        is_a: piece(s) of {organism_base}
+        annotations:
+          parent_class: piece(s) of {organism_base}
+      piece(s) of {organism} meat:
+        meaning: FOODON:02010216
+        is_a: piece(s) of {organism_base}
+        annotations:
+          parent_class: piece(s) of {organism_base}
+          all: true
+      piece(s) of {organism} meat (raw):
+        meaning: FOODON:02010217
+        is_a: piece(s) of {organism} meat
+        annotations:
+          parent_class: piece(s) of {organism} meat
+      piece(s) of {organism} meat (frozen):
+        meaning: FOODON:02010231
+        is_a: piece(s) of {organism} meat
+        annotations:
+          parent_class: piece(s) of {organism} meat
+      piece(s) of {organism} meat (with skin):
+        meaning: FOODON:02010218
+        is_a: piece(s) of {organism} meat
+        annotations:
+          parent_class: piece(s) of {organism} meat
+      piece(s) of {organism} meat (skinless):
+        meaning: FOODON:02010219
+        is_a: piece(s) of {organism} meat
+        annotations:
+          parent_class: piece(s) of {organism} meat
+      piece(s) of {organism} meat (skinless, raw):
+        meaning: FOODON:02010220
+        is_a: piece(s) of {organism} meat (skinless)
+        annotations:
+          parent_class: piece(s) of {organism} meat (skinless)
+      piece(s) of {organism} meat (with skin, raw):
+        meaning: FOODON:02010221
+        is_a: piece(s) of {organism} meat (with skin)
+        annotations:
+          parent_class: piece(s) of {organism} meat (with skin)
+      piece(s) of {organism} meat (boneless):
+        meaning: FOODON:02010222
+        is_a: piece(s) of {organism} meat
+        annotations:
+          parent_class: piece(s) of {organism} meat
+      piece(s) of {organism} meat (deboned):
+        meaning: FOODON:02010226
+        is_a: piece(s) of {organism} meat (boneless)
+        annotations:
+          parent_class: piece(s) of {organism} meat (boneless)
+      piece(s) of {organism} meat (deboned, raw):
+        meaning: FOODON:02010227
+        is_a: piece(s) of {organism} meat (deboned)
+        annotations:
+          parent_class: piece(s) of {organism} meat (deboned)
+      piece(s) of {organism} meat (mechanically deboned):
+        meaning: FOODON:02010228
+        is_a: piece(s) of {organism} meat (deboned)
+        annotations:
+          parent_class: piece(s) of {organism} meat (deboned)
+      piece(s) of {organism} meat (mechanically deboned, raw):
+        meaning: FOODON:02010229
+        is_a: piece(s) of {organism} meat (mechanically deboned)
+        annotations:
+          parent_class: piece(s) of {organism} meat (mechanically deboned)
+      '{organism} meat (ground)':
+        meaning: FOODON:02010223
+        is_a: piece(s) of {organism} meat (boneless)
+        annotations:
+          parent_class: piece(s) of {organism} meat (boneless)
+      '{organism} meat (ground, raw)':
+        meaning: FOODON:02010224
+        is_a: '{organism} meat (ground)'
+        annotations:
+          parent_class: '{organism} meat (ground)'
+      '{organism} meat (ground, fresh frozen)':
+        meaning: FOODON:02020033
+        is_a: '{organism} meat (ground)'
+        annotations:
+          parent_class: '{organism} meat (ground)'
+      '{organism} meat (minced)':
+        meaning: FOODON:02010233
+        is_a: piece(s) of {organism} meat (boneless)
+        annotations:
+          parent_class: piece(s) of {organism} meat (boneless)
+      '{organism} meat (minced, raw)':
+        meaning: FOODON:02020034
+        is_a: '{organism} meat (minced)'
+        annotations:
+          parent_class: '{organism} meat (minced)'
+      '{organism} meat (ground, lean)':
+        meaning: FOODON:02010236
+        is_a: '{organism} meat (minced)'
+        annotations:
+          parent_class: '{organism} meat (minced)'
+      '{organism} meat (ground, extra lean)':
+        meaning: FOODON:02020035
+        is_a: '{organism} meat (minced)'
+        annotations:
+          parent_class: '{organism} meat (minced)'
+      '{organism} meat (ground, medium)':
+        meaning: FOODON:02010238
+        is_a: '{organism} meat (minced)'
+        annotations:
+          parent_class: '{organism} meat (minced)'
+      '{organism} meat (ground, regular)':
+        meaning: FOODON:02010239
+        is_a: '{organism} meat (minced)'
+        annotations:
+          parent_class: '{organism} meat (minced)'
+      '{organism} meat (ground, sirloin)':
+        meaning: FOODON:02010240
+        is_a: '{organism} meat (minced)'
+        annotations:
+          parent_class: '{organism} meat (minced)'
+  AnimalOrganMenu:
+    name: AnimalOrganMenu
+    title: AnimalOrganMenu
+    description: Animal part menu from the FoodOn Animal Tables Menus tab. {organism} and {organism_base}
+      are filled in with the organism's names at compile time.
+    annotations:
+      menu_group: animal
+    permissible_values:
+      '{organism} organ':
+        meaning: FOODON:00004436
+        annotations:
+          parent_class: piece of {organism_base}
+          all: true
+      '{organism} organ (raw)':
+        meaning: FOODON:02010058
+        is_a: '{organism} organ'
+        annotations:
+          parent_class: '{organism} organ'
+      '{organism} eye':
+        meaning: FOODON:02010324
+        is_a: '{organism} organ'
+        annotations:
+          parent_class: '{organism} organ'
+      '{organism} eye (raw)':
+        meaning: FOODON:02010327
+        is_a: '{organism} eye'
+        annotations:
+          parent_class: '{organism} eye'
+      '{organism} heart':
+        meaning: FOODON:02010042
+        is_a: '{organism} organ'
+        annotations:
+          parent_class: '{organism} organ'
+      '{organism} heart (raw)':
+        meaning: FOODON:02010059
+        is_a: '{organism} heart'
+        annotations:
+          parent_class: '{organism} heart'
+      '{organism} brain':
+        meaning: FOODON:02010043
+        is_a: '{organism} organ'
+        annotations:
+          parent_class: '{organism} organ'
+      '{organism} brain (raw)':
+        meaning: FOODON:02010060
+        is_a: '{organism} brain'
+        annotations:
+          parent_class: '{organism} brain'
+      '{organism} kidney':
+        meaning: FOODON:02010044
+        is_a: '{organism} organ'
+        annotations:
+          parent_class: '{organism} organ'
+      '{organism} kidney (raw)':
+        meaning: FOODON:02010061
+        is_a: '{organism} kidney'
+        annotations:
+          parent_class: '{organism} kidney'
+      '{organism} liver':
+        meaning: FOODON:02010045
+        is_a: '{organism} organ'
+        annotations:
+          parent_class: '{organism} organ'
+      '{organism} liver (raw)':
+        meaning: FOODON:02010062
+        is_a: '{organism} liver'
+        annotations:
+          parent_class: '{organism} liver'
+      '{organism} spleen':
+        meaning: FOODON:02010046
+        is_a: '{organism} organ'
+        annotations:
+          parent_class: '{organism} organ'
+      '{organism} spleen (raw)':
+        meaning: FOODON:02010063
+        is_a: '{organism} spleen'
+        annotations:
+          parent_class: '{organism} spleen'
+      '{organism} lung':
+        meaning: FOODON:02010047
+        is_a: '{organism} organ'
+        annotations:
+          parent_class: '{organism} organ'
+      '{organism} lung (raw)':
+        meaning: FOODON:02010064
+        is_a: '{organism} lung'
+        annotations:
+          parent_class: '{organism} lung'
+      '{organism} gizzard':
+        meaning: FOODON:02010048
+        is_a: '{organism} organ'
+        annotations:
+          parent_class: '{organism} organ'
+      '{organism} gizzard (raw)':
+        meaning: FOODON:02010065
+        is_a: '{organism} gizzard'
+        annotations:
+          parent_class: '{organism} gizzard'
+      '{organism} tongue':
+        meaning: FOODON:02010049
+        is_a: '{organism} organ'
+        annotations:
+          parent_class: '{organism} organ'
+      '{organism} tongue (raw)':
+        meaning: FOODON:02010066
+        is_a: '{organism} tongue'
+        annotations:
+          parent_class: '{organism} tongue'
+      '{organism} rectum':
+        meaning: FOODON:02010050
+        is_a: '{organism} organ'
+        annotations:
+          parent_class: '{organism} organ'
+      '{organism} rectum (raw)':
+        meaning: FOODON:02020007
+        is_a: '{organism} rectum'
+        annotations:
+          parent_class: '{organism} rectum'
+      '{organism} thymus':
+        meaning: FOODON:02010051
+        is_a: '{organism} organ'
+        annotations:
+          parent_class: '{organism} organ'
+      '{organism} thymus (raw)':
+        meaning: FOODON:02010067
+        is_a: '{organism} thymus'
+        annotations:
+          parent_class: '{organism} thymus'
+      '{organism} pancreas':
+        meaning: FOODON:02010052
+        is_a: '{organism} organ'
+        annotations:
+          parent_class: '{organism} organ'
+      '{organism} pancreas (raw)':
+        meaning: FOODON:02010068
+        is_a: '{organism} pancreas'
+        annotations:
+          parent_class: '{organism} pancreas'
+      '{organism} ovary':
+        meaning: FOODON:02010053
+        is_a: '{organism} organ'
+        annotations:
+          parent_class: '{organism} organ'
+      '{organism} ovary (raw)':
+        meaning: FOODON:02010069
+        is_a: '{organism} ovary'
+        annotations:
+          parent_class: '{organism} ovary'
+      '{organism} testicle':
+        meaning: FOODON:02010054
+        is_a: '{organism} organ'
+        annotations:
+          parent_class: '{organism} organ'
+      '{organism} testicle (raw)':
+        meaning: FOODON:02010070
+        is_a: '{organism} testicle'
+        annotations:
+          parent_class: '{organism} testicle'
+      '{organism} stomach':
+        meaning: FOODON:02010055
+        is_a: '{organism} organ'
+        annotations:
+          parent_class: '{organism} organ'
+      '{organism} stomach (raw)':
+        meaning: FOODON:02010071
+        is_a: '{organism} stomach'
+        annotations:
+          parent_class: '{organism} stomach'
+      '{organism} ear':
+        meaning: FOODON:02010056
+        is_a: '{organism} organ'
+        annotations:
+          parent_class: '{organism} organ'
+      '{organism} ear (raw)':
+        meaning: FOODON:02010072
+        is_a: '{organism} ear'
+        annotations:
+          parent_class: '{organism} ear'
+      '{organism} small intestine':
+        meaning: FOODON:02010057
+        is_a: '{organism} organ'
+        annotations:
+          parent_class: '{organism} organ'
+      '{organism} small intestine (raw)':
+        meaning: FOODON:02010073
+        is_a: '{organism} small intestine'
+        annotations:
+          parent_class: '{organism} small intestine'
+      '{organism} ruminant reticulum':
+        meaning: FOODON:02010131
+        is_a: '{organism} organ'
+        annotations:
+          parent_class: '{organism} organ'
+      '{organism} ruminant reticulum (raw)':
+        meaning: FOODON:02010146
+        is_a: '{organism} ruminant reticulum'
+        annotations:
+          parent_class: '{organism} ruminant reticulum'
+      '{organism} rumen':
+        meaning: FOODON:02010132
+        is_a: '{organism} organ'
+        annotations:
+          parent_class: '{organism} organ'
+      '{organism} rumen (raw)':
+        meaning: FOODON:02010147
+        is_a: '{organism} rumen'
+        annotations:
+          parent_class: '{organism} rumen'
+      '{organism} oviduct':
+        meaning: FOODON:02010133
+        is_a: '{organism} organ'
+        annotations:
+          parent_class: '{organism} organ'
+      '{organism} oviduct (raw)':
+        meaning: FOODON:02010148
+        is_a: '{organism} oviduct'
+        annotations:
+          parent_class: '{organism} oviduct'
+      '{organism} trachea':
+        meaning: FOODON:02010134
+        is_a: '{organism} organ'
+        annotations:
+          parent_class: '{organism} organ'
+      '{organism} trachea (raw)':
+        meaning: FOODON:02010149
+        is_a: '{organism} trachea'
+        annotations:
+          parent_class: '{organism} trachea'
+      '{organism} parotid gland':
+        meaning: FOODON:02010135
+        is_a: '{organism} organ'
+        annotations:
+          parent_class: '{organism} organ'
+      '{organism} parotid gland (raw)':
+        meaning: FOODON:02010150
+        is_a: '{organism} parotid gland'
+        annotations:
+          parent_class: '{organism} parotid gland'
+      '{organism} sublingual gland':
+        meaning: FOODON:02010136
+        is_a: '{organism} organ'
+        annotations:
+          parent_class: '{organism} organ'
+      '{organism} sublingual gland (raw)':
+        meaning: FOODON:02010151
+        is_a: '{organism} sublingual gland'
+        annotations:
+          parent_class: '{organism} sublingual gland'
+      '{organism} tail':
+        meaning: FOODON:02010137
+        is_a: '{organism} organ'
+        annotations:
+          parent_class: '{organism} organ'
+      '{organism} tail (raw)':
+        meaning: FOODON:02010152
+        is_a: '{organism} tail'
+        annotations:
+          parent_class: '{organism} tail'
+      piece of {organism} organ:
+        meaning: FOODON:02010074
+        annotations:
+          parent_class: piece of {organism_base}
+      piece of {organism} organ (raw):
+        meaning: FOODON:02010090
+        is_a: piece of {organism} organ
+        annotations:
+          parent_class: piece of {organism} organ
+      piece of {organism} skin:
+        meaning: FOODON:02010075
+        is_a: piece of {organism} organ
+        annotations:
+          parent_class: piece of {organism} organ
+      piece of {organism} skin (raw):
+        meaning: FOODON:02010091
+        is_a: piece of {organism} skin
+        annotations:
+          parent_class: piece of {organism} skin
+      piece of {organism} heart:
+        meaning: FOODON:02010076
+        is_a: piece of {organism} organ
+        annotations:
+          parent_class: piece of {organism} organ
+      piece of {organism} heart (raw):
+        meaning: FOODON:02020008
+        is_a: piece of {organism} heart
+        annotations:
+          parent_class: piece of {organism} heart
+      piece of {organism} brain:
+        meaning: FOODON:02010077
+        is_a: piece of {organism} organ
+        annotations:
+          parent_class: piece of {organism} organ
+      piece of {organism} brain (raw):
+        meaning: FOODON:02010093
+        is_a: piece of {organism} brain
+        annotations:
+          parent_class: piece of {organism} brain
+      piece of {organism} kidney:
+        meaning: FOODON:02010078
+        is_a: piece of {organism} organ
+        annotations:
+          parent_class: piece of {organism} organ
+      piece of {organism} kidney (raw):
+        meaning: FOODON:02010094
+        is_a: piece of {organism} kidney
+        annotations:
+          parent_class: piece of {organism} kidney
+      piece of {organism} liver:
+        meaning: FOODON:02010079
+        is_a: piece of {organism} organ
+        annotations:
+          parent_class: piece of {organism} organ
+      piece of {organism} liver (raw):
+        meaning: FOODON:02010095
+        is_a: piece of {organism} liver
+        annotations:
+          parent_class: piece of {organism} liver
+      piece of {organism} spleen:
+        meaning: FOODON:02010080
+        is_a: piece of {organism} organ
+        annotations:
+          parent_class: piece of {organism} organ
+      piece of {organism} spleen (raw):
+        meaning: FOODON:02010096
+        is_a: piece of {organism} spleen
+        annotations:
+          parent_class: piece of {organism} spleen
+      piece of {organism} lung:
+        meaning: FOODON:02010081
+        is_a: piece of {organism} organ
+        annotations:
+          parent_class: piece of {organism} organ
+      piece of {organism} lung (raw):
+        meaning: FOODON:02010097
+        is_a: piece of {organism} lung
+        annotations:
+          parent_class: piece of {organism} lung
+      piece of {organism} gizzard:
+        meaning: FOODON:02010082
+        is_a: piece of {organism} organ
+        annotations:
+          parent_class: piece of {organism} organ
+      piece of {organism} gizzard (raw):
+        meaning: FOODON:02010098
+        is_a: piece of {organism} gizzard
+        annotations:
+          parent_class: piece of {organism} gizzard
+      piece of {organism} tongue:
+        meaning: FOODON:02010083
+        is_a: piece of {organism} organ
+        annotations:
+          parent_class: piece of {organism} organ
+      piece of {organism} tongue (raw):
+        meaning: FOODON:02010099
+        is_a: piece of {organism} tongue
+        annotations:
+          parent_class: piece of {organism} tongue
+      piece of {organism} thymus:
+        meaning: FOODON:02010084
+        is_a: piece of {organism} organ
+        annotations:
+          parent_class: piece of {organism} organ
+      piece of {organism} thymus (raw):
+        meaning: FOODON:02010100
+        is_a: piece of {organism} thymus
+        annotations:
+          parent_class: piece of {organism} thymus
+      piece of {organism} pancreas:
+        meaning: FOODON:02010085
+        is_a: piece of {organism} organ
+        annotations:
+          parent_class: piece of {organism} organ
+      piece of {organism} pancreas (raw):
+        meaning: FOODON:02010101
+        is_a: piece of {organism} pancreas
+        annotations:
+          parent_class: piece of {organism} pancreas
+      piece of {organism} ovary:
+        meaning: FOODON:02010086
+        is_a: piece of {organism} organ
+        annotations:
+          parent_class: piece of {organism} organ
+      piece of {organism} ovary (raw):
+        meaning: FOODON:02010102
+        is_a: piece of {organism} ovary
+        annotations:
+          parent_class: piece of {organism} ovary
+      piece of {organism} testicle:
+        meaning: FOODON:02010087
+        is_a: piece of {organism} organ
+        annotations:
+          parent_class: piece of {organism} organ
+      piece of {organism} testicle (raw):
+        meaning: FOODON:02010103
+        is_a: piece of {organism} testicle
+        annotations:
+          parent_class: piece of {organism} testicle
+      piece of {organism} stomach:
+        meaning: FOODON:02010088
+        is_a: piece of {organism} organ
+        annotations:
+          parent_class: piece of {organism} organ
+      piece of {organism} stomach (raw):
+        meaning: FOODON:02010104
+        is_a: piece of {organism} stomach
+        annotations:
+          parent_class: piece of {organism} stomach
+      piece of {organism} ear:
+        meaning: FOODON:02010089
+        is_a: piece of {organism} organ
+        annotations:
+          parent_class: piece of {organism} organ
+      piece of {organism} ear (raw):
+        meaning: FOODON:02010105
+        is_a: piece of {organism} ear
+        annotations:
+          parent_class: piece of {organism} ear
+  PieceOfAnimalMenu:
+    name: PieceOfAnimalMenu
+    title: PieceOfAnimalMenu
+    description: Animal part menu from the FoodOn Animal Tables Menus tab. {organism} and {organism_base}
+      are filled in with the organism's names at compile time.
+    annotations:
+      menu_group: animal
+    permissible_values:
+      piece of {organism} thigh:
+        meaning: FOODON:02010157
+        annotations:
+          parent_class: piece of {organism} meat
+      piece of {organism} thigh (raw):
+        meaning: FOODON:02010164
+        is_a: piece of {organism} thigh
+        annotations:
+          parent_class: piece of {organism} thigh
+      piece of {organism} thigh (with skin):
+        meaning: FOODON:02010195
+        is_a: piece of {organism} thigh
+        annotations:
+          parent_class: piece of {organism} thigh
+      piece of {organism} thigh (with skin, raw):
+        meaning: FOODON:02010196
+        is_a: piece of {organism} thigh (with skin)
+        annotations:
+          parent_class: piece of {organism} thigh (with skin)
+      piece of {organism} thigh (skinless):
+        meaning: FOODON:02010197
+        is_a: piece of {organism} thigh
+        annotations:
+          parent_class: piece of {organism} thigh
+      piece of {organism} thigh (skinless, raw):
+        meaning: FOODON:02010198
+        is_a: piece of {organism} thigh (skinless)
+        annotations:
+          parent_class: piece of {organism} thigh (skinless)
+      piece(s) of {organism} thigh:
+        meaning: FOODON:02010274
+        annotations:
+          parent_class: piece(s) of {organism} meat
+      piece(s) of {organism} thigh (raw):
+        meaning: FOODON:02010281
+        is_a: piece(s) of {organism} thigh
+        annotations:
+          parent_class: piece(s) of {organism} thigh
+      piece(s) of {organism} thigh (skinless):
+        meaning: FOODON:02010290
+        is_a: piece(s) of {organism} thigh
+        annotations:
+          parent_class: piece(s) of {organism} thigh
+      piece(s) of {organism} thigh (skinless, raw):
+        meaning: FOODON:02010294
+        is_a: piece(s) of {organism} thigh (skinless)
+        annotations:
+          parent_class: piece(s) of {organism} thigh (skinless)
+      piece(s) of {organism} thigh (with skin):
+        meaning: FOODON:02010298
+        is_a: piece(s) of {organism} thigh
+        annotations:
+          parent_class: piece(s) of {organism} thigh
+      piece(s) of {organism} thigh (with skin, raw):
+        meaning: FOODON:02010302
+        is_a: piece(s) of {organism} thigh (with skin)
+        annotations:
+          parent_class: piece(s) of {organism} thigh (with skin)
+      piece of {organism} breast:
+        meaning: FOODON:02010158
+        annotations:
+          parent_class: piece of {organism} meat
+      piece of {organism} breast (raw):
+        meaning: FOODON:02010165
+        is_a: piece of {organism} breast
+        annotations:
+          parent_class: piece of {organism} breast
+      piece of {organism} breast (skinless):
+        meaning: FOODON:02010185
+        is_a: piece of {organism} breast
+        annotations:
+          parent_class: piece of {organism} breast
+      piece of {organism} breast (skinless, raw):
+        meaning: FOODON:02010186
+        is_a: piece of {organism} breast (skinless)
+        annotations:
+          parent_class: piece of {organism} breast (skinless)
+      piece of {organism} breast (with skin):
+        meaning: FOODON:02010187
+        is_a: piece of {organism} breast
+        annotations:
+          parent_class: piece of {organism} breast
+      piece of {organism} breast (with skin, raw):
+        meaning: FOODON:02010188
+        is_a: piece of {organism} breast (with skin)
+        annotations:
+          parent_class: piece of {organism} breast (with skin)
+      piece of {organism} breast (with skin, boneless):
+        meaning: FOODON:02010329
+        is_a: piece of {organism} breast (with skin)
+        annotations:
+          parent_class: piece of {organism} breast (with skin)
+      piece of {organism} breast (with skin, boneless, raw):
+        meaning: FOODON:02010323
+        is_a: piece of {organism} breast (with skin, boneless)
+        annotations:
+          parent_class: piece of {organism} breast (with skin, boneless)
+      piece of {organism} breast (skinless, boneless):
+        meaning: FOODON:02010189
+        is_a: piece of {organism} breast (skinless)
+        annotations:
+          parent_class: piece of {organism} breast (skinless)
+      piece of {organism} breast (skinless, boneless, raw):
+        meaning: FOODON:02010190
+        is_a: piece of {organism} breast (skinless, boneless)
+        annotations:
+          parent_class: piece of {organism} breast (skinless, boneless)
+      piece(s) of {organism} breast:
+        meaning: FOODON:02010275
+        annotations:
+          parent_class: piece(s) of {organism} meat
+      piece(s) of {organism} breast (raw):
+        meaning: FOODON:02010282
+        is_a: piece(s) of {organism} breast
+        annotations:
+          parent_class: piece(s) of {organism} breast
+      piece(s) of {organism} breast (skinless):
+        meaning: FOODON:02010292
+        is_a: piece(s) of {organism} breast
+        annotations:
+          parent_class: piece(s) of {organism} breast
+      piece(s) of {organism} breast (skinless, raw):
+        meaning: FOODON:02010296
+        is_a: piece(s) of {organism} breast (skinless)
+        annotations:
+          parent_class: piece(s) of {organism} breast (skinless)
+      piece(s) of {organism} breast (with skin):
+        meaning: FOODON:02010300
+        is_a: piece(s) of {organism} breast
+        annotations:
+          parent_class: piece(s) of {organism} breast
+      piece(s) of {organism} breast (with skin, raw):
+        meaning: FOODON:02010304
+        is_a: piece(s) of {organism} breast (with skin)
+        annotations:
+          parent_class: piece(s) of {organism} breast (with skin)
+      piece of {organism} drumstick:
+        meaning: FOODON:02010159
+        annotations:
+          parent_class: piece of {organism} meat
+      piece of {organism} drumstick (raw):
+        meaning: FOODON:02010166
+        is_a: piece of {organism} drumstick
+        annotations:
+          parent_class: piece of {organism} drumstick
+      piece of {organism} drumstick (with skin):
+        meaning: FOODON:02010177
+        is_a: piece of {organism} drumstick
+        annotations:
+          parent_class: piece of {organism} drumstick
+      piece of {organism} drumstick (with skin, raw):
+        meaning: FOODON:02010178
+        is_a: piece of {organism} drumstick (with skin)
+        annotations:
+          parent_class: piece of {organism} drumstick (with skin)
+      piece of {organism} drumstick (skinless):
+        meaning: FOODON:02010179
+        is_a: piece of {organism} drumstick
+        annotations:
+          parent_class: piece of {organism} drumstick
+      piece of {organism} drumstick (skinless, raw):
+        meaning: FOODON:02010180
+        is_a: piece of {organism} drumstick (skinless)
+        annotations:
+          parent_class: piece of {organism} drumstick (skinless)
+      piece(s) of {organism} drumstick:
+        meaning: FOODON:02010276
+        annotations:
+          parent_class: piece(s) of {organism} meat
+      piece(s) of {organism} drumstick (raw):
+        meaning: FOODON:02010283
+        is_a: piece(s) of {organism} drumstick
+        annotations:
+          parent_class: piece(s) of {organism} drumstick
+      piece(s) of {organism} drumstick (skinless):
+        meaning: FOODON:02010291
+        is_a: piece(s) of {organism} drumstick
+        annotations:
+          parent_class: piece(s) of {organism} drumstick
+      piece(s) of {organism} drumstick (skinless, raw):
+        meaning: FOODON:02010295
+        is_a: piece(s) of {organism} drumstick (skinless)
+        annotations:
+          parent_class: piece(s) of {organism} drumstick (skinless)
+      piece(s) of {organism} drumstick (with skin):
+        meaning: FOODON:02010299
+        is_a: piece(s) of {organism} drumstick
+        annotations:
+          parent_class: piece(s) of {organism} drumstick
+      piece(s) of {organism} drumstick (with skin, raw):
+        meaning: FOODON:02010303
+        is_a: piece(s) of {organism} drumstick (with skin)
+        annotations:
+          parent_class: piece(s) of {organism} drumstick (with skin)
+      piece of {organism} wing:
+        meaning: FOODON:02010160
+        annotations:
+          parent_class: piece of {organism} meat
+      piece of {organism} wing (raw):
+        meaning: FOODON:02010167
+        is_a: piece of {organism} wing
+        annotations:
+          parent_class: piece of {organism} wing
+      piece of {organism} wing (with skin):
+        meaning: FOODON:02010199
+        is_a: piece of {organism} wing
+        annotations:
+          parent_class: piece of {organism} wing
+      piece of {organism} wing (with skin, raw):
+        meaning: FOODON:02010200
+        is_a: piece of {organism} wing (with skin)
+        annotations:
+          parent_class: piece of {organism} wing (with skin)
+      piece of {organism} wing (skinless):
+        meaning: FOODON:02010201
+        is_a: piece of {organism} wing
+        annotations:
+          parent_class: piece of {organism} wing
+      piece of {organism} wing (skinless, raw):
+        meaning: FOODON:02010202
+        is_a: piece of {organism} wing (skinless)
+        annotations:
+          parent_class: piece of {organism} wing (skinless)
+      piece(s) of {organism} wing:
+        meaning: FOODON:02010277
+        annotations:
+          parent_class: piece(s) of {organism} meat
+      piece(s) of {organism} wing (raw):
+        meaning: FOODON:02010284
+        is_a: piece(s) of {organism} wing
+        annotations:
+          parent_class: piece(s) of {organism} wing
+      piece(s) of {organism} wing (skinless):
+        meaning: FOODON:02010293
+        is_a: piece(s) of {organism} wing
+        annotations:
+          parent_class: piece(s) of {organism} wing
+      piece(s) of {organism} wing (skinless, raw):
+        meaning: FOODON:02010297
+        is_a: piece(s) of {organism} wing (skinless)
+        annotations:
+          parent_class: piece(s) of {organism} wing (skinless)
+      piece(s) of {organism} wing (with skin):
+        meaning: FOODON:02010301
+        is_a: piece(s) of {organism} wing
+        annotations:
+          parent_class: piece(s) of {organism} wing
+      piece(s) of {organism} wing (with skin, raw):
+        meaning: FOODON:02010305
+        is_a: piece(s) of {organism} wing (with skin)
+        annotations:
+          parent_class: piece(s) of {organism} wing (with skin)
+      piece of {organism} neck:
+        meaning: FOODON:02010161
+        annotations:
+          parent_class: piece of {organism} meat
+      piece of {organism} neck (raw):
+        meaning: FOODON:02010168
+        is_a: piece of {organism} neck
+        annotations:
+          parent_class: piece of {organism} neck
+      piece of {organism} neck (with skin):
+        meaning: FOODON:02010191
+        is_a: piece of {organism} neck
+        annotations:
+          parent_class: piece of {organism} neck
+      piece of {organism} neck (with skin, raw):
+        meaning: FOODON:02010192
+        is_a: piece of {organism} neck (with skin)
+        annotations:
+          parent_class: piece of {organism} neck (with skin)
+      piece of {organism} neck (skinless):
+        meaning: FOODON:02010193
+        is_a: piece of {organism} neck
+        annotations:
+          parent_class: piece of {organism} neck
+      piece of {organism} neck (skinless, raw):
+        meaning: FOODON:02010194
+        is_a: piece of {organism} neck (skinless)
+        annotations:
+          parent_class: piece of {organism} neck (skinless)
+      piece(s) of {organism} neck:
+        meaning: FOODON:02010278
+        annotations:
+          parent_class: piece(s) of {organism} meat
+      piece(s) of {organism} neck (raw):
+        meaning: FOODON:02010285
+        is_a: piece(s) of {organism} neck
+        annotations:
+          parent_class: piece(s) of {organism} neck
+      piece of {organism} back:
+        meaning: FOODON:02010162
+        annotations:
+          parent_class: piece of {organism} meat
+      piece of {organism} back (raw):
+        meaning: FOODON:02010169
+        is_a: piece of {organism} back
+        annotations:
+          parent_class: piece of {organism} back
+      piece of {organism} back (skinless):
+        meaning: FOODON:02010181
+        is_a: piece of {organism} back
+        annotations:
+          parent_class: piece of {organism} back
+      piece of {organism} back (skinless, raw):
+        meaning: FOODON:02010182
+        is_a: piece of {organism} back (skinless)
+        annotations:
+          parent_class: piece of {organism} back (skinless)
+      piece of {organism} back (with skin):
+        meaning: FOODON:02010183
+        is_a: piece of {organism} back
+        annotations:
+          parent_class: piece of {organism} back
+      piece of {organism} back (with skin, raw):
+        meaning: FOODON:02010184
+        is_a: piece of {organism} back (with skin)
+        annotations:
+          parent_class: piece of {organism} back (with skin)
+      piece(s) of {organism} back:
+        meaning: FOODON:02010279
+        annotations:
+          parent_class: piece(s) of {organism} meat
+      piece(s) of {organism} back (raw):
+        meaning: FOODON:02010286
+        is_a: piece(s) of {organism} back
+        annotations:
+          parent_class: piece(s) of {organism} back
+      piece of {organism} leg:
+        meaning: FOODON:02010163
+        annotations:
+          parent_class: piece of {organism} meat
+      piece of {organism} leg (raw):
+        meaning: FOODON:02010170
+        is_a: piece of {organism} leg
+        annotations:
+          parent_class: piece of {organism} leg
+      piece of {organism} leg (cubed):
+        meaning: FOODON:02010171
+        is_a: piece of {organism} leg
+        annotations:
+          parent_class: piece of {organism} leg
+      piece of {organism} leg (cubed, raw):
+        meaning: FOODON:02010172
+        is_a: piece of {organism} leg (cubed)
+        annotations:
+          parent_class: piece of {organism} leg (cubed)
+      piece of {organism} leg (with skin):
+        meaning: FOODON:02010173
+        is_a: piece of {organism} leg
+        annotations:
+          parent_class: piece of {organism} leg
+      piece of {organism} leg (with skin, raw):
+        meaning: FOODON:02010174
+        is_a: piece of {organism} leg (with skin)
+        annotations:
+          parent_class: piece of {organism} leg (with skin)
+      piece of {organism} leg (skinless):
+        meaning: FOODON:02010175
+        is_a: piece of {organism} leg
+        annotations:
+          parent_class: piece of {organism} leg
+      piece of {organism} leg (skinless, raw):
+        meaning: FOODON:02010176
+        is_a: piece of {organism} leg (skinless)
+        annotations:
+          parent_class: piece of {organism} leg (skinless)
+      piece(s) of {organism} leg:
+        meaning: FOODON:02010280
+        annotations:
+          parent_class: piece(s) of {organism} meat
+      piece(s) of {organism} leg (raw):
+        meaning: FOODON:02010287
+        is_a: piece(s) of {organism} leg
+        annotations:
+          parent_class: piece(s) of {organism} leg
+      piece(s) of {organism} leg (cubed):
+        meaning: FOODON:02010288
+        is_a: piece(s) of {organism} leg
+        annotations:
+          parent_class: piece(s) of {organism} leg
+      piece(s) of {organism} leg (cubed, raw):
+        meaning: FOODON:02010289
+        is_a: piece(s) of {organism} leg (cubed)
+        annotations:
+          parent_class: piece(s) of {organism} leg (cubed)
+      piece(s) of {organism} organ:
+        meaning: FOODON:02010241
+        annotations:
+          parent_class: piece(s) of {organism_base}
+      piece(s) of {organism} organ (raw):
+        meaning: FOODON:02010257
+        is_a: piece(s) of {organism} organ
+        annotations:
+          parent_class: piece(s) of {organism} organ
+      piece(s) of {organism} skin:
+        meaning: FOODON:02010242
+        is_a: piece(s) of {organism} organ
+        annotations:
+          parent_class: piece(s) of {organism} organ
+      piece(s) of {organism} skin (raw):
+        meaning: FOODON:02010258
+        is_a: piece(s) of {organism} organ (raw)
+        annotations:
+          parent_class: piece(s) of {organism} organ (raw)
+      piece(s) of {organism} heart:
+        meaning: FOODON:02010243
+        is_a: piece(s) of {organism} organ
+        annotations:
+          parent_class: piece(s) of {organism} organ
+      piece(s) of {organism} heart (raw):
+        meaning: FOODON:02010259
+        is_a: piece(s) of {organism} heart
+        annotations:
+          parent_class: piece(s) of {organism} heart
+      piece(s) of {organism} brain:
+        meaning: FOODON:02010244
+        is_a: piece(s) of {organism} organ
+        annotations:
+          parent_class: piece(s) of {organism} organ
+      piece(s) of {organism} brain (raw):
+        meaning: FOODON:02010260
+        is_a: piece(s) of {organism} brain
+        annotations:
+          parent_class: piece(s) of {organism} brain
+      piece(s) of {organism} kidney:
+        meaning: FOODON:02010245
+        is_a: piece(s) of {organism} organ
+        annotations:
+          parent_class: piece(s) of {organism} organ
+      piece(s) of {organism} kidney (raw):
+        meaning: FOODON:02010261
+        is_a: piece(s) of {organism} kidney
+        annotations:
+          parent_class: piece(s) of {organism} kidney
+      piece(s) of {organism} liver:
+        meaning: FOODON:02010246
+        is_a: piece(s) of {organism} organ
+        annotations:
+          parent_class: piece(s) of {organism} organ
+      piece(s) of {organism} liver (raw):
+        meaning: FOODON:02010262
+        is_a: piece(s) of {organism} liver
+        annotations:
+          parent_class: piece(s) of {organism} liver
+      piece(s) of {organism} spleen:
+        meaning: FOODON:02010247
+        is_a: piece(s) of {organism} organ
+        annotations:
+          parent_class: piece(s) of {organism} organ
+      piece(s) of {organism} spleen (raw):
+        meaning: FOODON:02010263
+        is_a: piece(s) of {organism} spleen
+        annotations:
+          parent_class: piece(s) of {organism} spleen
+      piece(s) of {organism} lung:
+        meaning: FOODON:02010248
+        is_a: piece(s) of {organism} organ
+        annotations:
+          parent_class: piece(s) of {organism} organ
+      piece(s) of {organism} lung (raw):
+        meaning: FOODON:02010264
+        is_a: piece(s) of {organism} lung
+        annotations:
+          parent_class: piece(s) of {organism} lung
+      piece(s) of {organism} gizzard:
+        meaning: FOODON:02010249
+        is_a: piece(s) of {organism} organ
+        annotations:
+          parent_class: piece(s) of {organism} organ
+      piece(s) of {organism} gizzard (raw):
+        meaning: FOODON:02010265
+        is_a: piece(s) of {organism} gizzard
+        annotations:
+          parent_class: piece(s) of {organism} gizzard
+      piece(s) of {organism} tongue:
+        meaning: FOODON:02010250
+        is_a: piece(s) of {organism} organ
+        annotations:
+          parent_class: piece(s) of {organism} organ
+      piece(s) of {organism} tongue (raw):
+        meaning: FOODON:02010266
+        is_a: piece(s) of {organism} tongue
+        annotations:
+          parent_class: piece(s) of {organism} tongue
+      piece(s) of {organism} thymus:
+        meaning: FOODON:02010251
+        is_a: piece(s) of {organism} organ
+        annotations:
+          parent_class: piece(s) of {organism} organ
+      piece(s) of {organism} thymus (raw):
+        meaning: FOODON:02010267
+        is_a: piece(s) of {organism} thymus
+        annotations:
+          parent_class: piece(s) of {organism} thymus
+      piece(s) of {organism} pancreas:
+        meaning: FOODON:02010252
+        is_a: piece(s) of {organism} organ
+        annotations:
+          parent_class: piece(s) of {organism} organ
+      piece(s) of {organism} pancreas (raw):
+        meaning: FOODON:02010268
+        is_a: piece(s) of {organism} pancreas
+        annotations:
+          parent_class: piece(s) of {organism} pancreas
+      piece(s) of {organism} ovary:
+        meaning: FOODON:02010253
+        is_a: piece(s) of {organism} organ
+        annotations:
+          parent_class: piece(s) of {organism} organ
+      piece(s) of {organism} ovary (raw):
+        meaning: FOODON:02010269
+        is_a: piece(s) of {organism} ovary
+        annotations:
+          parent_class: piece(s) of {organism} ovary
+      piece(s) of {organism} testicle:
+        meaning: FOODON:02010254
+        is_a: piece(s) of {organism} organ
+        annotations:
+          parent_class: piece(s) of {organism} organ
+      piece(s) of {organism} testicle (raw):
+        meaning: FOODON:02010270
+        is_a: piece(s) of {organism} testicle
+        annotations:
+          parent_class: piece(s) of {organism} testicle
+      piece(s) of {organism} stomach:
+        meaning: FOODON:02010255
+        is_a: piece(s) of {organism} organ
+        annotations:
+          parent_class: piece(s) of {organism} organ
+      piece(s) of {organism} stomach (raw):
+        meaning: FOODON:02010271
+        is_a: piece(s) of {organism} stomach
+        annotations:
+          parent_class: piece(s) of {organism} stomach
+      piece(s) of {organism} ear:
+        meaning: FOODON:02010256
+        is_a: piece(s) of {organism} organ
+        annotations:
+          parent_class: piece(s) of {organism} organ
+      piece(s) of {organism} ear (raw):
+        meaning: FOODON:02010272
+        is_a: piece(s) of {organism} ear
+        annotations:
+          parent_class: piece(s) of {organism} ear
+  FungusMenu:
+    name: FungusMenu
+    title: FungusMenu
+    description: Fungus part menu from the FoodOn Plant Tables Menus tab. {organism} and {organism_base}
+      are filled in with the organism's names at compile time.
+    annotations:
+      menu_group: fungus
+    permissible_values:
+      '{organism} food product':
+        meaning: FOODON:00001143
+      '{organism} material':
+        meaning: FOODON:00004336
+        annotations:
+          all: true
+      '{organism} substance':
+        meaning: FOODON:02010338
+        is_a: '{organism} material'
+      '{organism} extract':
+        meaning: FOODON:02010339
+        is_a: '{organism} substance'
+      '{organism}':
+        meaning: FOODON:03411261
+      '{organism} (no species taxon)':
+        meaning: FOODON:03411261
+      piece of {organism}:
+        meaning: FOODON:02010340
+        annotations:
+          all: true
+      piece of {organism} (raw):
+        meaning: FOODON:02010341
+        is_a: piece of {organism}
+        annotations:
+          all: true
+      '{organism} fruitbody':
+        meaning: FOODON:00003528
+        is_a: piece of {organism}
+      '{organism} fruitbody (raw)':
+        meaning: FOODON:02010350
+        is_a: '{organism} fruitbody'
+      '{organism} cap':
+        meaning: FOODON:02010343
+        is_a: piece of {organism}
+      '{organism} stalk':
+        meaning: FOODON:02010351
+        is_a: piece of {organism}
+      '{organism} mycelium':
+        meaning: FOODON:02010342
+        is_a: piece of {organism}
+      piece of {organism} fruitbody:
+        meaning: FOODON:02010344
+        is_a: piece of {organism}
+      piece of {organism} fruitbody (raw):
+        meaning: FOODON:02010345
+        is_a: piece of {organism} fruitbody
+      piece(s) of {organism}:
+        meaning: FOODON:02010346
+      piece(s) of {organism} (raw):
+        meaning: FOODON:02010347
+        is_a: piece(s) of {organism}
+      piece(s) of {organism} fruitbody:
+        meaning: FOODON:00005329
+        is_a: piece(s) of {organism} (raw)
+      piece(s) of {organism} fruitbody (raw):
+        meaning: FOODON:02010349
+        is_a: piece(s) of {organism} (raw)
+  PlantMaterialMenu:
+    name: PlantMaterialMenu
+    title: PlantMaterialMenu
+    description: Plant part menu from the FoodOn Plant Tables Menus tab. {organism} and {organism_base}
+      are filled in with the organism's names at compile time.
+    annotations:
+      menu_group: plant
+    permissible_values:
+      '{organism_base} food product':
+        meaning: FOODON:00001015
+      '{organism_base}':
+        meaning: FOODON:00005749
+      '{organism_base} (raw)':
+        meaning: FOODON:00005750
+        is_a: '{organism_base}'
+      '{organism_base} material':
+        meaning: FOODON:00004331
+      '{organism_base} substance':
+        meaning: FOODON:00005748
+      piece of {organism_base}:
+        meaning: FOODON:00004333
+      piece of {organism_base} (raw):
+        meaning: FOODON:00005751
+        is_a: piece of {organism_base}
+      piece(s) of {organism_base}:
+        meaning: FOODON:00004334
+      piece(s) of {organism_base} (raw):
+        meaning: FOODON:00005752
+        is_a: piece(s) of {organism_base}
+  PlantFruitMenu:
+    name: PlantFruitMenu
+    title: PlantFruitMenu
+    description: Plant part menu from the FoodOn Plant Tables Menus tab. {organism} and {organism_base}
+      are filled in with the organism's names at compile time.
+    annotations:
+      menu_group: plant
+    permissible_values:
+      '{organism}':
+        meaning: '{anatomical_parent}'
+      '{organism} (raw)':
+        meaning: '{anatomical_parent} (raw)'
+        is_a: '{organism}'
+      '{organism} (dried)':
+        meaning: '{anatomical_parent} (dried)'
+        is_a: '{organism}'
+      piece of {organism}:
+        meaning: '{anatomical_parent} piece of {organism}'
+      piece of {organism} (raw):
+        meaning: '{anatomical_parent} piece of {organism} (raw)'
+        is_a: piece of {organism}
+      '{organism} flower':
+        meaning: FOODON:00005786
+        comments:
+        - borage flower, pumpkin flower
+      '{organism} flower (raw)':
+        meaning: FOODON:00005787
+        is_a: '{organism} flower'
+      '{organism} flower thread':
+        meaning: FOODON:00005826
+        is_a: '{organism} flower'
+      '{organism} flower thread (raw)':
+        meaning: FOODON:00005827
+        is_a: '{organism} flower thread'
+      '{organism} pulp':
+        meaning: FOODON:00005819
+      '{organism} pulp (raw)':
+        meaning: FOODON:00005820
+        is_a: '{organism} pulp'
+      '{organism} peel':
+        meaning: FOODON:00004459
+      '{organism} peel (raw)':
+        meaning: New FoodOn ID
+        is_a: '{organism} peel'
+      '{organism} rind': {}
+      '{organism} rind (raw)':
+        is_a: '{organism} rind'
+  PlantSeedMenu:
+    name: PlantSeedMenu
+    title: PlantSeedMenu
+    description: Plant part menu from the FoodOn Plant Tables Menus tab. {organism} and {organism_base}
+      are filled in with the organism's names at compile time.
+    annotations:
+      menu_group: plant
+    permissible_values:
+      '{organism} seed':
+        meaning: FOODON:00005762
+      '{organism} seed (raw)':
+        meaning: FOODON:00005763
+        is_a: '{organism} seed'
+      piece of {organism} seed:
+        meaning: FOODON:00005766
+      piece of {organism} seed (raw):
+        meaning: FOODON:00005767
+        is_a: piece of {organism} seed
+      '{organism} grain':
+        meaning: FOODON:00005764
+        is_a: piece of {organism} seed
+        comments:
+        - all grains are seeds but not all seeds are grains
+      '{organism} grain (raw)':
+        meaning: FOODON:00005765
+        is_a: '{organism} grain'
+      '{organism} kernel': {}
+      '{organism_cultivar} kernel': {}
+      '{organism} kernel (raw)':
+        is_a: '{organism_cultivar} kernel'
+      '{organism} kernel (dried)':
+        is_a: '{organism_cultivar} kernel'
+      '{organism} pod': {}
+      '{organism} pod (raw)':
+        is_a: '{organism} pod'
+      '{organism} grain husk': {}
+      '{organism} grain husk (raw)':
+        is_a: '{organism} grain husk'
+      '{organism} shell': {}
+      '{organism} shell (raw)':
+        is_a: '{organism} shell'
+      piece of {organism} seed (dried):
+        meaning: FOODON:00005808
+        is_a: '{organism} shell'
+  PlantLeafMenu:
+    name: PlantLeafMenu
+    title: PlantLeafMenu
+    description: Plant part menu from the FoodOn Plant Tables Menus tab. {organism} and {organism_base}
+      are filled in with the organism's names at compile time.
+    annotations:
+      menu_group: plant
+    permissible_values:
+      '{organism} leaf':
+        meaning: FOODON:00005757
+      '{organism} leaf (raw)':
+        meaning: FOODON:00005758
+        is_a: '{organism} leaf'
+      '{organism} leaf (fresh)':
+        meaning: FOODON:00005759
+        is_a: '{organism} leaf'
+      '{organism} leaf (dried)':
+        meaning: FOODON:00005760
+        is_a: '{organism} leaf'
+      piece of {organism} leaf:
+        meaning: FOODON:00005754
+      piece of {organism} leaf (raw):
+        meaning: FOODON:00005755
+        is_a: piece of {organism} leaf
+      piece of {organism} leaf (dried):
+        meaning: FOODON:00005809
+        is_a: piece of {organism} leaf
+      piece of {organism} leaf (fresh):
+        meaning: FOODON:00005810
+        is_a: piece of {organism} leaf
+      piece(s) of {organism} leaf:
+        meaning: FOODON:00005753
+      piece(s) of {organism} leaf (raw):
+        meaning: FOODON:00005756
+        is_a: piece(s) of {organism} leaf
+      piece(s) of {organism} leaf (dried):
+        meaning: FOODON:00005811
+        is_a: piece(s) of {organism} leaf
+      piece(s) of {organism} leaf (fresh):
+        meaning: FOODON:00005812
+        is_a: piece(s) of {organism} leaf
+      '{organism} leaf bunch':
+        meaning: FOODON:00004800
+      '{organism} leaf (ground)':
+        is_a: '{organism} leaf bunch'
+      '{organism} leaf (dried, ground)':
+        is_a: '{organism} leaf bunch'
+      '{organism} leaf (finely ground)':
+        is_a: '{organism} leaf bunch'
+  ShootSystemMenu:
+    name: ShootSystemMenu
+    title: ShootSystemMenu
+    description: Plant part menu from the FoodOn Plant Tables Menus tab. {organism} and {organism_base}
+      are filled in with the organism's names at compile time.
+    annotations:
+      menu_group: plant
+    permissible_values:
+      '{organism} stem':
+        meaning: FOODON:00005772
+      '{organism} stem (raw)':
+        meaning: FOODON:00005773
+        is_a: '{organism} stem'
+      '{organism} stalk':
+        meaning: FOODON:00005778
+      '{organism} stalk (raw)':
+        meaning: FOODON:00005779
+        is_a: '{organism} stalk'
+      '{organism} scape':
+        meaning: FOODON:00005780
+      '{organism} scape (raw)':
+        meaning: FOODON:00005781
+        is_a: '{organism} scape'
+      '{organism} head':
+        meaning: FOODON:00005782
+      '{organism} head (raw)':
+        meaning: FOODON:00005783
+        is_a: '{organism} head'
+      piece of {organism} head:
+        meaning: FOODON:00005817
+      piece of {organism} head (raw):
+        meaning: FOODON:00005818
+        is_a: piece of {organism} head
+      '{organism} bark':
+        meaning: FOODON:00005824
+      '{organism} bark (raw)':
+        meaning: FOODON:00005825
+        is_a: '{organism} bark'
+      '{organism} sprout': {}
+      '{organism} sprout (raw)':
+        is_a: '{organism} sprout'
+  RootSystemMenu:
+    name: RootSystemMenu
+    title: RootSystemMenu
+    description: Plant part menu from the FoodOn Plant Tables Menus tab. {organism} and {organism_base}
+      are filled in with the organism's names at compile time.
+    annotations:
+      menu_group: plant
+    permissible_values:
+      '{organism} root':
+        meaning: FOODON:00005774
+      '{organism} root (raw)':
+        meaning: FOODON:00005775
+        is_a: '{organism} root'
+      '{organism} tuber':
+        meaning: FOODON:00005776
+      '{organism} tuber (raw)':
+        meaning: FOODON:00005777
+        is_a: '{organism} tuber'
+      '{organism} bulb':
+        meaning: FOODON:00005784
+      '{organism} bulb (raw)':
+        meaning: FOODON:00005785
+        is_a: '{organism} bulb'
+      piece of {organism} bulb:
+        meaning: FOODON:00005821
+      piece of {organism} bulb (raw):
+        meaning: FOODON:00005822
+        is_a: piece of {organism} bulb
+      '{organism} (primary root)': {}
+      '{organism} clove': {}
+      '{organism} clove (raw)':
+        is_a: '{organism} clove'
+types:
+  WhitespaceMinimizedString:
+    name: WhitespaceMinimizedString
+    typeof: string
+    description: A string that has all whitespace trimmed off of beginning and end, and all internal whitespace
+      segments reduced to single spaces.
+    base: str
+    uri: xsd:token
